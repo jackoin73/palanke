@@ -61,3 +61,9 @@ html.dev::after{content:'VERSION DE TEST';position:fixed;top:0;right:0;z-index:2
 /* Smartphone : marges réduites, fiche de sécurité défilable horizontalement */
 #fiche{overflow-x:auto}
 @media(max-width:700px){main{padding:14px 12px 190px}h2{font-size:22px}.bar{padding:8px 12px}.bar button{flex:1}.pal header .seg button{padding:3px 6px}}
+/* Glisser-déposer */
+.chip{-webkit-touch-callout:none;-webkit-user-select:none}
+.chip.ghost{position:fixed;left:0;top:0;z-index:30;margin:0;pointer-events:none;box-shadow:0 8px 24px #1b2a4155;opacity:.95}
+.chip.dragged{opacity:.35}body.dragging{cursor:grabbing;user-select:none}
+.over{box-shadow:0 0 0 3px var(--acc)!important;background:#fff4ec}
+[data-gslot]{padding:2px 4px;margin:0 -4px}
