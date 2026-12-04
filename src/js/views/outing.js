@@ -2,9 +2,6 @@
  * Palanké — écran « Sortie » : choix de la plongée, paramètres, directeur de plongée et participants.
  */
 
-/** Moyens de secours proposés par défaut pour une nouvelle sortie. */
-const DEFAULT_RESCUE_EQUIPMENT = "O2, VHF, trousse de secours, plan d'évacuation";
-
 /** Durée de référence par défaut des palanquées (min). */
 const DEFAULT_DURATION = 45;
 
@@ -22,7 +19,6 @@ function newOuting() {
     n: 1,
     dp: '',
     bateau: '',
-    secours: DEFAULT_RESCUE_EQUIPMENT,
     parts: {},
     pals: [],
   };
@@ -46,8 +42,7 @@ function renderOutingFields(outing) {
   return `<div class="fields">
 <div><label>Club</label><input data-setting="club" value="${escapeHtml(state.club)}"></div><div><label>Date</label><input type="date" data-outing-field="date" value="${outing.date}"></div>
 <div><label>Site</label><input data-outing-field="site" value="${escapeHtml(outing.site)}"></div><div><label>Plongée n°</label><input type="number" data-outing-field="n" value="${outing.n}"></div>
-<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" data-outing-field="prof" value="${outing.prof}"></div><div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" data-outing-field="duree" value="${outing.duree ?? DEFAULT_DURATION}"></div><div><label>Bateau / lieu</label><input data-outing-field="bateau" value="${escapeHtml(outing.bateau)}"></div>
-<div style="grid-column:span 2"><label>Moyens de secours</label><input data-outing-field="secours" value="${escapeHtml(outing.secours)}"></div></div>`;
+<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" data-outing-field="prof" value="${outing.prof}"></div><div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" data-outing-field="duree" value="${outing.duree ?? DEFAULT_DURATION}"></div><div><label>Bateau / lieu</label><input data-outing-field="bateau" value="${escapeHtml(outing.bateau)}"></div></div>`;
 }
 
 /**
