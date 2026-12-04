@@ -243,16 +243,18 @@ const GROUP_KIND_SHORT_LABELS = { PE: 'encadrée', PA: 'autonome', BAP: 'baptêm
 const activitiesFor = (_diver) => ['PE', 'ENS'];
 
 /**
- * Nature réelle d'une palanquée, qui détermine les règles appliquées.
- * Une exploration sans guide est une autonomie, avec un débutant c'est un baptême,
- * sinon une exploration encadrée.
+ * Nature réelle d'une palanquée, qui détermine les règles appliquées :
+ *  - avec un débutant : baptême (un enseignant est requis) ;
+ *  - sans encadrant, et tous les plongeurs ont une aptitude PA : autonomie ;
+ *  - sinon : exploration encadrée (sans guide, elle est non conforme).
  * @param {Group} group
  * @returns {'PE'|'PA'|'BAP'|'ENS'}
  */
 function groupKind(group) {
   if (group.t === 'ENS') return 'ENS';
-  if (!group.g) return 'PA';
-  if (group.m.some((id) => findDiver(id)?.niv === 'DEB')) return 'BAP';
+  const members = group.m.map(findDiver).filter(Boolean);
+  if (members.some((diver) => diver.niv === 'DEB')) return 'BAP';
+  if (!group.g && members.every((diver) => aptitudes(diver).pa > 0)) return 'PA';
   return 'PE';
 }
 
@@ -325,7 +327,12 @@ const isExtraGuide = (ctx, diver) => aptitudes(diver).isGuide && ctx.members.len
 /** Exploration encadrée : qualification du guide, effectif, aptitude PE de chaque plongeur. */
 function checkSupervisedExploration(ctx, error) {
   const { leader, depth } = ctx;
-  if (!canGuideAt(leader, depth)) {
+  if (!leader) {
+    // Sans guide, seuls des plongeurs ayant une aptitude PA peuvent plonger (en autonomie).
+    for (const diver of ctx.members.filter((d) => !aptitudes(d).pa)) {
+      error(`${displayName(diver)} : pas d'aptitude PA, guide ou moniteur requis`);
+    }
+  } else if (!canGuideAt(leader, depth)) {
     const needed = depth <= 6 ? 'E1 ou GP' : depth <= 20 ? 'E2 ou GP' : depth <= 40 ? 'E3 ou GP' : 'E4 uniquement';
     error(`${displayName(leader)} ne peut pas encadrer à ${depth} m (${needed})`);
   }
@@ -387,7 +394,9 @@ function checkTraining(ctx, error) {
 /** Baptême : un baptisé par enseignant E1 (E2 + PN-C au nitrox), 6 m maximum. */
 function checkBaptism(ctx, error, warning) {
   const { leader, isNitrox, depth } = ctx;
-  if (aptitudes(leader).teacherLevel < (isNitrox ? 2 : 1)) {
+  if (!leader) {
+    error('Baptême : enseignant requis (Initiateur minimum)');
+  } else if (aptitudes(leader).teacherLevel < (isNitrox ? 2 : 1)) {
     error(`${displayName(leader)} : ${isNitrox ? 'E2 + PN-C' : 'E1 minimum'} pour un baptême`);
   }
   if (!isHeadcountAllowed(ctx, 1)) error(headcountMessage(ctx, 1));

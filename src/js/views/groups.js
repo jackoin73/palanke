@@ -161,10 +161,11 @@ function renderGroupCard(group, index, outing) {
   const status = hasErrors ? (group.der ? 'derogation' : 'non-compliant') : '';
 
   const leaderLabel = kind === 'ENS' ? 'Moniteur' : kind === 'BAP' ? 'Enseignant' : 'Guide';
+  // Sans encadrant : seule l'autonomie est permise ; formation, baptême et exploration encadrée en exigent un.
   const noLeader =
-    kind === 'ENS'
-      ? `<div class="finding blocking">Aucun — glissez quelqu'un ici ou touchez ★</div>`
-      : `<small>Aucun guide : palanquée autonome (glissez un guide ici ou touchez ★)</small>`;
+    kind === 'PA'
+      ? `<small>Aucun guide : palanquée autonome (glissez un guide ici ou touchez ★)</small>`
+      : `<div class="finding blocking">Aucun ${leaderLabel.toLowerCase()} — glissez quelqu'un ici ou touchez ★</div>`;
   const membersLabel = kind === 'ENS' ? 'Élèves' : kind === 'BAP' ? 'Baptisé' : 'Plongeurs';
   const members = group.m.map((id) => renderDiverChip(id, group)).join('') || '<small>vide</small>';
 

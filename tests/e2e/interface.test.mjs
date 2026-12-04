@@ -278,3 +278,18 @@ test('partager une sortie : fichier exporté puis réimporté avec ses palanqué
   assert.equal(await page.evaluate(() => state.sorties.length), 1);
   assert.deepEqual(errors, []);
 });
+
+test('palanquée faite à la main sans encadrant : débutant et N1 non conformes, encadrant réclamé', async t => {
+  const { page, errors } = await open(t);
+  await page.click('[data-screen=palanquees]');
+  await page.click('[data-action=add-group]');
+  const card = page.locator('.group-card').first();
+  for (const name of ['Alex Muller', 'Sarah Fontaine']) {
+    await page.locator('[data-action=drop-in-pool] .chip', { hasText: name }).click();
+    await card.click({ position: { x: 300, y: 60 } });
+  }
+  assert.equal(await page.locator('.group-card.non-compliant').count(), 1, 'non conforme');
+  assert.match(await card.innerText(), /Aucun enseignant/);
+  assert.doesNotMatch(await card.locator('.group-kind').innerText(), /autonome/i, 'pas présentée comme autonome');
+  assert.deepEqual(errors, []);
+});

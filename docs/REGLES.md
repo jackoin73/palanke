@@ -61,7 +61,8 @@ PA-12 / PA-20 : 16 ans minimum · PA-40 : 17 ans · PA-60 : majeur. 2 à 3 plong
 
 ## Choix d'interprétation
 
-- Une palanquée d'**exploration** sans guide est contrôlée comme une **autonomie** ; avec un débutant, comme un **baptême** ; sinon comme une exploration encadrée.
+- Une palanquée d'**exploration** avec un débutant est contrôlée comme un **baptême** (enseignant requis) ; sans guide, comme une **autonomie** si tous ses plongeurs ont une aptitude PA ; sinon comme une exploration encadrée, non conforme tant qu'il n'y a pas de guide.
+- Les messages de non-conformité affichés ne citent pas les articles ; les références sont dans ce document et dans les commentaires de `rules.js`.
 - Générateur : un plongeur est guidé si son aptitude en autonomie (et son âge) l'empêche d'aller aussi profond qu'encadré ; sinon il plonge en autonomie. S'il manque des guides, ceux qui ont une aptitude PA plongent en autonomie, moins profond.
 - Le générateur ne propose que des palanquées **conformes** : un plongeur qui ne peut pas être placé légalement (CACI expiré, encadrant ou enseignant manquant) reste « À placer », au DP de décider. « Compléter » applique la même logique aux seuls plongeurs non placés, sans toucher aux palanquées existantes.
 
