@@ -2,7 +2,7 @@
 
 ## [Non publié]
 - Glisser-déposer des plongeurs entre palanquées (souris, ou appui long sur écran tactile) ; déposer sur « Guide / Moniteur » pour désigner l'encadrant.
-- Corrige le débordement horizontal de l'écran Sortie sur smartphone.
+- Corrige le débordement horizontal des écrans Sortie et Palanquées sur smartphone.
 - Activités : exploration (encadrée, autonome, baptême) ou formation, ouverte à tous ; le rôle « Encadrant » disparaît, le générateur choisit lui-même les encadrants.
 - Directeur de plongée choisi parmi les participants présents ; nouveau choix « Surface » pour qui est présent sans plonger.
 - MF1 et MF2 deviennent des niveaux à part entière (plus de « N4 / GP + E3 »).
