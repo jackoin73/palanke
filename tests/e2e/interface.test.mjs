@@ -311,3 +311,13 @@ test('smartphone, sortie : le choix d\'activité ne bouge pas quand on le change
   assert.ok(barHeight < 140, `barre d'actions sur deux lignes au plus (${barHeight} px)`);
   assert.deepEqual(errors, []);
 });
+
+test('smartphone, sortie : barre d\'actions sur une seule ligne', async t => {
+  const { page, errors } = await open(t, { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+  const tops = await page.locator('.action-bar button').evaluateAll(list => list.map(b => Math.round(b.getBoundingClientRect().top)));
+  assert.equal(tops.length, 4, '+, −, Partager, Générer');
+  assert.equal(new Set(tops).size, 1, `boutons sur la même ligne : ${tops}`);
+  assert.equal((await page.locator('[data-action=generate]').innerText()).trim(), 'Générer →');
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll('.action-bar button')].every(b => b.scrollWidth <= b.clientWidth + 1)), 'texte des boutons non coupé');
+  assert.deepEqual(errors, []);
+});

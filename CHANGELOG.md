@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Sortie (téléphone) : barre d'actions sur une seule ligne (« Générer → »).
 - Sortie (téléphone) : choix d'activité des participants pleine largeur et immobile quand on le change ; « Plongée suivante » et « Supprimer » remplacés par des boutons « + » et « − » pour une barre d'actions moins haute.
 - Contrôles : une palanquée sans encadrant avec un débutant ou un plongeur sans aptitude PA n'est plus présentée comme autonome ; elle est non conforme (enseignant ou guide requis), même sans profondeur renseignée.
 - Messages de non-conformité sans citation d'articles.
