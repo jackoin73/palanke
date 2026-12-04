@@ -1,14 +1,40 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Palanké</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#1b2a41">
-<link rel="stylesheet" href="css/app.css"></head><body>
-<nav><div class="logo"><img src="icon.svg" alt="">Palank<b>é</b></div>
-<button data-tab="divers"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c1.8.8 3 2.6 3.5 5.5"/></svg>Plongeurs</button>
-<button data-tab="sortie"><svg viewBox="0 0 24 24"><path d="M3 16c2 0 2-1.5 4.5-1.5S9.5 16 12 16s2.5-1.5 4.5-1.5S19 16 21 16M3 20c2 0 2-1.5 4.5-1.5S9.5 20 12 20s2.5-1.5 4.5-1.5S19 20 21 20M6 12l2-6h8l2 6M12 6V2"/></svg>Sortie</button>
-<button data-tab="pal"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5"/><rect x="13.5" y="3" width="7.5" height="7.5"/><rect x="3" y="13.5" width="7.5" height="7.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5"/></svg>Palanquées</button>
-<button data-tab="fiche"><svg viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6zM14 2v5h5M9 12h7M9 16h7"/></svg>Fiche sécu</button></nav>
-<main></main><div class="bar" hidden></div>
-<script src="js/rules.js"></script>
-<script src="js/planner.js"></script>
-<script src="js/core.js"></script>
-<script src="js/app.js"></script></body></html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Palanké</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="theme-color" content="#1b2a41">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- Navigation : colonne à gauche sur ordinateur et tablette, barre en bas sur smartphone. -->
+  <nav>
+    <div class="logo"><img src="icon.svg" alt="">Palank<b>é</b></div>
+    <button data-screen="plongeurs"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c1.8.8 3 2.6 3.5 5.5"/></svg>Plongeurs</button>
+    <button data-screen="sortie"><svg viewBox="0 0 24 24"><path d="M3 16c2 0 2-1.5 4.5-1.5S9.5 16 12 16s2.5-1.5 4.5-1.5S19 16 21 16M3 20c2 0 2-1.5 4.5-1.5S9.5 20 12 20s2.5-1.5 4.5-1.5S19 20 21 20M6 12l2-6h8l2 6M12 6V2"/></svg>Sortie</button>
+    <button data-screen="palanquees"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5"/><rect x="13.5" y="3" width="7.5" height="7.5"/><rect x="3" y="13.5" width="7.5" height="7.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5"/></svg>Palanquées</button>
+    <button data-screen="fiche"><svg viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6zM14 2v5h5M9 12h7M9 16h7"/></svg>Fiche sécu</button>
+  </nav>
+
+  <!-- Contenu de l'écran courant et barre d'actions, dessinés par js/app.js (render). -->
+  <main></main>
+  <div class="action-bar" hidden></div>
+
+  <!-- Scripts classiques (sans build, compatibles file://), dans l'ordre des dépendances. -->
+  <script src="js/utils.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/planner.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/views/divers.js"></script>
+  <script src="js/views/outing.js"></script>
+  <script src="js/views/groups.js"></script>
+  <script src="js/views/sheet.js"></script>
+  <script src="js/drag-drop.js"></script>
+  <script src="js/events.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

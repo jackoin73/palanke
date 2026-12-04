@@ -15,15 +15,15 @@ test('parcours DP de bout en bout', async () => {
   page.on('dialog', d => d.accept());
   try {
     await page.goto(url);
-    await page.setInputFiles('#imp', demo);
-    await page.waitForSelector('[data-act=gen]');
-    await page.click('[data-act=gen]');
-    const n = await page.locator('.pal').count();
+    await page.setInputFiles('#import-file', demo);
+    await page.waitForSelector('[data-action=generate]');
+    await page.click('[data-action=generate]');
+    const n = await page.locator('.group-card').count();
     assert.ok(n >= 8, `palanquées générées : ${n}`);
     // déplacer un N1 dans une palanquée autonome doit la rendre non conforme
     await page.locator('.chip', { hasText: 'Marc Rousseau' }).click();
-    await page.locator('.pal', { has: page.locator('.kd', { hasText: 'autonome' }) }).first().click({ position: { x: 300, y: 60 } });
-    assert.ok(await page.locator('.pal.err', { hasText: 'Marc Rousseau' }).count() >= 1, 'erreur affichée');
+    await page.locator('.group-card', { has: page.locator('.group-kind', { hasText: 'autonome' }) }).first().click({ position: { x: 300, y: 60 } });
+    assert.ok(await page.locator('.group-card.non-compliant', { hasText: 'Marc Rousseau' }).count() >= 1, 'erreur affichée');
     // glisser-déposer à la souris : un plongeur vers « À placer », puis comme guide d'une palanquée
     await page.setViewportSize({ width: 1280, height: 4000 }); // tout visible, hors des zones de défilement automatique
     await page.evaluate(() => scrollTo(0, 0));
@@ -32,12 +32,12 @@ test('parcours DP de bout en bout', async () => {
       await page.mouse.move(a.x + 20, a.y + a.height / 2); await page.mouse.down();
       await page.mouse.move(a.x + 40, a.y + 30, { steps: 3 }); await page.mouse.move(b.x + 30, b.y + 20, { steps: 8 }); await page.mouse.up();
     };
-    await drag(page.locator('.chip', { hasText: 'Tom Fournier' }), page.locator('[data-act=pool]'));
-    assert.equal(await page.locator('[data-act=pool] .chip', { hasText: 'Tom Fournier' }).count(), 1, 'retiré dans « À placer »');
-    await drag(page.locator('.chip', { hasText: 'Tom Fournier' }), page.locator('.pal [data-gslot]').first());
-    assert.equal(await page.locator('.pal [data-gslot] .chip', { hasText: 'Tom Fournier' }).count(), 1, 'désigné encadrant');
-    await page.click('[data-tab=fiche]');
-    assert.match(await page.textContent('#fiche'), /Fiche de sécurité/);
+    await drag(page.locator('.chip', { hasText: 'Tom Fournier' }), page.locator('[data-action=drop-in-pool]'));
+    assert.equal(await page.locator('[data-action=drop-in-pool] .chip', { hasText: 'Tom Fournier' }).count(), 1, 'retiré dans « À placer »');
+    await drag(page.locator('.chip', { hasText: 'Tom Fournier' }), page.locator('.group-card [data-leader-slot]').first());
+    assert.equal(await page.locator('.group-card [data-leader-slot] .chip', { hasText: 'Tom Fournier' }).count(), 1, 'désigné encadrant');
+    await page.click('[data-screen=fiche]');
+    assert.match(await page.textContent('#safety-sheet'), /Fiche de sécurité/);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
