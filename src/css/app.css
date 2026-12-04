@@ -656,6 +656,24 @@ body.dragging {
   display: flex;
   flex-direction: column;
 }
+/* Fiche en portrait : page A4 en hauteur (194 × 281 mm imprimables), texte un peu plus petit. */
+#safety-sheet.portrait .sheet-page {
+  width: 194mm;
+  height: 281mm;
+  font-size: 7.5pt;
+}
+#safety-sheet.portrait .sheet-content {
+  width: 194mm;
+  height: 281mm;
+}
+#safety-sheet.portrait .sheet-table th {
+  font-size: 7pt;
+}
+/* Choix paysage / portrait, au-dessus de la fiche (pas imprimé). */
+.sheet-options {
+  margin-bottom: 12px;
+}
+
 #safety-sheet .sheet-header {
   display: flex;
   justify-content: space-between;
@@ -836,7 +854,8 @@ html.dev::after {
     padding: 0;
     max-width: none;
   }
-  h2 {
+  h2,
+  .sheet-options {
     display: none;
   }
   html.dev::after {
@@ -864,7 +883,7 @@ html.dev::after {
 }
 
 /*
- * Impression en portrait (navigateurs qui ignorent « A4 landscape », comme Safari sur iPhone) :
+ * Fiche paysage imprimée en portrait (navigateurs qui ignorent « A4 landscape », comme Safari sur iPhone) :
  * la page devient une feuille portrait de 194 × 281 mm et son contenu paysage est tourné
  * d'un quart de tour pour l'occuper entièrement (sinon le tableau dépasse à droite).
  * On teste la largeur réelle de la zone imprimée (requête de conteneur) : la requête média
@@ -875,12 +894,12 @@ html.dev::after {
     container-type: inline-size;
   }
   @container (max-width: 250mm) {
-    #safety-sheet .sheet-page {
+    #safety-sheet:not(.portrait) .sheet-page {
       width: 194mm;
       height: 281mm;
       position: relative;
     }
-    #safety-sheet .sheet-content {
+    #safety-sheet:not(.portrait) .sheet-content {
       position: absolute;
       top: 0;
       left: 0;

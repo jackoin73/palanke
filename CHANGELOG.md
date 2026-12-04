@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Fiche de sécurité : format au choix, paysage ou portrait (7 palanquées par page en portrait, colonnes « Immersion / sortie » et « Réalisé » regroupées).
 - Fiche de sécurité : impression correcte en portrait (téléphone) : chaque page est tournée d'un quart de tour au lieu de dépasser à droite.
 - Sortie (téléphone) : barre d'actions sur une seule ligne (« Générer → »).
 - Sortie (téléphone) : choix d'activité des participants pleine largeur et immobile quand on le change ; « Plongée suivante » et « Supprimer » remplacés par des boutons « + » et « − » pour une barre d'actions moins haute.

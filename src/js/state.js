@@ -28,6 +28,7 @@ if (ENVIRONMENT === 'dev') document.documentElement.classList.add('dev');
  * @property {Diver[]} divers      Fichier des plongeurs.
  * @property {Outing[]} sorties    Plongées.
  * @property {?string} cur         Identifiant de la plongée affichée.
+ * @property {'paysage'|'portrait'} [sheetOrientation] Format de la fiche de sécurité (paysage par défaut).
  */
 
 /** @type {AppState} */

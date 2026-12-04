@@ -341,3 +341,29 @@ test('fiche de sécurité imprimée en portrait (téléphone) : chaque page tour
   assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length, np, 'une feuille par page de fiche');
   assert.deepEqual(errors, []);
 });
+
+test('fiche de sécurité en portrait : 7 palanquées par page, 6 lignes chacune, A4 portrait, choix retenu', async t => {
+  const { page, errors } = await open(t);
+  await page.click('[data-action=generate]');
+  const n = await page.locator('.group-card').count(), np = 1 + Math.max(0, Math.ceil((n - 7) / 7));
+  await page.click('[data-screen=fiche]');
+  await page.click('[data-sheet-orientation=portrait]');
+  assert.equal(await page.locator('#safety-sheet .sheet-page').count(), np, 'nombre de pages');
+  for (const [i, pg] of (await page.locator('#safety-sheet .sheet-page').all()).entries()) {
+    assert.equal(await pg.locator('.sheet-table tr.group-start').count(), 7, `7 palanquées en page ${i + 1} (vierges comprises)`);
+    assert.equal(await pg.locator('.sheet-table tr').count(), 1 + 7 * 6, '6 lignes par palanquée');
+    assert.equal(await pg.locator('.sheet-header').count(), i ? 0 : 1, 'en-tête seulement en page 1');
+    assert.ok(await pg.evaluate(p => p.scrollHeight <= p.clientHeight + 1 && p.scrollWidth <= p.clientWidth + 1), 'contenu dans la page');
+    const size = await pg.evaluate(p => [p.clientWidth, p.clientHeight]);
+    assert.ok(size[0] < size[1], 'page en hauteur');
+  }
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
+  assert.equal((pdf.match(/\/Type\s*\/Page[^s]/g) || []).length, np, 'une page A4 par page de fiche');
+  const [, w, h] = pdf.match(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)/);
+  assert.ok(+w < +h, `PDF en portrait (${w} × ${h})`);
+  // Choix enregistré ; retour au paysage : 4 palanquées en page 1
+  assert.equal(await page.evaluate(() => state.sheetOrientation), 'portrait');
+  await page.click('[data-sheet-orientation=paysage]');
+  assert.equal(await page.locator('#safety-sheet .sheet-page').first().locator('tr.group-start').count(), 4);
+  assert.deepEqual(errors, []);
+});
