@@ -1,0 +1,101 @@
+// Interface : choix contraints de la fiche plongeur, sortie, fiche de sécurité, smartphone, tactile.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { open } from './browser.mjs';
+
+const btn = (page, attr, label) => page.locator(`.modal [${attr}]`, { hasText: new RegExp(`^${label}$`) });
+
+test('fiche plongeur : choix contraints par le niveau', async t => {
+  const { page, errors } = await open(t);
+  await page.click('[data-tab=divers]');
+  await page.click('[data-act=edit]:not([data-id])');
+  await btn(page, 'data-niv', 'N1').click();
+  assert.ok(await btn(page, 'data-nx', 'PN-C confirmé').isDisabled(), 'N1 : PN-C grisé');
+  assert.equal(await page.locator('.modal [data-enc]').count(), 0, 'N1 : pas de qualification d\'enseignant');
+  await btn(page, 'data-nx', 'PN \\(≤ 40 %\\)').click();
+  assert.equal(await page.locator('.modal [data-e=fnx]').count(), 0, 'N1 PN : pas de formation PN-C');
+  await btn(page, 'data-niv', 'N2').click();
+  assert.ok(!(await btn(page, 'data-nx', 'PN-C confirmé').isDisabled()), 'N2 : PN-C possible');
+  assert.equal(await page.locator('.modal [data-enc]').count(), 2, 'N2 : Aucune / Initiateur');
+  await btn(page, 'data-niv', 'MF1').click();
+  assert.equal(await page.locator('.modal [data-enc]').count(), 0, 'MF1 : plus de qualification d\'enseignant séparée');
+  await page.fill('.modal [data-e=nom]', 'Testeur');
+  await page.locator('.modal [data-e=nom]').dispatchEvent('change');
+  await page.click('[data-act=savediv]');
+  const row = page.locator('.li', { hasText: 'TESTEUR' });
+  assert.equal(await row.locator('.lv').innerText(), 'MF1', 'étiquette MF1 seule');
+  assert.doesNotMatch(await row.innerText(), /N4 \/ GP/);
+  await btn(page, 'data-flt', 'MF1').count();
+  await page.locator('[data-flt=MF1]').click();
+  assert.ok(await page.locator('.li', { hasText: 'TESTEUR' }).count() == 1, 'filtre MF1');
+  assert.deepEqual(errors, []);
+});
+
+test('sortie : activités proposées et DP parmi les présents', async t => {
+  const { page, errors } = await open(t);
+  const row = n => page.locator('.li', { hasText: n });
+  // N1 : ni autonomie ni baptême ; débutant : baptême ; MF : pas d'activité « Encadrant »
+  assert.equal(await row('Camille André').locator('[data-r=PA]').count(), 0, 'N1 sans PA-12 : pas d\'autonomie');
+  assert.equal(await row('Marc Rousseau').locator('[data-r=PA]').count(), 1, 'N1 PA-12 : autonomie possible');
+  assert.equal(await row('Marc Rousseau').locator('[data-r=ENS]').count(), 1, 'formation ouverte à tous');
+  assert.equal(await row('Alex Muller').locator('[data-r=BAP]').count(), 1, 'baptême pour un débutant');
+  assert.equal(await page.locator('[data-r=ENC]').count(), 0, 'plus de rôle Encadrant');
+  // DP : seuls les présents qualifiés sont proposés ; retirer le DP le désélectionne
+  const dps = async () => (await page.locator('[data-dp]').allInnerTexts()).join('|');
+  assert.match(await dps(), /Julie Petit/);
+  await row('Julie Petit').locator('[data-r=""]').click();
+  assert.doesNotMatch(await dps(), /Julie Petit/, 'DP absente plus proposée');
+  assert.equal(await page.locator('[data-dp].on').count(), 0, 'DP désélectionnée');
+  await row('Julie Petit').locator('[data-r=SUR]').click();
+  await page.locator('[data-dp]', { hasText: 'Julie Petit' }).click();
+  await page.click('[data-act=gen]');
+  assert.equal(await page.locator('.pal', { hasText: 'Julie Petit' }).count(), 0, 'en surface : dans aucune palanquée');
+  assert.deepEqual(errors, []);
+});
+
+test('fiche de sécurité : DP, palanquées, encadrants', async t => {
+  const { page, errors } = await open(t);
+  await page.click('[data-act=gen]');
+  const n = await page.locator('.pal').count();
+  await page.click('[data-tab=fiche]');
+  const f = await page.textContent('#fiche');
+  assert.match(f, /Directeur de plongée : PETIT Julie – MF1/);
+  assert.equal(await page.locator('#fiche td b', { hasText: /^P\d+$/ }).count(), n, 'une ligne par palanquée');
+  for (const s of ['Formation', 'Baptême', 'Exploration autonome', 'Exploration encadrée', 'Guide', 'Moniteur']) assert.ok(f.includes(s), s);
+  assert.deepEqual(errors, []);
+});
+
+test('smartphone : aucun débordement horizontal sur les 4 onglets', async t => {
+  const { page, errors } = await open(t, { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+  await page.click('[data-act=gen]');
+  const over = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  for (const tab of ['divers', 'sortie', 'pal']) { await page.click(`[data-tab=${tab}]`); assert.equal(await over(), 0, tab); }
+  await page.click('[data-tab=divers]'); await page.locator('.li').first().click();
+  assert.ok(await page.evaluate(() => { const m = document.querySelector('.modal .sheet'); return m.scrollWidth <= m.clientWidth; }), 'fiche plongeur');
+  await page.click('[data-act=close]');
+  await page.click('[data-tab=fiche]'); assert.equal(await over(), 0, 'fiche sécu (tableau défilable)');
+  assert.deepEqual(errors, []);
+});
+
+test('tactile : appui long pour déplacer, glissement rapide pour défiler', async t => {
+  const { page, ctx, errors } = await open(t, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await page.click('[data-act=gen]');
+  const cdp = await ctx.newCDPSession(page), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type == 'touchEnd' ? [] : [{ x, y }] });
+  const before = await page.evaluate(() => JSON.stringify(cur().pals));
+  const c = await page.locator('.pal .chip').first().boundingBox();
+  await T('touchStart', c.x + 30, c.y + 20);
+  for (let i = 1; i <= 10; i++) await T('touchMove', c.x + 30, c.y + 20 - i * 30);
+  await T('touchEnd');
+  assert.equal(await page.evaluate(() => JSON.stringify(cur().pals)), before, 'glissement rapide : rien ne bouge');
+  await page.waitForTimeout(1500); // fin du défilement par inertie
+  await page.evaluate(() => scrollTo(0, 0));
+  const a = await page.locator('.pal .chip', { hasText: 'Romain Blanc' }).boundingBox(), pool = await page.locator('[data-act=pool]').boundingBox();
+  assert.ok(a.y + 20 < 700, 'plongeur visible');
+  await T('touchStart', a.x + 30, a.y + 20);
+  await page.waitForTimeout(500);
+  await T('touchMove', a.x + 30, a.y);
+  await T('touchMove', pool.x + 40, pool.y + 40);
+  await T('touchEnd');
+  assert.equal(await page.locator('[data-act=pool] .chip', { hasText: 'Romain Blanc' }).count(), 1, 'appui long : déplacé dans « À placer »');
+  assert.deepEqual(errors, []);
+});
