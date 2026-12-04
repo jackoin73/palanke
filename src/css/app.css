@@ -335,6 +335,16 @@ small,
   opacity: 0.55;
 }
 
+/* Participants d'une sortie : choix d'activité de largeur fixe, boutons égaux, pour qu'il ne bouge pas
+   quand on change d'activité (le bouton actif passe en gras). */
+.participant-row .segmented {
+  width: 330px;
+  flex-wrap: nowrap;
+}
+.participant-row .segmented button {
+  flex: 1;
+}
+
 /* Fenêtre modale (fiche d'édition d'un plongeur). */
 .modal {
   position: fixed;
@@ -751,6 +761,10 @@ body.dragging {
   }
   .group-card header .segmented button {
     padding: 3px 6px;
+  }
+  /* Participants : nom et infos sur une ligne, choix d'activité pleine largeur en dessous. */
+  .participant-row .segmented {
+    width: 100%;
   }
 }
 

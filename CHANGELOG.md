@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Sortie (téléphone) : choix d'activité des participants pleine largeur et immobile quand on le change.
 - Contrôles : une palanquée sans encadrant avec un débutant ou un plongeur sans aptitude PA n'est plus présentée comme autonome ; elle est non conforme (enseignant ou guide requis), même sans profondeur renseignée.
 - Messages de non-conformité sans citation d'articles.
 - Sortie : « Partager » exporte la sortie et ses palanquées dans un fichier (menu de partage sur téléphone) ; « Importer » l'ajoute sur un autre appareil, en reconnaissant les plongeurs déjà connus.

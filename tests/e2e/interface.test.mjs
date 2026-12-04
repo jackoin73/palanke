@@ -293,3 +293,16 @@ test('palanquée faite à la main sans encadrant : débutant et N1 non conformes
   assert.doesNotMatch(await card.locator('.group-kind').innerText(), /autonome/i, 'pas présentée comme autonome');
   assert.deepEqual(errors, []);
 });
+
+test('smartphone, sortie : le choix d\'activité ne bouge pas quand on le change', async t => {
+  const { page, errors } = await open(t, { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+  const boxes = async () => page.locator('.participant-row .segmented').evaluateAll(list => list.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; }));
+  const all = await boxes();
+  assert.equal(new Set(all.map(String)).size, 1, `même position et même largeur pour tous : ${JSON.stringify([...new Set(all.map(String))])}`);
+  const row = () => page.locator('.participant-row', { hasText: 'Pierre Lemoine' });
+  const before = await row().locator('.segmented').boundingBox();
+  await row().locator('[data-activity=ENS]').click();
+  const after = await row().locator('.segmented').boundingBox();
+  assert.deepEqual([after.x, after.width], [before.x, before.width], 'position et largeur inchangées');
+  assert.deepEqual(errors, []);
+});

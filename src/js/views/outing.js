@@ -75,7 +75,7 @@ function renderParticipants(outing) {
   const rows = divers.map((diver) => {
     const options = { '': '—', ...Object.fromEntries(activitiesFor(diver).map((activity) => [activity, ACTIVITY_LABELS[activity]])) };
     const choice = segmentedButtons(options, outing.parts[diver.id], 'data-activity', undefined, `data-diver-id="${diver.id}"`);
-    return `<div class="list-row ${outing.parts[diver.id] ? '' : 'absent'}"><span class="name">${escapeHtml(displayName(diver))}</span>${diverTags(diver)}<span class="spacer"></span>${choice}</div>`;
+    return `<div class="list-row participant-row ${outing.parts[diver.id] ? '' : 'absent'}"><span class="name">${escapeHtml(displayName(diver))}</span>${diverTags(diver)}<span class="spacer"></span>${choice}</div>`;
   });
   return `<div class="list">${rows.join('')}</div>`;
 }
