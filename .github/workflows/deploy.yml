@@ -7,6 +7,8 @@ name: Déploiement GitHub Pages
 on:
   push:
     branches: [main, dev]
+  release:
+    types: [published] # nouvelle étiquette vX.Y.Z : le numéro des versions de test repart de zéro
   workflow_dispatch:
 
 permissions:
@@ -28,7 +30,7 @@ jobs:
       - uses: actions/checkout@v7
         with: { ref: main, path: prod }
       - uses: actions/checkout@v7
-        with: { ref: dev, path: dev }
+        with: { ref: dev, path: dev, fetch-depth: 0 } # historique et étiquettes : numéro de version de test
       - uses: actions/setup-node@v6
         with: { node-version: 22 }
       - name: Vérifications (prod et dev)
@@ -41,6 +43,12 @@ jobs:
           rm -rf _site/dev && cp -r dev/src _site/dev
           sed -i "s/__VERSION__/$(git -C prod rev-parse --short HEAD)/" _site/sw.js
           sed -i "s/__VERSION__/dev-$(git -C dev rev-parse --short HEAD)/" _site/dev/sw.js
+          # Numéros de version affichés (js/version.js) ; calculés par le script de dev pour les deux.
+          for target in prod dev; do
+            file=$([ $target = prod ] && echo _site/js/version.js || echo _site/dev/js/version.js)
+            if [ -f "$file" ]; then sed -i "s/__APP_VERSION__/$(node dev/scripts/version.mjs $target $target)/" "$file"; fi
+          done
+          echo "Versions : prod $(node dev/scripts/version.mjs prod prod), dev $(node dev/scripts/version.mjs dev dev)"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with: { path: _site }

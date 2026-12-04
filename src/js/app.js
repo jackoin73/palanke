@@ -36,6 +36,9 @@ function showScreen(screen) {
  * Démarrage
  * ========================================================================= */
 
+// Version de test : numéro affiché dans l'encart « VERSION DE TEST » (voir html.dev::after dans app.css).
+if (ENVIRONMENT === 'dev') document.documentElement.dataset.version = appVersion();
+
 // Hors-ligne : le service worker n'est disponible qu'en https (pas en file://).
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 

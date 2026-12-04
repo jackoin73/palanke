@@ -402,3 +402,12 @@ test('« Compléter » replace un plongeur retiré d\'une palanquée', async t =
   assert.equal(await page.locator('.group-card.non-compliant').count(), 0);
   assert.deepEqual(errors, []);
 });
+
+test('version de test : numéro affiché dans l\'encart en haut à droite', async t => {
+  const { page, errors } = await open(t);
+  const banner = () => page.evaluate(() => getComputedStyle(document.documentElement, '::after').content);
+  await page.evaluate(() => { document.documentElement.classList.add('dev'); document.documentElement.dataset.version = '1.0.0+dev.3'; });
+  assert.equal(await banner(), '"VERSION DE TEST 1.0.0+dev.3"');
+  assert.equal(await page.evaluate(() => appVersion()), '', 'pas de numéro en local (non remplacé au déploiement)');
+  assert.deepEqual(errors, []);
+});

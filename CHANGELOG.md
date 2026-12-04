@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Version de test : son numéro (ex. « 1.0.0+dev.3 » : dernière version publiée + changements depuis) est affiché dans l'encart « VERSION DE TEST ».
 - Génération plus logique : formations regroupées sous un même moniteur plutôt que confiées à un enseignant qui ne peut pas descendre assez, baptêmes confiés d'abord aux enseignants, guides choisis selon la profondeur à laquelle ils peuvent guider, élèves sans formation renseignée groupés par niveau.
 - Palanquées : « Compléter » replace aussi un plongeur retiré dans une palanquée existante qui a de la place (ou comme encadrant s'il lui en manque), au lieu de le laisser « À placer ».
 - Fiche de sécurité : colonnes « Gaz » et « Fonction » retirées ; la ligne de l'encadrant est grisée, en gras, avec sa fonction à côté du nom.

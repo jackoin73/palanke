@@ -12,7 +12,8 @@ Vanilla JS, **aucun build, aucune dépendance runtime** : garder ça.
 
 ## Branches et environnements
 - `main` = **production** → https://jackoin73.github.io/palanke/ . On n'y touche que lors d'une release demandée par l'utilisateur.
-- `dev` = **intégration** → https://jackoin73.github.io/palanke/dev/ (bandeau « VERSION DE TEST », données locales séparées : clé `palq-dev`).
+- `dev` = **intégration** → https://jackoin73.github.io/palanke/dev/ (bandeau « VERSION DE TEST » avec son numéro, données locales séparées : clé `palq-dev`).
+- Numéros : la prod affiche la version de `package.json` ; dev affiche `X.Y.Z+dev.N` (dernière étiquette `vX.Y.Z` + N commits de dev depuis), calculé au déploiement par `scripts/version.mjs` dans `js/version.js`. Rien à faire à la main : il suffit d'étiqueter chaque release (`gh release create`).
 - Les deux sont protégées par des rulesets (PR obligatoire + check « Lint et tests »). Ne jamais modifier rulesets ni réglages de sécurité : c'est à l'utilisateur.
 
 ## Workflow quotidien

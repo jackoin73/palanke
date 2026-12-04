@@ -10,6 +10,7 @@ dans cet ordre ; ils partagent la même portée globale, chacun peut utiliser ce
 
 | Fichier | Rôle |
 |---|---|
+| `js/version.js` | Numéro de version, renseigné au déploiement (affiché dans l'encart de la version de test). |
 | `js/utils.js` | Outils génériques : échappement HTML, dates, identifiants, rangées de boutons de choix. |
 | `js/dialog.js` | Boîtes de dialogue de l'appli (confirmation, message). |
 | `js/rules.js` | **Règles réglementaires** (Code du sport, FFESSM) : aptitudes, contrôles d'une palanquée et d'une sortie. Chaque règle cite son article ; voir [REGLES.md](REGLES.md). |
