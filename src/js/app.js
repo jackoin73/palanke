@@ -1,20 +1,20 @@
 /* Palanké — vues et interactions. */
 /* ===== Plongeurs ===== */
-function vDivers(){const L=S.divers.filter(d=>nm(d).toLowerCase().includes(q.toLowerCase())&&(!flt||d.niv==flt||eL(d)==flt)).sort((a,b)=>a.nom.localeCompare(b.nom));
-const F={'':'Tous',...LVL,E1:'E1',E2:'E2',E3:'E3',E4:'E4'};
+function vDivers(){const L=S.divers.filter(d=>nm(d).toLowerCase().includes(q.toLowerCase())&&(!flt||lvlK(d)==flt||eL(d)==flt)).sort((a,b)=>a.nom.localeCompare(b.nom));
+const F={'':'Tous',...LVLX,E1:'E1',E2:'E2'};
 return [`<h2>Plongeurs <small>(${S.divers.length})</small></h2><div class="row" style="margin-bottom:12px"><input id="q" placeholder="Rechercher un nom…" value="${esc(q)}" style="max-width:300px">${seg(F,flt,'data-flt')}</div>
 <div class="list">${L.map(d=>`<div class="li" data-act="edit" data-id="${d.id}" style="cursor:pointer"><span class="n">${esc(d.nom.toUpperCase())} ${esc(d.prenom)}</span>${tag(d)}<span class="sp"></span>${d.caci?`<small style="${d.caci<today()?'color:var(--err);font-weight:700':''}">CACI ${fd(d.caci)}</small>`:'<small>CACI ?</small>'}</div>`).join('')}</div>${L.length?'':'<p class="mut">Aucun plongeur.</p>'}`,
 `<button class="pri" data-act="edit">+ Nouveau plongeur</button><span class="sp"></span>${S.divers.length?'':'<button data-act="demo">Données d\'exemple</button>'}<button data-act="export">Sauvegarder</button><button onclick="$('#imp').click()">Restaurer</button><input type="file" id="imp" accept=".json" hidden>`]}
 let ed=null;
 function edit(id){ed=JSON.parse(JSON.stringify(D(id)||{id:uid(),nom:'',prenom:'',niv:'N1',enc:'',ext:[],nx:'',form:'',fnx:false,dn:'',caci:'',tel:''}));ed._new=!id;drawEd()}
-function drawEd(){const d=ed;let m=$('.modal');if(!m){m=document.createElement('div');m.className='modal';document.body.append(m)}
+function drawEd(){const d=ed,fo=[...NEXT[d.niv],...(EXTRA[d.niv]||[]).filter(x=>!d.ext.includes(x))];let m=$('.modal');if(!m){m=document.createElement('div');m.className='modal';document.body.append(m)}
 m.innerHTML=`<div class="sheet"><h3>${d._new?'Nouveau plongeur':esc(nm(d))}</h3>
 <div class="fl"><div><label>Prénom</label><input data-e="prenom" value="${esc(d.prenom)}"></div><div><label>Nom</label><input data-e="nom" value="${esc(d.nom)}"></div></div>
-<label>Niveau de plongeur</label>${seg(LVL,d.niv,'data-niv')}
+<label>Niveau</label>${seg(LVLX,lvlK(d),'data-niv')}
 ${EXTRA[d.niv]?`<label>Qualifications complémentaires</label><div>${EXTRA[d.niv].map(x=>`<label class="chk"><input type="checkbox" data-ext="${x}" ${d.ext.includes(x)?'checked':''}>${x}</label>`).join('')}</div>`:''}
-${d.niv!='DEB'&&d.niv!='N1'?`<label>Qualification d'enseignant</label>${seg(PEDA,d.enc,'data-enc',k=>!encOk(d.niv,k))} <small>${d.enc?'→ '+eL(d):''}</small>`:''}
+${d.niv!='DEB'&&d.niv!='N1'&&!MF(d.enc)?`<label>Qualification d'enseignant</label>${seg({'':'Aucune',INI:'Initiateur'},d.enc,'data-enc')} <small>${d.enc?'→ '+eL(d):''}</small>`:''}
 ${d.niv!='DEB'?`<label>Nitrox</label>${seg({'':'Non',PN:'PN (≤ 40 %)',PNC:'PN-C confirmé'},d.nx,'data-nx',k=>!nxOk(d.niv,k))}`:''}
-<label>En formation vers</label>${seg({'':'Rien',...Object.fromEntries([...NEXT[d.niv],...(EXTRA[d.niv]||[]).filter(x=>!d.ext.includes(x))].map(k=>[k,k]))},d.form,'data-form')}
+${fo.length?`<label>En formation vers</label>${seg({'':'Rien',...Object.fromEntries(fo.map(k=>[k,k]))},d.form,'data-form')}`:''}
 ${fnxOk(d)?`<label class="chk"><input type="checkbox" data-e="fnx" ${d.fnx?'checked':''}>En formation ${d.nx=='PN'?'Nitrox confirmé':'Nitrox'}</label>`:''}
 <div class="fl"><div><label>CACI valide jusqu'au</label><input type="date" data-e="caci" value="${d.caci||''}"></div><div><label>Téléphone</label><input type="tel" data-e="tel" value="${esc(d.tel)}"></div></div>
 <div class="fl"><div><label>Date de naissance</label><input type="date" data-e="dn" value="${d.dn||''}"></div></div>
@@ -62,7 +62,7 @@ ${er.length?`<label class="chk" style="color:var(--warn)"><input type="checkbox"
 
 /* ===== Fiche de sécurité ===== */
 function vFiche(){const s=cur();if(!s)return['<h2>Fiche de sécurité</h2><p class="mut">Aucune sortie.</p>'];const dp=D(s.dp);
-const who=(id,r)=>{const d=D(id);return d?`${r?'<b>':''}${esc(d.nom.toUpperCase()+' '+d.prenom)}${r?'</b>':''} – ${LVL[d.niv]} (${aptS(d)})${r?' – '+r:''}`:''};
+const who=(id,r)=>{const d=D(id);return d?`${r?'<b>':''}${esc(d.nom.toUpperCase()+' '+d.prenom)}${r?'</b>':''} – ${LVLX[lvlK(d)]} (${aptS(d)})${r?' – '+r:''}`:''};
 const der=s.pals.flatMap((p,i)=>p.der?validate(p,s).filter(v=>v.e).map(v=>`P${i+1} : ${esc(v.t)}`):[]);
 const tot=new Set(s.pals.flatMap(p=>[p.g,...p.m]).filter(Boolean)).size;
 return [`<div id="fiche"><h2 style="margin:0 0 6px">Fiche de sécurité — ${esc(S.club||'Club')}</h2>
@@ -77,7 +77,7 @@ ${s.pals.map((p,i)=>`<tr><td><b>P${i+1}</b></td><td>${TYPEL[p.t]}</td><td>${[p.g
 const unassign=(s,id)=>s.pals.forEach(p=>{p.m=p.m.filter(x=>x!=id);if(p.g==id)p.g=null});
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-act]');if(!t)return;const s=cur(),ds=t.dataset;
  if(ds.tab){tab=ds.tab;sel=null;q='';return render()}
- if(ds.niv){ed.niv=ds.niv;ed.ext=ed.ext.filter(x=>(EXTRA[ed.niv]||[]).includes(x));if(!encOk(ed.niv,ed.enc))ed.enc='';if(ed.form&&!NEXT[ed.niv].includes(ed.form)&&!(EXTRA[ed.niv]||[]).includes(ed.form))ed.form='';if(ed.niv=='DEB')ed.nx='';if(!nxOk(ed.niv,ed.nx))ed.nx='PN';if(!fnxOk(ed))ed.fnx=false;return drawEd()}
+ if(ds.niv){const k=ds.niv;if(MF(k)){ed.enc=k;if(!['N4','N5'].includes(ed.niv))ed.niv='N4'}else{ed.niv=k;if(MF(ed.enc))ed.enc=''}ed.ext=ed.ext.filter(x=>(EXTRA[ed.niv]||[]).includes(x));if(!encOk(ed.niv,ed.enc))ed.enc='';if(ed.form&&!NEXT[ed.niv].includes(ed.form)&&!(EXTRA[ed.niv]||[]).includes(ed.form))ed.form='';if(ed.niv=='DEB')ed.nx='';if(!nxOk(ed.niv,ed.nx))ed.nx='PN';if(!fnxOk(ed))ed.fnx=false;return drawEd()}
  if('enc'in ds){ed.enc=ds.enc;return drawEd()}if('nx'in ds){ed.nx=ds.nx;if(!fnxOk(ed))ed.fnx=false;return drawEd()}if('form'in ds){ed.form=ds.form;return drawEd()}
  if('flt'in ds){flt=ds.flt;return render()}
  if(ds.pick){S.cur=ds.pick;sel=null}else if(ds.dp){s.dp=ds.dp}
