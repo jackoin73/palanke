@@ -193,6 +193,13 @@ button.icon {
 button:active {
   transform: translateY(1px);
 }
+/* Bouton carré à un seul symbole (+, −). */
+button.square {
+  min-width: 48px;
+  padding: 4px;
+  font-size: 22px;
+  line-height: 1;
+}
 
 input {
   min-width: 0;
@@ -765,6 +772,10 @@ body.dragging {
   /* Participants : nom et infos sur une ligne, choix d'activité pleine largeur en dessous. */
   .participant-row .segmented {
     width: 100%;
+  }
+  /* Petits boutons carrés de la barre d'actions (+ / −) : ne s'étirent pas. */
+  .action-bar button.square {
+    flex: 0 0 48px;
   }
 }
 
