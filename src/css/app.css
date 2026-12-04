@@ -651,6 +651,12 @@ body.dragging {
   flex: 1;
   font-size: 7.5pt;
 }
+/* Case de signature du DP : largeur fixe, loin du bord droit de la page, pour avoir la place de signer. */
+#safety-sheet .sheet-signature {
+  flex: 0 0 80mm;
+  border-left: 0.2mm solid #777;
+  padding-left: 2mm;
+}
 
 @page {
   size: A4 landscape;

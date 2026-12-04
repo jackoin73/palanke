@@ -157,3 +157,18 @@ test('pas de « Moyens de secours » sur la sortie ni sur la fiche de sécurité
   assert.doesNotMatch(await page.textContent('#safety-sheet'), /Moyens de secours/i, 'fiche de sécurité');
   assert.deepEqual(errors, []);
 });
+
+test('fiche de sécurité : place pour la signature du DP, loin du bord de la page', async t => {
+  const { page, errors } = await open(t);
+  await page.click('[data-action=generate]');
+  await page.click('[data-screen=fiche]');
+  for (const sheetPage of await page.locator('#safety-sheet .sheet-page').all()) {
+    const room = await sheetPage.evaluate((p) => {
+      const label = p.querySelector('.sheet-signature b').getBoundingClientRect();
+      const mm = p.querySelector('.sheet-table').getBoundingClientRect().width / 281;
+      return (p.querySelector('.sheet-table').getBoundingClientRect().right - label.right) / mm;
+    });
+    assert.ok(room >= 50, `au moins 5 cm pour signer à droite du libellé (obtenu ${Math.round(room)} mm)`);
+  }
+  assert.deepEqual(errors, []);
+});
