@@ -121,8 +121,9 @@ function renderSheetScreen() {
   const pages = Array.from({ length: pageCount }, (_, page) => {
     const first = firstGroupOnPage(page);
     const groups = Array.from({ length: groupsOnPage(page) }, (_, slot) => renderSheetGroup(outing.pals[first + slot], first + slot + 1));
-    return `<section class="sheet-page">${page ? '' : renderSheetHeader(outing, pageCount)}<table class="sheet-table">${tableHead}${groups.join('')}</table>
-${renderSheetFooter(outing, page, pageCount)}</section>`;
+    // .sheet-content : contenu de la page, tourné d'un quart de tour à l'impression en portrait (voir app.css).
+    return `<section class="sheet-page"><div class="sheet-content">${page ? '' : renderSheetHeader(outing, pageCount)}<table class="sheet-table">${tableHead}${groups.join('')}</table>
+${renderSheetFooter(outing, page, pageCount)}</div></section>`;
   });
 
   const actions = `<span class="spacer"></span><button class="primary" data-action="print">Imprimer / PDF</button>`;

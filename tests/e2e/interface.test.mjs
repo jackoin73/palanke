@@ -321,3 +321,23 @@ test('smartphone, sortie : barre d\'actions sur une seule ligne', async t => {
   assert.ok(await page.evaluate(() => [...document.querySelectorAll('.action-bar button')].every(b => b.scrollWidth <= b.clientWidth + 1)), 'texte des boutons non coupé');
   assert.deepEqual(errors, []);
 });
+
+test('fiche de sécurité imprimée en portrait (téléphone) : chaque page tournée, rien ne dépasse', async t => {
+  const { page, errors } = await open(t);
+  await page.click('[data-action=generate]');
+  const n = await page.locator('.group-card').count(), np = 1 + Math.max(0, Math.ceil((n - 4) / 5));
+  await page.click('[data-screen=fiche]');
+  // Navigateur qui imprime en portrait malgré « A4 landscape » : zone imprimable A4 portrait (194 × 281 mm).
+  await page.addStyleTag({ content: '@page { size: A4 portrait !important; }' });
+  await page.emulateMedia({ media: 'print' });
+  await page.setViewportSize({ width: Math.floor(194 * 96 / 25.4), height: Math.floor(281 * 96 / 25.4) });
+  const overflow = await page.evaluate(() => [...document.querySelectorAll('#safety-sheet .sheet-page')].map(p => {
+    const page = p.getBoundingClientRect(), content = p.querySelector('.sheet-content').getBoundingClientRect();
+    return Math.max(content.right - page.right, content.bottom - page.bottom, page.left - content.left, page.top - content.top);
+  }));
+  assert.ok(overflow.every(o => o <= 1), `contenu dans la page portrait (dépassement en px : ${overflow})`);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'rien ne dépasse à droite');
+  const pdf = await page.pdf({ preferCSSPageSize: true });
+  assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length, np, 'une feuille par page de fiche');
+  assert.deepEqual(errors, []);
+});

@@ -644,12 +644,17 @@ body.dragging {
   color: #000;
   margin: 0 0 14px;
   box-shadow: 0 0 0 1px var(--line), 0 4px 14px #0002;
-  display: flex;
-  flex-direction: column;
   font-size: 8.5pt;
   overflow: hidden;
   box-sizing: content-box; /* à l'écran, la marge s'ajoute autour de la zone imprimable */
   padding: 5mm;
+}
+/* Contenu d'une page : toujours 281 × 194 mm (paysage), même quand la page est imprimée en portrait. */
+#safety-sheet .sheet-content {
+  width: 281mm;
+  height: 194mm;
+  display: flex;
+  flex-direction: column;
 }
 #safety-sheet .sheet-header {
   display: flex;
@@ -855,5 +860,32 @@ html.dev::after {
   #safety-sheet .sheet-table th {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+}
+
+/*
+ * Impression en portrait (navigateurs qui ignorent « A4 landscape », comme Safari sur iPhone) :
+ * la page devient une feuille portrait de 194 × 281 mm et son contenu paysage est tourné
+ * d'un quart de tour pour l'occuper entièrement (sinon le tableau dépasse à droite).
+ * On teste la largeur réelle de la zone imprimée (requête de conteneur) : la requête média
+ * « orientation » n'est pas fiable à l'impression (Chrome l'évalue sur le papier par défaut).
+ */
+@media print {
+  #safety-sheet {
+    container-type: inline-size;
+  }
+  @container (max-width: 250mm) {
+    #safety-sheet .sheet-page {
+      width: 194mm;
+      height: 281mm;
+      position: relative;
+    }
+    #safety-sheet .sheet-content {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: top left;
+      transform: translateY(281mm) rotate(-90deg); /* le haut de la fiche le long du bord gauche */
+    }
   }
 }
