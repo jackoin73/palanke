@@ -132,7 +132,7 @@ function renderGroupsScreen() {
   const actions =
     `<span class="muted">${outing.pals.length} palanquée(s)</span>${status}<span class="spacer"></span>` +
     `<button data-action="generate">${outing.pals.length ? 'Regénérer' : 'Générer'}</button>` +
-    (unplaced.length && outing.pals.length ? `<button data-action="complete-groups" title="Place les plongeurs restants dans de nouvelles palanquées conformes, sans modifier les vôtres">Compléter</button>` : '') +
+    (unplaced.length && outing.pals.length ? `<button data-action="complete-groups" title="Place les plongeurs restants : dans une palanquée existante qui a de la place, sinon dans de nouvelles palanquées conformes">Compléter</button>` : '') +
     `<button class="primary" data-action="add-group">+ Palanquée</button>`;
   return { content, actions };
 }

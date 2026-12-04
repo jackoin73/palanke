@@ -109,3 +109,40 @@ test('sorties tirées au hasard : jamais de palanquée illégale, chacun placé 
     assertLegal(R.completeGroups(s).slice(s.pals.length), s);
   }
 });
+
+test('Compléter : un plongeur retiré d\'une palanquée y retrouve sa place', () => {
+  const participants = { ...explore('Gp', 'N1a', 'N1b', 'N2a', 'N3a', 'N3b', 'N3c', 'Ini', 'Deb'), Mf1: 'ENS', ElN2: 'ENS', ElN3: 'ENS' };
+  const base = outing(40, participants);
+  const generated = JSON.parse(JSON.stringify(R.generateGroups(base)));
+  const unplacedAtFirst = unplaced(generated, base); // déjà sans place à la génération (manque d'enseignant…)
+  for (const [index, group] of generated.entries()) {
+    for (const memberId of group.m) {
+      const s = outing(40, participants, JSON.parse(JSON.stringify(generated)));
+      s.pals[index].m = s.pals[index].m.filter((id) => id !== memberId);
+      const groups = R.completeGroups(s);
+      assert.deepEqual(unplaced(groups, s), unplacedAtFirst, `${name(memberId)} replacé`);
+      assertLegal(groups, s);
+    }
+  }
+});
+
+test('Compléter : un encadrant retiré redevient l\'encadrant de sa palanquée (exploration, formation, baptême)', () => {
+  const participants = { ...explore('Gp', 'N1a', 'N1b', 'Ini', 'Deb'), Mf1: 'ENS', ElN2: 'ENS' };
+  const base = outing(40, participants);
+  const generated = JSON.parse(JSON.stringify(R.generateGroups(base)));
+  for (const [index, group] of generated.entries()) {
+    if (!group.g) continue;
+    const s = outing(40, participants, JSON.parse(JSON.stringify(generated)));
+    s.pals[index].g = null;
+    const groups = R.completeGroups(s);
+    assert.equal(groups[index].g, group.g, `${name(group.g)} encadre à nouveau P${index + 1}`);
+    assertLegal(groups, s);
+  }
+});
+
+test('Compléter : un moniteur n\'est jamais ajouté comme élève d\'une formation', () => {
+  const mine = { id: 'f', t: 'ENS', g: id('Mf2'), m: [id('ElN2')], pp: 20, dp: 45, gaz: 21, hi: '', hs: '', pr: '', dr: '', pl: '', der: false };
+  const s = outing(20, { Mf2: 'ENS', ElN2: 'ENS', Mf1: 'ENS' }, [mine]);
+  const groups = R.completeGroups(s);
+  assert.deepEqual([...groups[0].m], [id('ElN2')], 'Mf1 pas ajouté comme élève');
+});
