@@ -66,7 +66,7 @@
  * @property {string} dp         Identifiant du directeur de plongée.
  * @property {boolean} [dpS]     Le DP reste en surface (il n'est placé dans aucune palanquée).
  * @property {string} bateau
- * @property {string} secours    Moyens de secours.
+ * @property {string} [secours]  Ancien champ « moyens de secours », plus affiché (conservé dans les anciennes sauvegardes).
  * @property {Object<string, 'PE'|'ENS'>} parts  Participants présents → activité (exploration ou formation).
  * @property {Group[]} pals      Palanquées.
  */

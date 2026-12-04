@@ -146,3 +146,14 @@ test('fiche de sécurité : pages A4 fixes, 4 palanquées en page 1 puis 5, 6 li
   assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length, np, 'le PDF a exactement une page A4 par page de fiche');
   assert.deepEqual(errors, []);
 });
+
+test('pas de « Moyens de secours » sur la sortie ni sur la fiche de sécurité', async t => {
+  const { page, errors } = await open(t);
+  await page.click('[data-action=generate]');
+  await page.click('[data-screen=sortie]');
+  assert.equal(await page.locator('[data-outing-field=secours]').count(), 0, 'pas de champ sur la sortie');
+  assert.doesNotMatch(await page.textContent('main'), /Moyens de secours/i, 'écran Sortie');
+  await page.click('[data-screen=fiche]');
+  assert.doesNotMatch(await page.textContent('#safety-sheet'), /Moyens de secours/i, 'fiche de sécurité');
+  assert.deepEqual(errors, []);
+});
