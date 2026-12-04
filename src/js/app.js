@@ -51,17 +51,19 @@ function exportBackup() {
  */
 function importBackup(file) {
   const reader = new FileReader();
-  reader.onload = () => {
+  reader.onload = async () => {
+    let data;
     try {
-      const data = JSON.parse(reader.result);
+      data = JSON.parse(reader.result);
       if (!data.divers) throw new Error('pas un fichier Palanké');
-      if (confirm('Remplacer toutes les données par ce fichier ?')) {
-        replaceState(data);
-        currentScreen = 'sortie';
-        render();
-      }
     } catch {
-      alert('Fichier invalide');
+      showMessage("Ce fichier n'est pas une sauvegarde Palanké.");
+      return;
+    }
+    if (await askConfirmation('Remplacer toutes les données (plongeurs et sorties) par celles de ce fichier ?', 'Remplacer')) {
+      replaceState(data);
+      currentScreen = 'sortie';
+      render();
     }
   };
   reader.readAsText(file);
@@ -75,7 +77,7 @@ function loadDemoData() {
       replaceState(data);
       render();
     })
-    .catch(() => alert("Fichier d'exemple introuvable : utilisez « Restaurer »."));
+    .catch(() => showMessage("Fichier d'exemple introuvable : utilisez « Restaurer »."));
 }
 
 /* =========================================================================

@@ -9,7 +9,7 @@
  *   1. Polices et couleurs
  *   2. Structure de la page (navigation, contenu, barre d'actions)
  *   3. Éléments de base (titres, boutons, champs, étiquettes)
- *   4. Composants partagés (panneaux, listes, boutons de choix, fenêtre modale)
+ *   4. Composants partagés (panneaux, listes, boutons de choix, fenêtre modale, boîtes de dialogue)
  *   5. Écran Sortie
  *   6. Écran Palanquées (cartes, plongeurs, contrôles)
  *   7. Glisser-déposer
@@ -352,6 +352,50 @@ small,
   margin: 0;
   border: 0;
   border-top: 6px solid var(--accent);
+}
+
+/* Boîte de dialogue (confirmation, message) : voir js/dialog.js. Au-dessus de la fenêtre modale. */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: #1b2a41aa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 50;
+}
+.dialog {
+  width: min(440px, 100%);
+  background: var(--paper);
+  border-top: 6px solid var(--accent);
+  padding: 20px;
+  box-shadow: 0 12px 40px #1b2a4166;
+}
+.dialog p {
+  margin: 0 0 20px;
+  font-size: 18px;
+}
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dialog-buttons button {
+  min-width: 110px;
+}
+@media (max-width: 700px) {
+  .dialog-buttons button {
+    flex: 1;
+  }
+}
+
+/* Bouton d'une action destructrice (suppression, remplacement de données). */
+button.danger {
+  background: var(--error);
+  border-color: var(--error);
+  color: #fff;
 }
 
 /* =========================================================================

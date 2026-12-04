@@ -172,3 +172,42 @@ test('fiche de sécurité : place pour la signature du DP, loin du bord de la pa
   }
   assert.deepEqual(errors, []);
 });
+
+test('boîtes de dialogue de l\'appli à la place des fenêtres du navigateur', async t => {
+  const { page, errors } = await open(t);
+  const nativeDialogs = [];
+  page.on('dialog', d => nativeDialogs.push(d.message()));
+  const dialog = page.locator('.dialog');
+  await page.click('[data-action=generate]');
+  const groups = await page.locator('.group-card').count();
+
+  // Annuler : rien ne change
+  await page.locator('.group-card').first().locator('[data-action=delete-group]').click();
+  assert.match(await dialog.innerText(), /Supprimer la palanquée P1/);
+  await dialog.locator('[data-dialog=cancel]').click();
+  assert.equal(await dialog.count(), 0, 'boîte fermée');
+  assert.equal(await page.locator('.group-card').count(), groups, 'annuler : palanquée conservée');
+
+  // Échap : annule aussi
+  await page.locator('.group-card').first().locator('[data-action=delete-group]').click();
+  await page.keyboard.press('Escape');
+  assert.equal(await dialog.count(), 0, 'Échap ferme la boîte');
+  assert.equal(await page.locator('.group-card').count(), groups, 'Échap : palanquée conservée');
+
+  // Valider : supprimée
+  await page.locator('.group-card').first().locator('[data-action=delete-group]').click();
+  await dialog.locator('[data-dialog=confirm]', { hasText: 'Supprimer' }).click();
+  assert.equal(await page.locator('.group-card').count(), groups - 1, 'valider : palanquée supprimée');
+
+  // Message simple : un seul bouton
+  await page.click('[data-screen=plongeurs]');
+  await page.click('[data-action=edit-diver]:not([data-diver-id])');
+  await page.click('[data-action=save-diver]');
+  assert.match(await dialog.innerText(), /nom/);
+  assert.equal(await dialog.locator('button').count(), 1, 'message : bouton OK seul');
+  await dialog.locator('button').click();
+  assert.equal(await page.locator('.modal').count(), 1, 'la fiche plongeur reste ouverte');
+
+  assert.deepEqual(nativeDialogs, [], 'aucune fenêtre du navigateur');
+  assert.deepEqual(errors, []);
+});

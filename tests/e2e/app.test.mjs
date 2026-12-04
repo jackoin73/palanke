@@ -16,6 +16,7 @@ test('parcours DP de bout en bout', async () => {
   try {
     await page.goto(url);
     await page.setInputFiles('#import-file', demo);
+    await page.click('.dialog [data-dialog=confirm]'); // « Remplacer toutes les données ? »
     await page.waitForSelector('[data-action=generate]');
     await page.click('[data-action=generate]');
     const n = await page.locator('.group-card').count();

@@ -238,7 +238,7 @@ function toggleEditedExtra(code, checked) {
 function saveEditedDiver() {
   const diver = editedDiver;
   if (!diver.nom.trim() && !diver.prenom.trim()) {
-    alert('Nom requis');
+    showMessage('Indiquez au moins le nom ou le prénom du plongeur.');
     return false;
   }
   delete diver._new;
@@ -257,10 +257,11 @@ function saveEditedDiver() {
 
 /**
  * Supprime le plongeur édité du fichier et de toutes les sorties, après confirmation.
- * @returns {boolean} false si l'utilisateur annule
+ * @returns {Promise<boolean>} false si l'utilisateur annule
  */
-function deleteEditedDiver() {
-  if (!confirm('Supprimer ce plongeur ?')) return false;
+async function deleteEditedDiver() {
+  const name = displayName(editedDiver).trim() || 'ce plongeur';
+  if (!(await askConfirmation(`Supprimer ${name} du fichier des plongeurs et de toutes les sorties ?`, 'Supprimer'))) return false;
   const id = editedDiver.id;
   state.divers = state.divers.filter((diver) => diver.id != id);
   state.sorties.forEach((outing) => {
