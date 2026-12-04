@@ -4,6 +4,8 @@ const LVL={DEB:'Débutant',N1:'N1',N2:'N2',N3:'N3',N4:'N4 / GP',N5:'N5'};
 const PE={DEB:6,N1:20,N2:40,N3:60,N4:60,N5:60},PA={DEB:0,N1:0,N2:20,N3:60,N4:60,N5:60};   // annexe III-14b
 const EXTRA={N1:['PA12','PA20','PE40'],N2:['PA40','PE60']};                                // qualifications complémentaires FFESSM
 const PEDA={'':'Aucune',INI:'Initiateur',MF1:'MF1',MF2:'MF2'};                             // annexe III-15b
+// Nitrox confirmé (PN-C) : accessible à partir du N2 (conditions d'accès FFESSM) ; un N1 peut seulement être PN ou se former au PN.
+const nxOk=(niv,nx)=>nx!='PNC'||!['DEB','N1'].includes(niv),fnxOk=d=>d.niv!='DEB'&&d.nx!='PNC'&&!(d.niv=='N1'&&d.nx=='PN');
 const encOk=(niv,e)=>!e||(e=='INI'?niv!='DEB'&&niv!='N1':['N4','N5'].includes(niv));
 const NEXT={DEB:['N1'],N1:['N2'],N2:['N3'],N3:['N4'],N4:[],N5:[]},FD={N1:20,N2:40,N3:60,N4:60,PA12:12,PA20:20,PE40:40,PA40:40,PE60:60};
 const ROLES={PE:'Explo',PA:'Autonome',ENS:'Formation',BAP:'Baptême',ENC:'Encadrant'};
