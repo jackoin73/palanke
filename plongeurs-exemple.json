@@ -6,70 +6,70 @@
    "nom": "Martin",
    "prenom": "Paul",
    "niv": "N4",
-   "enc": "E4",
-   "nx": "NXC",
+   "enc": "MF2",
+   "nx": "PNC",
    "form": "",
    "ext": [],
    "caci": "2027-09-01",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1965-01-10"
   },
   {
    "id": "d1",
    "nom": "Durand",
    "prenom": "Sophie",
    "niv": "N4",
-   "enc": "E3",
-   "nx": "NXC",
+   "enc": "MF1",
+   "nx": "PNC",
    "form": "",
    "ext": [],
    "caci": "2027-05-10",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1972-02-11"
   },
   {
    "id": "d2",
    "nom": "Garnier",
    "prenom": "Eric",
    "niv": "N4",
-   "enc": "E2",
+   "enc": "INI",
    "nx": "",
    "form": "",
    "ext": [],
    "caci": "2027-03-15",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1979-03-12"
   },
   {
    "id": "d3",
    "nom": "Bernard",
    "prenom": "Luc",
    "niv": "N3",
-   "enc": "E1",
-   "nx": "NX",
+   "enc": "INI",
+   "nx": "PN",
    "form": "",
    "ext": [],
    "caci": "2027-06-20",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1986-04-13"
   },
   {
    "id": "d4",
    "nom": "Lemoine",
    "prenom": "Pierre",
    "niv": "N3",
-   "enc": "E1",
+   "enc": "INI",
    "nx": "",
    "form": "",
    "ext": [],
    "caci": "2027-06-30",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1993-05-14"
   },
   {
    "id": "d5",
@@ -77,13 +77,13 @@
    "prenom": "Anne",
    "niv": "N4",
    "enc": "",
-   "nx": "NX",
+   "nx": "PN",
    "form": "",
    "ext": [],
    "caci": "2027-02-01",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "2000-06-15"
   },
   {
    "id": "d6",
@@ -96,22 +96,22 @@
    "ext": [],
    "caci": "2027-06-30",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1967-07-16"
   },
   {
    "id": "d7",
    "nom": "Petit",
    "prenom": "Julie",
    "niv": "N5",
-   "enc": "E3",
-   "nx": "NXC",
+   "enc": "MF1",
+   "nx": "PNC",
    "form": "",
    "ext": [],
    "caci": "2027-08-30",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1974-08-17"
   },
   {
    "id": "d8",
@@ -119,13 +119,13 @@
    "prenom": "Hugo",
    "niv": "N3",
    "enc": "",
-   "nx": "NX",
+   "nx": "PN",
    "form": "",
    "ext": [],
    "caci": "2027-04-12",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1981-09-18"
   },
   {
    "id": "d9",
@@ -138,8 +138,8 @@
    "ext": [],
    "caci": "2027-01-20",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1988-01-10"
   },
   {
    "id": "d10",
@@ -147,13 +147,13 @@
    "prenom": "Yann",
    "niv": "N3",
    "enc": "",
-   "nx": "NXC",
+   "nx": "PNC",
    "form": "",
    "ext": [],
    "caci": "2027-07-07",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1995-02-11"
   },
   {
    "id": "d11",
@@ -166,8 +166,8 @@
    "ext": [],
    "caci": "2027-05-05",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "2002-03-12"
   },
   {
    "id": "d12",
@@ -175,15 +175,15 @@
    "prenom": "Tom",
    "niv": "N2",
    "enc": "",
-   "nx": "NX",
+   "nx": "PN",
    "form": "",
    "ext": [
     "PA40"
    ],
    "caci": "2027-03-03",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1969-04-13"
   },
   {
    "id": "d13",
@@ -198,8 +198,8 @@
    ],
    "caci": "2027-02-14",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1976-05-14"
   },
   {
    "id": "d14",
@@ -212,8 +212,8 @@
    "ext": [],
    "caci": "2027-06-01",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1983-06-15"
   },
   {
    "id": "d15",
@@ -226,8 +226,8 @@
    "ext": [],
    "caci": "2027-06-02",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1990-07-16"
   },
   {
    "id": "d16",
@@ -240,8 +240,8 @@
    "ext": [],
    "caci": "2027-01-10",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1997-08-17"
   },
   {
    "id": "d17",
@@ -254,8 +254,8 @@
    "ext": [],
    "caci": "2027-01-11",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "2004-09-18"
   },
   {
    "id": "d18",
@@ -268,8 +268,8 @@
    "ext": [],
    "caci": "2027-01-12",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1971-01-10"
   },
   {
    "id": "d19",
@@ -284,8 +284,8 @@
    ],
    "caci": "2027-04-04",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1978-02-11"
   },
   {
    "id": "d20",
@@ -300,8 +300,8 @@
    ],
    "caci": "2027-03-30",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1985-03-12"
   },
   {
    "id": "d21",
@@ -314,8 +314,8 @@
    "ext": [],
    "caci": "2026-10-15",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1992-04-13"
   },
   {
    "id": "d22",
@@ -328,8 +328,8 @@
    "ext": [],
    "caci": "2027-05-25",
    "tel": "",
-   "min": true,
-   "fnx": false
+   "fnx": false,
+   "dn": "2011-02-10"
   },
   {
    "id": "d23",
@@ -342,8 +342,8 @@
    "ext": [],
    "caci": "2027-02-28",
    "tel": "",
-   "min": false,
-   "fnx": true
+   "fnx": true,
+   "dn": "1966-06-15"
   },
   {
    "id": "d24",
@@ -356,8 +356,8 @@
    "ext": [],
    "caci": "2027-09-09",
    "tel": "",
-   "min": true,
-   "fnx": false
+   "fnx": false,
+   "dn": "2013-05-02"
   },
   {
    "id": "d25",
@@ -370,8 +370,8 @@
    "ext": [],
    "caci": "2027-09-10",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1980-08-17"
   },
   {
    "id": "d26",
@@ -384,8 +384,8 @@
    "ext": [],
    "caci": "",
    "tel": "",
-   "min": false,
-   "fnx": false
+   "fnx": false,
+   "dn": "1987-09-18"
   },
   {
    "id": "d27",
@@ -398,7 +398,21 @@
    "ext": [],
    "caci": "",
    "tel": "",
-   "min": true,
+   "fnx": false,
+   "dn": "2016-07-14"
+  },
+  {
+   "id": "d28",
+   "nom": "Leroy",
+   "prenom": "Théo",
+   "niv": "N2",
+   "enc": "",
+   "nx": "",
+   "form": "",
+   "ext": [],
+   "caci": "2027-04-01",
+   "tel": "",
+   "dn": "2010-03-01",
    "fnx": false
   }
  ],
@@ -439,7 +453,8 @@
     "d24": "ENS",
     "d25": "ENS",
     "d26": "BAP",
-    "d27": "BAP"
+    "d27": "BAP",
+    "d28": "PA"
    },
    "pals": []
   }
