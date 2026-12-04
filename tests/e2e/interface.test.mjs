@@ -123,3 +123,21 @@ test('sortie : profondeur du site et durée de référence reportées sur les pa
   assert.ok(P.some(p => p.pp == 25), 'au moins une palanquée à la profondeur du site');
   assert.deepEqual(errors, []);
 });
+
+test('fiche de sécurité : pages A4 fixes, 4 palanquées et 6 lignes chacune, rien ne dépasse', async t => {
+  const { page, errors } = await open(t);
+  await page.click('[data-act=gen]');
+  const n = await page.locator('.pal').count(), np = Math.ceil(n / 4);
+  await page.click('[data-tab=fiche]');
+  assert.equal(await page.locator('#fiche .page').count(), np, 'nombre de pages');
+  for (const pg of await page.locator('#fiche .page').all()) {
+    assert.equal(await pg.locator('.pt tr.top').count(), 4, '4 palanquées par page (vierges comprises)');
+    assert.equal(await pg.locator('.pt tr').count(), 1 + 4 * 6, '6 lignes par palanquée');
+    assert.ok(await pg.evaluate(p => p.scrollHeight <= p.clientHeight + 1 && p.scrollWidth <= p.clientWidth + 1), 'contenu dans la page');
+  }
+  // impression avant la plongée : colonnes « effectué » vides
+  assert.equal((await page.locator('#fiche .pt tr.top td[rowspan]:nth-last-child(-n+6)').allInnerTexts()).join('').trim(), '', 'paramètres réalisés vides');
+  const pdf = await page.pdf({ preferCSSPageSize: true });
+  assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length, np, 'le PDF a exactement une page A4 par page de fiche');
+  assert.deepEqual(errors, []);
+});
