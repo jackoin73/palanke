@@ -4,7 +4,7 @@
 --PE:#1f7a8c;--PA:#3d5a98;--ENS:#b7791f;--BAP:#d1495b;--ENC:#1b2a41}
 *{box-sizing:border-box}html,body{margin:0}body{font:17px/1.35 AH,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);padding-left:96px}
 nav{position:fixed;left:0;top:0;bottom:0;width:96px;background:var(--ink);display:flex;flex-direction:column;align-items:stretch;padding-top:10px;z-index:5}
-nav .logo{color:#fff;font-weight:700;font-size:19px;text-align:center;padding:6px 0 18px;letter-spacing:.5px}nav .logo b{color:var(--acc)}
+nav .logo{color:#fff;font-weight:700;font-size:19px;text-align:center;padding:6px 0 18px;letter-spacing:.5px}nav .logo b{color:var(--acc)}nav .logo img{display:block;width:46px;height:46px;margin:0 auto 6px}
 nav button{background:none;border:0;border-left:4px solid transparent;color:#aab4c3;font:inherit;font-size:13px;padding:14px 4px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;min-height:auto}
 nav button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8}
 nav button.on{color:#fff;border-left-color:var(--acc);background:#ffffff12}

@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Nouveau logo (pavillon de plongée Alpha) dans la navigation, en favicon et en icône d'appli (iPhone, Android).
 - Glisser-déposer des plongeurs entre palanquées (souris, ou appui long sur écran tactile) ; déposer sur « Guide / Moniteur » pour désigner l'encadrant.
 - Corrige le débordement horizontal des écrans Sortie et Palanquées sur smartphone.
 - Activités : exploration (encadrée, autonome, baptême) ou formation, ouverte à tous ; le rôle « Encadrant » disparaît, le générateur choisit lui-même les encadrants.

@@ -1,7 +1,7 @@
 /* Palanké — service worker : fonctionnement hors-ligne.
    __VERSION__ est remplacé par le SHA du commit lors du déploiement (voir .github/workflows/deploy.yml). */
 const CACHE = 'palanke-__VERSION__';
-const FILES = ['./', 'index.html', 'manifest.json', 'icon.svg', 'css/app.css',
+const FILES = ['./', 'index.html', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'css/app.css',
   'js/rules.js', 'js/planner.js', 'js/core.js', 'js/app.js',
   'fonts/atkinson-hyperlegible-latin-400-normal.woff2', 'fonts/atkinson-hyperlegible-latin-700-normal.woff2'];
 
