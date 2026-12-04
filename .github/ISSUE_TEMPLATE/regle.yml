@@ -1,9 +1,0 @@
-name: Règle de plongée
-description: Une règle manque, est fausse ou mal appliquée
-labels: [règles]
-body:
-  - type: textarea
-    attributes: { label: Situation, description: "Composition de la palanquée, profondeur, gaz…" }
-    validations: { required: true }
-  - type: input
-    attributes: { label: Référence, description: "Article / annexe du Code du sport, MFT FFESSM…" }

@@ -1,5 +1,8 @@
 # Changelog
 
+## [Non publié]
+- Dépôt simplifié (projet personnel), README orienté utilisateurs, appli pensée pour ordinateur, tablette et smartphone.
+
 ## [0.2.0] – 2026-12-04
 - Règles alignées sur le Code du sport consolidé (arrêté du 17 octobre 2025) : E4 obligatoire en exploration 0-60 m, niveaux E1–E4, âge minimal en autonomie, plongeur supplémentaire GP, nitrox PN / PN-C, qualification du DP.
 - Formation N4 : E3 jusqu'à 40 m, E4 au-delà.

@@ -1,9 +1,0 @@
-name: Bug
-description: Quelque chose ne marche pas
-labels: [bug]
-body:
-  - type: textarea
-    attributes: { label: Ce qui se passe, description: "Étapes pour reproduire, ce qui était attendu" }
-    validations: { required: true }
-  - type: input
-    attributes: { label: Appareil / navigateur }
