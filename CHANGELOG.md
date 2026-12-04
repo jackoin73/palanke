@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Fiche de sécurité : case de signature du DP plus large et éloignée du bord de la page.
 - Sortie et fiche de sécurité : ligne « Moyens de secours » retirée.
 - Fiche de sécurité en pages A4 paysage fixes : 4 palanquées sur la 1re page (avec l'en-tête), 5 sur les suivantes, 6 lignes chacune, palanquées vierges pour compléter ; imprimable avant la plongée pour noter les paramètres réalisés à la main.
 - Sortie : profondeur max du site et durée de référence, reportées sur toutes les palanquées (plafonnées par leurs prérogatives ; les valeurs modifiées à la main sont conservées).

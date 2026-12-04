@@ -108,7 +108,7 @@ function renderSheetFooter(outing, page, pageCount) {
   } else {
     left = `<span>Fiche de sécurité — ${formatDate(outing.date)} · ${escapeHtml(outing.site)} — page ${page + 1}/${pageCount}</span>`;
   }
-  return `<div class="sheet-footer">${left}<span><b>Signature du DP :</b></span></div>`;
+  return `<div class="sheet-footer">${left}<span class="sheet-signature"><b>Signature du DP :</b></span></div>`;
 }
 
 /** @returns {{content: string, actions?: string}} */
