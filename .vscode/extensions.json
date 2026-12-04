@@ -3,6 +3,8 @@
     "anthropic.claude-code",
     "github.vscode-pull-request-github",
     "github.vscode-github-actions",
+    "eamodio.gitlens",
+    "usernamehw.errorlens",
     "ritwickdey.liveserver",
     "editorconfig.editorconfig"
   ]

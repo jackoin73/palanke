@@ -1,0 +1,8 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Lancer l'appli (localhost:8080)", "type": "npm", "script": "start", "isBackground": true, "problemMatcher": [] },
+    { "label": "Vérifier (lint + tests)", "type": "npm", "script": "check", "group": { "kind": "test", "isDefault": true }, "problemMatcher": [] },
+    { "label": "Test navigateur (e2e)", "type": "npm", "script": "test:e2e", "group": "test", "problemMatcher": [] }
+  ]
+}
