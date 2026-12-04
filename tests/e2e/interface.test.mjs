@@ -31,25 +31,23 @@ test('fiche plongeur : choix contraints par le niveau', async t => {
   assert.deepEqual(errors, []);
 });
 
-test('sortie : activités proposées et DP parmi les présents', async t => {
+test('sortie : exploration ou formation, DP parmi les présents, DP en surface', async t => {
   const { page, errors } = await open(t);
   const row = n => page.locator('.li', { hasText: n });
-  // N1 : ni autonomie ni baptême ; débutant : baptême ; MF : pas d'activité « Encadrant »
-  assert.equal(await row('Camille André').locator('[data-r=PA]').count(), 0, 'N1 sans PA-12 : pas d\'autonomie');
-  assert.equal(await row('Marc Rousseau').locator('[data-r=PA]').count(), 1, 'N1 PA-12 : autonomie possible');
-  assert.equal(await row('Marc Rousseau').locator('[data-r=ENS]').count(), 1, 'formation ouverte à tous');
-  assert.equal(await row('Alex Muller').locator('[data-r=BAP]').count(), 1, 'baptême pour un débutant');
-  assert.equal(await page.locator('[data-r=ENC]').count(), 0, 'plus de rôle Encadrant');
+  // seulement absent / Exploration / Formation, pour tous les niveaux
+  for (const n of ['Camille André', 'Alex Muller', 'Paul Martin'])
+    assert.deepEqual(await row(n).locator('[data-r]').evaluateAll(b => b.map(x => x.dataset.r)), ['', 'PE', 'ENS'], n);
   // DP : seuls les présents qualifiés sont proposés ; retirer le DP le désélectionne
   const dps = async () => (await page.locator('[data-dp]').allInnerTexts()).join('|');
   assert.match(await dps(), /Julie Petit/);
   await row('Julie Petit').locator('[data-r=""]').click();
   assert.doesNotMatch(await dps(), /Julie Petit/, 'DP absente plus proposée');
   assert.equal(await page.locator('[data-dp].on').count(), 0, 'DP désélectionnée');
-  await row('Julie Petit').locator('[data-r=SUR]').click();
+  await row('Julie Petit').locator('[data-r=PE]').click();
   await page.locator('[data-dp]', { hasText: 'Julie Petit' }).click();
+  await page.locator('[data-dps=S]').click();
   await page.click('[data-act=gen]');
-  assert.equal(await page.locator('.pal', { hasText: 'Julie Petit' }).count(), 0, 'en surface : dans aucune palanquée');
+  assert.equal(await page.locator('.pal', { hasText: 'Julie Petit' }).count(), 0, 'DP en surface : dans aucune palanquée');
   assert.deepEqual(errors, []);
 });
 

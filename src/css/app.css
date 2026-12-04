@@ -33,7 +33,7 @@ small,.mut{color:var(--mut);font-size:14px}
 .pal{background:var(--pap);border:1px solid var(--line);position:relative}
 .pal header{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;color:#fff;background:var(--t)}
 .pal header .no{font-size:24px;font-weight:700;margin-right:4px}.pal header .seg{border-color:#fff8}.pal header .seg button{color:#fff;border-color:#fff4;min-height:34px;padding:3px 8px;font-size:14px}
-.pal header .seg button.on{background:#fff;color:var(--t)}.pal header button.ghost{color:#fff}
+.pal header .seg button.on{background:#fff;color:var(--t)}.pal header button.ghost{color:#fff}.pal header .kd{color:#fff;font-weight:700}
 .pal .bd{padding:8px 12px 12px}
 .pal.err{outline:3px solid var(--err)}.pal.der{outline:3px dashed var(--warn)}
 .st{position:absolute;right:10px;bottom:10px;font-size:12px;font-weight:700;letter-spacing:1px;padding:2px 6px;border:2px solid;transform:rotate(-4deg)}

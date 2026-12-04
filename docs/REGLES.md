@@ -61,6 +61,9 @@ PA-12 / PA-20 : 16 ans minimum · PA-40 : 17 ans · PA-60 : majeur. 2 à 3 plong
 
 ## Choix d'interprétation
 
+- Une palanquée d'**exploration** sans guide est contrôlée comme une **autonomie** ; avec un débutant, comme un **baptême** ; sinon comme une exploration encadrée.
+- Générateur : un plongeur est guidé si son aptitude en autonomie (et son âge) l'empêche d'aller aussi profond qu'encadré ; sinon il plonge en autonomie.
+
 - Nitrox dans l'espace 0-6 m (absent des tableaux) : traité comme 0-12 m.
 - Initiateur ouvert à partir du N2 (règle d'accès FFESSM, absente du Code du sport).
 - Le DP peut toujours passer outre une règle bloquante (« dérogation DP ») : elle est inscrite sur la fiche.

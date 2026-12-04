@@ -32,29 +32,29 @@ return [`<h2>Sortie</h2>${strip}<div class="sheet"><div class="fl">
 <div><label>Site</label><input data-s="site" value="${esc(s.site)}"></div><div><label>Plongée n°</label><input type="number" data-s="n" value="${s.n}"></div>
 <div><label>Profondeur max prévue (m)</label><input type="number" data-s="prof" value="${s.prof}"></div><div><label>Bateau / lieu</label><input data-s="bateau" value="${esc(s.bateau)}"></div>
 <div style="grid-column:span 2"><label>Moyens de secours</label><input data-s="secours" value="${esc(s.secours)}"></div></div>
-<label>Directeur de plongée</label>${dps.length?seg(Object.fromEntries(dps.map(d=>[d.id,esc(nm(d))+' · '+(MF(d.enc)?d.enc:'N5')])),s.dp,'data-dp'):'<small>Aucun N5, MF1 ou MF2 parmi les participants.</small>'}</div>
+<label>Directeur de plongée</label>${dps.length?seg(Object.fromEntries(dps.map(d=>[d.id,esc(nm(d))+' · '+(MF(d.enc)?d.enc:'N5')])),s.dp,'data-dp')+(s.dp?'<div style="margin-top:8px">'+seg({P:'Le DP plonge',S:'Le DP reste en surface'},s.dpS?'S':'P','data-dps')+'</div>':''):'<small>Aucun N5, MF1 ou MF2 parmi les participants.</small>'}</div>
 <div class="row"><h3 class="sp">Participants <small>(${cnt})</small></h3><input id="q" placeholder="Rechercher…" value="${esc(q)}" style="max-width:260px"></div>
 <div class="list">${L.map(d=>`<div class="li ${s.parts[d.id]?'':'off'}"><span class="n">${esc(nm(d))}</span>${tag(d)}<span class="sp"></span>${seg({'':'—',...Object.fromEntries(roles(d).map(r=>[r,ROLES[r]]))},s.parts[d.id],'data-role="'+d.id+'" data-r')}</div>`).join('')}</div>`,
 `<span class="mut">${cnt} participant(s)</span><span class="sp"></span><button data-act="dupsortie">Plongée suivante</button><button data-act="delsortie">Supprimer</button><button class="pri" data-act="gen">Générer les palanquées →</button>`]}
 const newS=()=>({id:uid(),date:today(),site:'',prof:40,n:1,dp:'',bateau:'',secours:"O2, VHF, trousse de secours, plan d'évacuation",parts:{},pals:[]});
 
 /* ===== Palanquées ===== */
-function chip(id,p,isG){const d=D(id);if(!d)return'';return `<div class="chip ${isG?'g':''} ${sel==id?'sel':''}" data-act="sel" data-id="${id}"><span class="n">${isG?'★ ':''}${esc(nm(d))}</span>${tag(d)}${p&&!isG&&p.t!='PA'?`<button data-act="guide" data-id="${id}" title="Désigner ${p.t=='PE'?'guide':'moniteur'}">★</button>`:''}</div>`}
+function chip(id,p,isG){const d=D(id);if(!d)return'';return `<div class="chip ${isG?'g':''} ${sel==id?'sel':''}" data-act="sel" data-id="${id}"><span class="n">${isG?'★ ':''}${esc(nm(d))}</span>${tag(d)}${p&&!isG?`<button data-act="guide" data-id="${id}" title="Désigner ${p.t=='ENS'?'moniteur':'guide'}">★</button>`:''}</div>`}
 function vPal(){const s=cur();if(!s)return['<h2>Palanquées</h2><p class="mut">Créez d\'abord une sortie.</p>'];
-const used=new Set(s.pals.flatMap(p=>[p.g,...p.m])),pool=Object.keys(s.parts).filter(id=>D(id)&&s.parts[id]!='SUR'&&!used.has(id));
+const used=new Set(s.pals.flatMap(p=>[p.g,...p.m])),pool=Object.keys(s.parts).filter(id=>D(id)&&!(s.dpS&&id==s.dp)&&!used.has(id));
 const G=vSort(s),bad=s.pals.filter(p=>validate(p,s).some(v=>v.e)&&!p.der).length+G.filter(v=>v.e).length;
 return [`<h2>Palanquées <small>${fd(s.date)} · ${esc(s.site)} · plongée ${s.n}</small></h2><div class="board"><div>
 <div class="sheet ${sel?'drop':''}" data-act="pool"><h3>À placer <small>(${pool.length})</small></h3><small>${sel?'Touchez une palanquée, ou ici pour retirer.':'Glissez un plongeur vers sa palanquée (appui long sur écran tactile), ou touchez-le puis touchez la palanquée.'}</small>${pool.map(id=>chip(id)+`<div style="margin:-4px 0 6px 12px"><small>${ROLES[s.parts[id]]}</small></div>`).join('')}</div>
 <div class="sheet"><h3>Sortie</h3>${G.map(v=>`<div class="msg ${v.e?'e':'w'}">${v.e?'✖':'!'} ${esc(v.t)}</div>`).join('')}${bad?'':`<div class="msg" style="color:var(--ok)">✔ Conforme</div>`}</div></div>
 <div class="grid">${s.pals.map((p,i)=>card(p,i,s)).join('')}</div></div>`,
 `<span class="mut">${s.pals.length} palanquée(s)</span>${bad?`<b style="color:var(--err)">✖ ${bad} point(s) bloquant(s)</b>`:'<b style="color:var(--ok)">✔ Conforme</b>'}<span class="sp"></span><button data-act="gen">Regénérer</button><button class="pri" data-act="addpal">+ Palanquée</button>`]}
-function card(p,i,s){const V=validate(p,s),er=V.filter(v=>v.e),st=er.length?(p.der?'der':'err'):'';
+function card(p,i,s){const k=kind(p),V=validate(p,s),er=V.filter(v=>v.e),st=er.length?(p.der?'der':'err'):'';
 const inp=(k,l,t='number')=>`<div><label>${l}</label><input type="${t}" data-f="${k}" value="${esc(p[k])}" ${t=='number'?'inputmode="numeric"':''}></div>`;
 const tm=(k,l)=>`<div><label>${l}</label><div class="tm"><input type="time" data-f="${k}" value="${p[k]}"><button data-act="now" data-k="${k}" title="Maintenant">⏱</button></div></div>`;
-return `<div class="pal ${st} ${sel?'drop':''}" style="--t:var(--${p.t})" data-act="drop" data-pal="${p.id}">
-<header><span class="no">P${i+1}</span>${seg(TYPES,p.t,'data-ty')}<span class="sp"></span><button class="ghost" data-act="delpal" title="Supprimer">✕</button></header><div class="bd">
-${p.t!='PA'?`<div data-gslot><label>${p.t=='PE'?'Guide':p.t=='ENS'?'Moniteur':'Encadrant'}</label>${p.g?chip(p.g,p,1):`<div class="msg e">Aucun — glissez quelqu'un ici ou touchez ★</div>`}</div>`:''}
-<label>${p.t=='ENS'?'Élèves':p.t=='BAP'?'Baptisé':'Plongeurs'}</label>${p.m.map(id=>chip(id,p)).join('')||'<small>vide</small>'}
+return `<div class="pal ${st} ${sel?'drop':''}" style="--t:var(--${k})" data-act="drop" data-pal="${p.id}">
+<header><span class="no">P${i+1}</span>${seg(TYPES,p.t=='ENS'?'ENS':'PE','data-ty')}<small class="kd">${KINDL[k]}</small><span class="sp"></span><button class="ghost" data-act="delpal" title="Supprimer">✕</button></header><div class="bd">
+<div data-gslot><label>${k=='ENS'?'Moniteur':k=='BAP'?'Enseignant':'Guide'}</label>${p.g?chip(p.g,p,1):k=='ENS'?`<div class="msg e">Aucun — glissez quelqu'un ici ou touchez ★</div>`:`<small>Aucun guide : palanquée autonome (glissez un guide ici ou touchez ★)</small>`}</div>
+<label>${k=='ENS'?'Élèves':k=='BAP'?'Baptisé':'Plongeurs'}</label>${p.m.map(id=>chip(id,p)).join('')||'<small>vide</small>'}
 <div class="pp">${inp('pp','Prof. prévue')}${inp('dp','Durée prévue')}${inp('gaz','O₂ %')}${tm('hi','Immersion')}${tm('hs','Sortie')}<div></div>${inp('pr','Prof. réelle')}${inp('dr','Durée réelle')}</div>${inp('pl','Paliers','text')}
 <div style="margin-top:8px">${V.map(v=>`<div class="msg ${v.e?'e':'w'}">${v.e?'✖':'!'} ${esc(v.t)}</div>`).join('')}</div>
 ${er.length?`<label class="chk" style="color:var(--warn)"><input type="checkbox" data-f="der" ${p.der?'checked':''}>Dérogation DP — sous ma responsabilité</label>`:''}
@@ -69,7 +69,7 @@ return [`<div id="fiche"><h2 style="margin:0 0 6px">Fiche de sécurité — ${es
 <table class="hd"><tr><td><b>Date :</b> ${fd(s.date)}</td><td><b>Site :</b> ${esc(s.site)}</td><td><b>Plongée n° :</b> ${s.n}</td><td><b>Prof. max prévue :</b> ${s.prof} m</td></tr>
 <tr><td colspan="2"><b>Directeur de plongée :</b> ${dp?who(dp.id):'—'}</td><td colspan="2"><b>Bateau / lieu :</b> ${esc(s.bateau)}</td></tr><tr><td colspan="4"><b>Moyens de secours :</b> ${esc(s.secours)}</td></tr></table><br>
 <table><tr><th>N°</th><th>Type</th><th>Plongeurs</th><th>Gaz</th><th>Prévu</th><th>Immersion</th><th>Sortie</th><th>Réalisé</th><th>Paliers</th><th style="width:80px">Visa</th></tr>
-${s.pals.map((p,i)=>`<tr><td><b>P${i+1}</b></td><td>${TYPEL[p.t]}</td><td>${[p.g&&who(p.g,p.t=='PE'?'Guide':p.t=='ENS'?'Moniteur':'Encadrant'),...p.m.map(id=>who(id))].filter(Boolean).join('<br>')}</td><td>${+p.gaz>21?'Nx '+p.gaz:'Air'}</td><td>${p.pp} m / ${p.dp} min</td><td>${p.hi}</td><td>${p.hs}</td><td>${p.pr?p.pr+' m':''}${p.dr?' / '+p.dr+' min':''}</td><td>${esc(p.pl)}</td><td></td></tr>`).join('')}</table>
+${s.pals.map((p,i)=>`<tr><td><b>P${i+1}</b></td><td>${TYPEL[kind(p)]}</td><td>${[p.g&&who(p.g,{PE:'Guide',ENS:'Moniteur',BAP:'Enseignant'}[kind(p)]),...p.m.map(id=>who(id))].filter(Boolean).join('<br>')}</td><td>${+p.gaz>21?'Nx '+p.gaz:'Air'}</td><td>${p.pp} m / ${p.dp} min</td><td>${p.hi}</td><td>${p.hs}</td><td>${p.pr?p.pr+' m':''}${p.dr?' / '+p.dr+' min':''}</td><td>${esc(p.pl)}</td><td></td></tr>`).join('')}</table>
 <p><b>Total plongeurs :</b> ${tot} · <b>Palanquées :</b> ${s.pals.length}</p>${der.length?`<p><b>Dérogations décidées par le DP :</b><br>${der.join('<br>')}</p>`:''}<p style="margin-top:22px"><b>Signature du DP :</b></p></div>`,
 `<span class="mut">A4 paysage — choisir « Enregistrer en PDF » pour un fichier</span><span class="sp"></span><button class="pri" onclick="print()">Imprimer / PDF</button>`]}
 
@@ -80,9 +80,9 @@ document.addEventListener('click',e=>{if(dragEnd)return;const t=e.target.closest
  if(ds.niv){const k=ds.niv;if(MF(k)){ed.enc=k;if(!['N4','N5'].includes(ed.niv))ed.niv='N4'}else{ed.niv=k;if(MF(ed.enc))ed.enc=''}ed.ext=ed.ext.filter(x=>(EXTRA[ed.niv]||[]).includes(x));if(!encOk(ed.niv,ed.enc))ed.enc='';if(ed.form&&!NEXT[ed.niv].includes(ed.form)&&!(EXTRA[ed.niv]||[]).includes(ed.form))ed.form='';if(ed.niv=='DEB')ed.nx='';if(!nxOk(ed.niv,ed.nx))ed.nx='PN';if(!fnxOk(ed))ed.fnx=false;return drawEd()}
  if('enc'in ds){ed.enc=ds.enc;return drawEd()}if('nx'in ds){ed.nx=ds.nx;if(!fnxOk(ed))ed.fnx=false;return drawEd()}if('form'in ds){ed.form=ds.form;return drawEd()}
  if('flt'in ds){flt=ds.flt;return render()}
- if(ds.pick){S.cur=ds.pick;sel=null}else if(ds.dp){s.dp=ds.dp}
+ if(ds.pick){S.cur=ds.pick;sel=null}else if(ds.dp){s.dp=ds.dp}else if(ds.dps){s.dpS=ds.dps=='S';if(s.dpS)unassign(s,s.dp)}
  else if('r'in ds){const id=ds.role;if(ds.r)s.parts[id]=ds.r;else{delete s.parts[id];unassign(s,id);if(s.dp==id)s.dp=''}}
- else if(ds.ty){const p=s.pals.find(x=>x.id==t.closest('[data-pal]').dataset.pal);p.t=ds.ty;if(p.t=='PA'&&p.g){p.m.push(p.g);p.g=null}if(p.t=='BAP')p.pp=Math.min(+p.pp||6,6)}
+ else if(ds.ty){const p=s.pals.find(x=>x.id==t.closest('[data-pal]').dataset.pal);p.t=ds.ty}
  else{if(t.matches('input,label')||(e.target.closest('input,label')&&!e.target.closest('button')))return;
  const id=ds.id,pc=t.closest('[data-pal]'),p=pc&&s?.pals.find(x=>x.id==pc.dataset.pal);
  switch(ds.act){
@@ -121,7 +121,7 @@ function dgMove(x,y){dg.x=x;dg.y=y;dg.g.style.transform=`translate(${x-dg.dx}px,
 function dgScroll(){if(!dg?.on)return;const h=innerHeight,v=dg.y<90?-Math.min(30,(90-dg.y)/2+6):dg.y>h-160?Math.min(30,(dg.y-h+160)/2+6):0;if(v)scrollBy(0,v);requestAnimationFrame(dgScroll)}
 function dgEnd(ok){if(!dg)return;clearTimeout(dg.tm);const d=dg;dg=null;if(!d.on)return;dragEnd=1;setTimeout(()=>dragEnd=0);d.g.remove();d.t?.classList.remove('over');d.src.classList.remove('dragged');document.body.classList.remove('dragging');
  const s=cur(),t=ok&&d.t;if(!t||!s)return;unassign(s,d.id);sel=null;
- if(t.matches('[data-act="pool"]'));else{const p=s.pals.find(x=>x.id==t.closest('[data-pal]').dataset.pal);if(t.matches('[data-gslot]')&&p.t!='PA'){if(p.g)p.m.push(p.g);p.g=d.id}else p.m.push(d.id)}
+ if(t.matches('[data-act="pool"]'));else{const p=s.pals.find(x=>x.id==t.closest('[data-pal]').dataset.pal);if(t.matches('[data-gslot]')){if(p.g)p.m.push(p.g);p.g=d.id}else p.m.push(d.id)}
  save();render()}
 document.addEventListener('pointerdown',e=>{const c=e.target.closest('.chip[data-id]');if(!c||e.button>0||e.target.closest('button'))return;
  dg={id:c.dataset.id,src:c,x:e.clientX,y:e.clientY,touch:e.pointerType!='mouse'};if(dg.touch)dg.tm=setTimeout(()=>dg&&dgStart(),350)});

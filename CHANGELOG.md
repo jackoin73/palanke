@@ -4,8 +4,8 @@
 - Nouveau logo (pavillon de plongée Alpha) dans la navigation, en favicon et en icône d'appli (iPhone, Android).
 - Glisser-déposer des plongeurs entre palanquées (souris, ou appui long sur écran tactile) ; déposer sur « Guide / Moniteur » pour désigner l'encadrant.
 - Corrige le débordement horizontal des écrans Sortie et Palanquées sur smartphone.
-- Activités : exploration (encadrée, autonome, baptême) ou formation, ouverte à tous ; le rôle « Encadrant » disparaît, le générateur choisit lui-même les encadrants.
-- Directeur de plongée choisi parmi les participants présents ; nouveau choix « Surface » pour qui est présent sans plonger.
+- Deux types de plongée seulement : **Exploration** ou **Formation** (ouverte à tous). Une palanquée d'exploration est autonome sans guide, un baptême avec un débutant, encadrée sinon. Le générateur choisit lui-même guides, moniteurs et autonomes selon les niveaux.
+- Directeur de plongée choisi parmi les participants présents ; interrupteur « Le DP plonge / reste en surface ».
 - MF1 et MF2 deviennent des niveaux à part entière (plus de « N4 / GP + E3 »).
 - Nitrox confirmé (et sa formation) réservé aux N2 et plus.
 - Dépôt simplifié (projet personnel), README orienté utilisateurs, appli pensée pour ordinateur, tablette et smartphone.
