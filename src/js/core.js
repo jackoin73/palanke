@@ -4,13 +4,16 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>(
 const uid=()=>Math.random().toString(36).slice(2,9),today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const fd=d=>d?d.split('-').reverse().join('/'):'';
 const seg=(o,v,attr,dis=()=>0)=>`<div class="seg">${Object.entries(o).map(([k,l])=>`<button type="button" ${attr}="${k}" class="${k==(v??'')?'on':''}" ${dis(k)?'disabled':''}>${l}</button>`).join('')}</div>`;
-let S=JSON.parse(localStorage.getItem('palq')||'null')||{club:'',divers:[],sorties:[],cur:null};
+// Version de test (/palanke/dev/) : données stockées à part pour ne jamais toucher à celles de la prod.
+const ENV=/\/dev\//.test(location.pathname)?'dev':'prod',KEY=ENV=='dev'?'palq-dev':'palq';
+if(ENV=='dev')document.documentElement.classList.add('dev');
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||{club:'',divers:[],sorties:[],cur:null};
 function migrate(){S.divers.forEach(d=>{if(['E2','E3','E4'].includes(d.niv)){d.enc=d.niv;d.niv='N4'}const a=d.apt||[];delete d.apt;
  if(a.includes('E1')&&!d.enc)d.enc='E1';d.enc={E1:'INI',E2:'INI',E3:'MF1',E4:'MF2'}[d.enc]||d.enc||'';if(!encOk(d.niv,d.enc))d.enc='';
  d.nx={NX:'PN',NXC:'PNC'}[d.nx]||d.nx||'';d.ext??=a.filter(x=>(EXTRA[d.niv]||[]).includes(x));d.dn??='';d.form=d.form=='Nitrox conf.'?'':d.form;
  if(d.form=='Nitrox'){d.fnx=true;d.form=''}if(d.form&&!NEXT[d.niv]?.includes(d.form)&&!FD[d.form])d.form=''})}
 migrate();
-const save=()=>localStorage.setItem('palq',JSON.stringify(S));
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 let tab=S.divers.length?'sortie':'divers',sel=null,q='',flt='';
 const D=id=>S.divers.find(x=>x.id==id),cur=()=>S.sorties.find(x=>x.id==S.cur),nm=d=>d?`${d.prenom} ${d.nom}`:'?';
 const eL=d=>C(d).e?'E'+C(d).e:'',aptS=d=>{const c=C(d);return `PE-${c.pe}${c.pa?' / PA-'+c.pa:''}${d.nx?' / '+d.nx:''}${c.e?' / E'+c.e:c.g?' / GP':''}`};

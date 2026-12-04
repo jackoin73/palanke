@@ -54,3 +54,7 @@ small,.mut{color:var(--mut);font-size:14px}
 @page{size:A4 landscape;margin:8mm}
 @media print{body{padding:0}nav,.bar,.noprint{display:none!important}main{padding:0}#fiche{border:0;padding:0}}
 @media(max-width:700px){body{padding-left:0;padding-bottom:70px}nav{top:auto;width:100%;height:64px;flex-direction:row;padding:0}nav .logo{display:none}nav button{flex:1;border-left:0;border-top:4px solid transparent;padding:6px}nav button.on{border-top-color:var(--acc)}.bar{left:0;bottom:64px}}
+/* Version de test */
+html.dev nav{background:#4a2c6b}
+html.dev::after{content:'VERSION DE TEST';position:fixed;top:0;right:0;z-index:20;background:#ffd166;color:#1b2a41;font:700 12px/1 AH,sans-serif;letter-spacing:1px;padding:5px 10px}
+@media print{html.dev::after{display:none}}
