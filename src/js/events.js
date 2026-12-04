@@ -139,6 +139,10 @@ function handleChoiceClick(data, outing, element) {
     setEditedTraining(data.training);
     return AFTER.NOTHING;
   }
+  if (data.sheetOrientation) {
+    state.sheetOrientation = data.sheetOrientation;
+    return AFTER.SAVE;
+  }
   if ('levelFilter' in data) {
     levelFilter = data.levelFilter;
     return AFTER.RENDER;
