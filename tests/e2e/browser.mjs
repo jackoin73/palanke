@@ -1,0 +1,18 @@
+// Ouvre l'appli dans Chromium avec les données d'exemple importées.
+import { chromium } from 'playwright';
+import { fileURLToPath } from 'node:url';
+
+export const url = new URL('../../src/index.html', import.meta.url).href;
+export const demo = fileURLToPath(new URL('../../src/examples/plongeurs-exemple.json', import.meta.url));
+
+export async function open(t, ctxOpts = { viewport: { width: 1280, height: 900 } }) {
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  t.after(() => browser.close());
+  const ctx = await browser.newContext(ctxOpts), page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('dialog', d => d.accept());
+  await page.goto(url);
+  await page.setInputFiles('#imp', demo);
+  await page.waitForSelector('[data-act=gen]');
+  return { page, ctx, errors };
+}
