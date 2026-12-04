@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Directeur de plongée choisi parmi les participants présents ; nouveau choix « Surface » pour qui est présent sans plonger.
 - MF1 et MF2 deviennent des niveaux à part entière (plus de « N4 / GP + E3 »).
 - Nitrox confirmé (et sa formation) réservé aux N2 et plus.
 - Dépôt simplifié (projet personnel), README orienté utilisateurs, appli pensée pour ordinateur, tablette et smartphone.

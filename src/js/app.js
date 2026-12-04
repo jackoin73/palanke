@@ -24,7 +24,7 @@ ${fnxOk(d)?`<label class="chk"><input type="checkbox" data-e="fnx" ${d.fnx?'chec
 function vSortie(){const s=cur();
 const strip=`<div class="tabs">${S.sorties.slice().sort((a,b)=>(a.date+a.n).localeCompare(b.date+b.n)).slice(-8).map(x=>`<button data-pick="${x.id}" class="${x.id==S.cur?'on':''}">${fd(x.date).slice(0,5)} · ${esc(x.site||'?')} · P${x.n}</button>`).join('')}<button data-act="newsortie">+ Nouvelle</button></div>`;
 if(!s)return[`<h2>Sortie</h2>${strip}<p class="mut">Créez une sortie pour commencer.</p>`];
-const dps=S.divers.filter(d=>d.niv=='N5'||C(d).e>=3);
+const dps=S.divers.filter(d=>s.parts[d.id]&&(d.niv=='N5'||C(d).e>=3));
 const L=S.divers.filter(d=>nm(d).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>(!!s.parts[b.id]-!!s.parts[a.id])||a.nom.localeCompare(b.nom));
 const cnt=Object.keys(s.parts).length;
 return [`<h2>Sortie</h2>${strip}<div class="sheet"><div class="fl">
@@ -32,7 +32,7 @@ return [`<h2>Sortie</h2>${strip}<div class="sheet"><div class="fl">
 <div><label>Site</label><input data-s="site" value="${esc(s.site)}"></div><div><label>Plongée n°</label><input type="number" data-s="n" value="${s.n}"></div>
 <div><label>Profondeur max prévue (m)</label><input type="number" data-s="prof" value="${s.prof}"></div><div><label>Bateau / lieu</label><input data-s="bateau" value="${esc(s.bateau)}"></div>
 <div style="grid-column:span 2"><label>Moyens de secours</label><input data-s="secours" value="${esc(s.secours)}"></div></div>
-<label>Directeur de plongée</label>${dps.length?seg(Object.fromEntries(dps.map(d=>[d.id,esc(nm(d))+' · '+(C(d).e>=3?PEDA[d.enc]:'N5')])),s.dp,'data-dp'):'<small>Aucun N5 / E3 / E4 dans le fichier.</small>'}</div>
+<label>Directeur de plongée</label>${dps.length?seg(Object.fromEntries(dps.map(d=>[d.id,esc(nm(d))+' · '+(MF(d.enc)?d.enc:'N5')])),s.dp,'data-dp'):'<small>Aucun N5, MF1 ou MF2 parmi les participants.</small>'}</div>
 <div class="row"><h3 class="sp">Participants <small>(${cnt})</small></h3><input id="q" placeholder="Rechercher…" value="${esc(q)}" style="max-width:260px"></div>
 <div class="list">${L.map(d=>`<div class="li ${s.parts[d.id]?'':'off'}"><span class="n">${esc(nm(d))}</span>${tag(d)}<span class="sp"></span>${seg({'':'—',...Object.fromEntries(roles(d).map(r=>[r,ROLES[r]]))},s.parts[d.id],'data-role="'+d.id+'" data-r')}</div>`).join('')}</div>`,
 `<span class="mut">${cnt} participant(s)</span><span class="sp"></span><button data-act="dupsortie">Plongée suivante</button><button data-act="delsortie">Supprimer</button><button class="pri" data-act="gen">Générer les palanquées →</button>`]}
@@ -41,7 +41,7 @@ const newS=()=>({id:uid(),date:today(),site:'',prof:40,n:1,dp:'',bateau:'',secou
 /* ===== Palanquées ===== */
 function chip(id,p,isG){const d=D(id);if(!d)return'';return `<div class="chip ${isG?'g':''} ${sel==id?'sel':''}" data-act="sel" data-id="${id}"><span class="n">${isG?'★ ':''}${esc(nm(d))}</span>${tag(d)}${p&&!isG&&p.t!='PA'?`<button data-act="guide" data-id="${id}" title="Désigner ${p.t=='PE'?'guide':'moniteur'}">★</button>`:''}</div>`}
 function vPal(){const s=cur();if(!s)return['<h2>Palanquées</h2><p class="mut">Créez d\'abord une sortie.</p>'];
-const used=new Set(s.pals.flatMap(p=>[p.g,...p.m])),pool=Object.keys(s.parts).filter(id=>D(id)&&!used.has(id));
+const used=new Set(s.pals.flatMap(p=>[p.g,...p.m])),pool=Object.keys(s.parts).filter(id=>D(id)&&s.parts[id]!='SUR'&&!used.has(id));
 const G=vSort(s),bad=s.pals.filter(p=>validate(p,s).some(v=>v.e)&&!p.der).length+G.filter(v=>v.e).length;
 return [`<h2>Palanquées <small>${fd(s.date)} · ${esc(s.site)} · plongée ${s.n}</small></h2><div class="board"><div>
 <div class="sheet ${sel?'drop':''}" data-act="pool"><h3>À placer <small>(${pool.length})</small></h3><small>${sel?'Touchez une palanquée, ou ici pour retirer.':'Touchez un plongeur puis sa palanquée.'}</small>${pool.map(id=>chip(id)+`<div style="margin:-4px 0 6px 12px"><small>${ROLES[s.parts[id]]}</small></div>`).join('')}</div>
@@ -81,7 +81,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-act
  if('enc'in ds){ed.enc=ds.enc;return drawEd()}if('nx'in ds){ed.nx=ds.nx;if(!fnxOk(ed))ed.fnx=false;return drawEd()}if('form'in ds){ed.form=ds.form;return drawEd()}
  if('flt'in ds){flt=ds.flt;return render()}
  if(ds.pick){S.cur=ds.pick;sel=null}else if(ds.dp){s.dp=ds.dp}
- else if('r'in ds){const id=ds.role;if(ds.r)s.parts[id]=ds.r;else{delete s.parts[id];unassign(s,id)}}
+ else if('r'in ds){const id=ds.role;if(ds.r)s.parts[id]=ds.r;else{delete s.parts[id];unassign(s,id);if(s.dp==id)s.dp=''}}
  else if(ds.ty){const p=s.pals.find(x=>x.id==t.closest('[data-pal]').dataset.pal);p.t=ds.ty;if(p.t=='PA'&&p.g){p.m.push(p.g);p.g=null}if(p.t=='BAP')p.pp=Math.min(+p.pp||6,6)}
  else{if(t.matches('input,label')||(e.target.closest('input,label')&&!e.target.closest('button')))return;
  const id=ds.id,pc=t.closest('[data-pal]'),p=pc&&s?.pals.find(x=>x.id==pc.dataset.pal);

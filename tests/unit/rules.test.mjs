@@ -86,7 +86,7 @@ test('CACI expiré et 60 m max', () => {
 });
 
 test('directeur de plongée (III-15a)', () => {
-  const s = R.sortie, dp = n => { s.dp = R.by(n); return R.vSort(s).filter(v => v.e).map(v => v.t); };
+  const s = R.sortie, dp = n => { s.dp = R.by(n); s.parts = { [s.dp]: 'PE' }; return R.vSort(s).filter(v => v.e).map(v => v.t); };
   s.pals = [{ t: 'PE', g: null, m: [], gaz: 21 }];
   ok(dp('Dp'), 'N5 en exploration');
   ko(dp('Gp'), /N5, MF1 ou MF2/);
@@ -94,6 +94,8 @@ test('directeur de plongée (III-15a)', () => {
   ko(dp('Dp'), /MF1 minimum/, 'N5 avec enseignement');
   s.pals = [{ t: 'PE', g: null, m: [], gaz: 32 }];
   ko(dp('Mf1'), /PN-C/, 'DP non PN-C en nitrox');
+  s.dp = R.by('Dp'); s.parts = {};
+  ko(R.vSort(s).filter(v => v.e).map(v => v.t), /absent/, 'DP absent');
 });
 
 test('génération automatique : formation N4 sans E4 → 40 m avec E3', () => {
