@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Fiche de sécurité en pages A4 paysage fixes : 4 palanquées par page, 6 lignes chacune, palanquées vierges pour compléter ; imprimable avant la plongée pour noter les paramètres réalisés à la main.
 - Sortie : profondeur max du site et durée de référence, reportées sur toutes les palanquées (plafonnées par leurs prérogatives ; les valeurs modifiées à la main sont conservées).
 - Nouveau logo (pavillon de plongée Alpha) dans la navigation, en favicon et en icône d'appli (iPhone, Android).
 - Glisser-déposer des plongeurs entre palanquées (souris, ou appui long sur écran tactile) ; déposer sur « Guide / Moniteur » pour désigner l'encadrant.

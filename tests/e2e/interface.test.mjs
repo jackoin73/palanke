@@ -58,7 +58,9 @@ test('fiche de sécurité : DP, palanquées, encadrants', async t => {
   await page.click('[data-tab=fiche]');
   const f = await page.textContent('#fiche');
   assert.match(f, /Directeur de plongée : PETIT Julie – MF1/);
-  assert.equal(await page.locator('#fiche td b', { hasText: /^P\d+$/ }).count(), n, 'une ligne par palanquée');
+  const types = await page.locator('#fiche td.pn small').allInnerTexts();
+  assert.equal(types.filter(Boolean).length, n, 'un bloc rempli par palanquée');
+  assert.equal(types.length, Math.ceil(n / 4) * 4, 'complété par des blocs vierges jusqu\'à un multiple de 4');
   for (const s of ['Formation', 'Baptême', 'Exploration autonome', 'Exploration encadrée', 'Guide', 'Moniteur']) assert.ok(f.includes(s), s);
   assert.deepEqual(errors, []);
 });
@@ -121,5 +123,23 @@ test('sortie : profondeur du site et durée de référence reportées sur les pa
   const P = await page.evaluate(() => cur().pals.map(p => ({ k: kind(p), pp: +p.pp, dp: +p.dp, max: cap(p, cur()) })));
   for (const p of P) { assert.equal(p.dp, 38, 'durée'); assert.ok(p.pp <= 25 && p.pp == p.max, JSON.stringify(p)); }
   assert.ok(P.some(p => p.pp == 25), 'au moins une palanquée à la profondeur du site');
+  assert.deepEqual(errors, []);
+});
+
+test('fiche de sécurité : pages A4 fixes, 4 palanquées et 6 lignes chacune, rien ne dépasse', async t => {
+  const { page, errors } = await open(t);
+  await page.click('[data-act=gen]');
+  const n = await page.locator('.pal').count(), np = Math.ceil(n / 4);
+  await page.click('[data-tab=fiche]');
+  assert.equal(await page.locator('#fiche .page').count(), np, 'nombre de pages');
+  for (const pg of await page.locator('#fiche .page').all()) {
+    assert.equal(await pg.locator('.pt tr.top').count(), 4, '4 palanquées par page (vierges comprises)');
+    assert.equal(await pg.locator('.pt tr').count(), 1 + 4 * 6, '6 lignes par palanquée');
+    assert.ok(await pg.evaluate(p => p.scrollHeight <= p.clientHeight + 1 && p.scrollWidth <= p.clientWidth + 1), 'contenu dans la page');
+  }
+  // impression avant la plongée : colonnes « effectué » vides
+  assert.equal((await page.locator('#fiche .pt tr.top td[rowspan]:nth-last-child(-n+6)').allInnerTexts()).join('').trim(), '', 'paramètres réalisés vides');
+  const pdf = await page.pdf({ preferCSSPageSize: true });
+  assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length, np, 'le PDF a exactement une page A4 par page de fiche');
   assert.deepEqual(errors, []);
 });
