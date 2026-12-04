@@ -19,7 +19,7 @@ input:focus{outline:0;border-bottom-color:var(--acc);background:#fff}
 .seg button:last-child{border-right:0}.seg button.on{background:var(--ink);color:#fff;font-weight:700}.seg button:disabled{color:#bbb;cursor:not-allowed}
 .sheet{background:var(--pap);border:1px solid var(--line);padding:16px;margin-bottom:16px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.sp{flex:1}
-.fl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 18px}
+.fl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:4px 18px}
 label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);margin-top:10px}
 .lv{display:inline-block;padding:1px 7px;font-size:13px;font-weight:700;border:1.5px solid var(--ink)}.lv.e{background:var(--ink);color:#fff}
 small,.mut{color:var(--mut);font-size:14px}
@@ -29,7 +29,7 @@ small,.mut{color:var(--mut);font-size:14px}
 .tabs button{border:0;border-bottom:4px solid transparent;margin-bottom:-2px;font-weight:400}.tabs button.on{border-bottom-color:var(--acc);font-weight:700}
 .board{display:grid;grid-template-columns:270px 1fr;gap:18px;align-items:start}
 @media(max-width:900px){.board{grid-template-columns:1fr}}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;align-items:start}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:16px;align-items:start}
 .pal{background:var(--pap);border:1px solid var(--line);position:relative}
 .pal header{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;color:#fff;background:var(--t)}
 .pal header .no{font-size:24px;font-weight:700;margin-right:4px}.pal header .seg{border-color:#fff8}.pal header .seg button{color:#fff;border-color:#fff4;min-height:34px;padding:3px 8px;font-size:14px}
@@ -58,3 +58,6 @@ small,.mut{color:var(--mut);font-size:14px}
 html.dev nav{background:#4a2c6b}
 html.dev::after{content:'VERSION DE TEST';position:fixed;top:0;right:0;z-index:20;background:#ffd166;color:#1b2a41;font:700 12px/1 AH,sans-serif;letter-spacing:1px;padding:5px 10px}
 @media print{html.dev::after{display:none}}
+/* Smartphone : marges réduites, fiche de sécurité défilable horizontalement */
+#fiche{overflow-x:auto}
+@media(max-width:700px){main{padding:14px 12px 190px}h2{font-size:22px}.bar{padding:8px 12px}.bar button{flex:1}.pal header .seg button{padding:3px 6px}}
