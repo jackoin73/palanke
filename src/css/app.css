@@ -719,6 +719,17 @@ body.dragging {
 #safety-sheet .sheet-table tr.group-start td {
   border-top: 0.5mm solid #000;
 }
+/* Ligne de l'encadrant : fond gris, en gras, trait épais en dessous (la colonne « Fonction » n'existe plus). */
+#safety-sheet .sheet-table tr.leader td:not([rowspan]) {
+  background: #e6e6e6;
+  font-weight: 700;
+  border-bottom: 0.5mm solid #000;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+#safety-sheet .sheet-table .leader-role {
+  font-weight: 400;
+}
 #safety-sheet .sheet-table .group-cell small {
   font-size: 7pt;
   color: #333;
