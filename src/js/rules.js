@@ -10,15 +10,16 @@ const PEDA={'':'Aucune',INI:'Initiateur',MF1:'MF1',MF2:'MF2'};                  
 const nxOk=(niv,nx)=>nx!='PNC'||!['DEB','N1'].includes(niv),fnxOk=d=>d.niv!='DEB'&&d.nx!='PNC'&&!(d.niv=='N1'&&d.nx=='PN');
 const encOk=(niv,e)=>!e||(e=='INI'?niv!='DEB'&&niv!='N1':['N4','N5'].includes(niv));
 const NEXT={DEB:['N1'],N1:['N2'],N2:['N3'],N3:['N4'],N4:[],N5:[]},FD={N1:20,N2:40,N3:60,N4:60,PA12:12,PA20:20,PE40:40,PA40:40,PE60:60};
-const ROLES={PE:'Explo',PA:'Autonome',ENS:'Formation',BAP:'Baptême',ENC:'Encadrant',SUR:'Surface'};   // SUR : présent sans plonger (DP, sécurité surface)
-const TYPES={PE:'Explo',PA:'Auto',ENS:'Ens.',BAP:'Bapt.'},TYPEL={PE:'Exploration encadrée',PA:'Exploration autonome',ENS:'Enseignement',BAP:'Baptême'};
+// Activité de chaque participant : exploration (encadrée, autonome, baptême) ou formation ; le générateur choisit les encadrants selon leurs qualifications.
+const ROLES={PE:'Explo encadrée',PA:'Explo autonome',BAP:'Baptême',ENS:'Formation',SUR:'Surface'};   // SUR : présent sans plonger (DP, sécurité surface)
+const TYPES={PE:'Explo',PA:'Auto',BAP:'Bapt.',ENS:'Form.'},TYPEL={PE:'Exploration encadrée',PA:'Exploration autonome',BAP:'Baptême',ENS:'Formation'};
 // e : niveau d'enseignant E1..E4 (Initiateur = E1, Initiateur + GP = E2, MF1 = E3, MF2 = E4) ; g : guide de palanquée (GP / P4)
 function C(d){const x=d.ext||[],g=['N4','N5'].includes(d.niv)?1:0;return{pe:Math.max(PE[d.niv]||6,x.includes('PE60')?60:x.includes('PE40')?40:0),pa:Math.max(PA[d.niv]||0,x.includes('PA40')?40:x.includes('PA20')?20:x.includes('PA12')?12:0),g,e:{INI:g?2:1,MF1:3,MF2:4}[d.enc]||0}}
 const age=(d,dt)=>{if(!d.dn)return d.min?15:null;const a=new Date(dt||today()),b=new Date(d.dn);return a.getFullYear()-b.getFullYear()-((a.getMonth()*100+a.getDate())<(b.getMonth()*100+b.getDate())?1:0)};
 const ageAuto=z=>z<=20?16:z<=40?17:18;                                   // art. A322-73 et A322-89
 const canGuide=(d,z)=>{const c=C(d);return z<=6?c.e>=1||c.g:z<=20?c.e>=2||c.g:z<=40?c.e>=3||c.g:c.e>=4};   // annexes III-16b / III-17c
 const reqEns=(z,nx)=>Math.max(nx?2:1,z<=6?1:z<=20?2:z<=40?3:4);           // annexes III-16a / III-17b
-function roles(d){const c=C(d),r=['PE'],a=age(d);if(c.pa&&(a==null||a>=16))r.push('PA');if(d.form||d.fnx)r.push('ENS');if(d.niv=='DEB'&&!d.form)r.push('BAP');if(c.g||c.e)r.push('ENC');r.push('SUR');return r}
+function roles(d){const c=C(d),r=['PE'],a=age(d);if(c.pa&&(a==null||a>=16))r.push('PA');if(d.niv=='DEB'||c.e)r.push('BAP');r.push('ENS','SUR');return r}
 /* ===== Contrôle réglementaire ===== */
 function validate(p,s){const R=[],E=t=>R.push({e:1,t}),W=t=>R.push({e:0,t});
 const z=+p.pp||0,g=D(p.g),M=p.m.map(D).filter(Boolean),n=M.length,o2=+p.gaz||21,nx=o2>21,all=[g,...M].filter(Boolean);
@@ -34,7 +35,7 @@ if(p.t=='PA'){if(g)E('Pas d\'encadrant en autonomie');if(n==1)E('Autonomie : 2 p
   if(a==null)W(`${nm(d)} : date de naissance inconnue (âge minimal en autonomie)`);else if(a<ageAuto(z))E(`${nm(d)} : ${a} ans, ${ageAuto(z)==18?'majeur':ageAuto(z)+' ans'} minimum en autonomie à ${z} m (art. A322-73)`)})}
 if(p.t=='ENS'){const r=reqEns(z,nx);if(!g)E('Enseignant requis');else if(C(g).e<r)E(`${nm(g)} : E${r}${nx?' + PN-C':''} requis à ${z} m (${C(g).e?'il est E'+C(g).e:'pas enseignant'})`);
  if(!extraOk(4))E(xt(4));
- M.forEach(d=>{if(!d.form&&!d.fnx){if(!(C(d).g&&n==5))W(`${nm(d)} : pas en formation`)}const l=Math.max(C(d).pe,FD[d.form]||0);if(l<z&&!(C(d).g&&n==5))E(`${nm(d)} : limité à ${l} m (formation ${d.form||'—'})`)})}
+ M.forEach(d=>{const l=Math.max(C(d).pe,FD[d.form]||0);if(l<z&&!(C(d).g&&n==5))E(`${nm(d)} : limité à ${l} m (${d.form?'formation '+d.form:'PE-'+C(d).pe})`)})}
 if(p.t=='BAP'){if(!g)E('Enseignant requis');else if(C(g).e<(nx?2:1))E(`${nm(g)} : ${nx?'E2 + PN-C':'E1 minimum'} pour un baptême`);
  if(!extraOk(1))E(xt(1));M.filter(d=>!C(d).g).forEach(d=>d.niv!='DEB'&&W(`${nm(d)} n'est pas débutant`));if(z>6)E('Baptême : 6 m maximum')}
 if(nx){const mod=Math.floor((160/o2-1)*10);if(z>mod)E(`Nitrox ${o2} % : ${mod} m max (PpO₂ 1,6 bar, art. A322-92)`);

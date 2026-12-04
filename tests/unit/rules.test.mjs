@@ -100,8 +100,24 @@ test('directeur de plongée (III-15a)', () => {
 
 test('génération automatique : formation N4 sans E4 → 40 m avec E3', () => {
   const s = R.sortie;
-  s.parts = { [R.by('ElN4')]: 'ENS', [R.by('Mf1')]: 'ENC' }; s.prof = 60;
+  s.parts = { [R.by('ElN4')]: 'ENS', [R.by('Mf1')]: 'ENS' }; s.prof = 60;
   const [p] = R.gen(s);
   assert.equal(p.pp, 40); assert.equal(p.g, R.by('Mf1'));
   ok(R.validate(p, s).filter(v => v.e).map(v => v.t));
+});
+
+test('activités proposées : formation ouverte à tous, baptême pour débutants et enseignants', () => {
+  const r = n => [...R.roles(divers.find(d => d.nom == n))].join(' ');
+  assert.equal(r('N1a'), 'PE ENS SUR');
+  assert.equal(r('Deb'), 'PE BAP ENS SUR');
+  assert.equal(r('Mf1'), 'PE PA BAP ENS SUR');
+  assert.equal(r('Gp'), 'PE PA ENS SUR');
+});
+
+test('génération : les guides sont choisis parmi les plongeurs en exploration encadrée', () => {
+  const s = R.sortie; s.prof = 40; s.pals = [];
+  s.parts = Object.fromEntries(['Gp', 'N1a', 'N1b', 'N2a', 'N2b', 'Gp2', 'N3a', 'N3b'].map(n => [R.by(n), 'PE']));
+  const P = R.gen(s);
+  assert.equal(P.length, 2);
+  for (const p of P) { assert.ok([R.by('Gp'), R.by('Gp2')].includes(p.g)); ok(R.validate(p, s).filter(v => v.e).map(v => v.t)); }
 });
