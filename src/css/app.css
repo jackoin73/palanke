@@ -41,7 +41,7 @@ small,.mut{color:var(--mut);font-size:14px}
 .chip{display:flex;align-items:center;gap:8px;padding:7px 8px;border-left:4px solid var(--line);background:#fff;margin:5px 0;cursor:pointer;user-select:none;flex-wrap:wrap}
 .chip.g{border-left-color:var(--acc);background:#fff4ec}.chip.sel{outline:3px solid var(--acc)}.chip .n{flex:1;font-weight:700}
 .chip button{min-height:32px;padding:0 9px;border-width:1.5px;font-size:14px}
-.pp{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px}.pp label{margin-top:6px}
+.pp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}.pp>*,.tm>*{min-width:0}.pp label{margin-top:6px}
 .tm{display:flex}.tm button{min-height:42px;padding:0 10px;border-width:0 0 2px;border-color:var(--line)}
 .msg{font-size:14px;margin:3px 0;padding-left:20px;text-indent:-20px}.msg.e{color:var(--err)}.msg.w{color:var(--warn)}
 .bar{position:fixed;left:96px;right:0;bottom:0;background:var(--pap);border-top:2px solid var(--ink);padding:10px 24px;display:flex;gap:10px;align-items:center;z-index:4;flex-wrap:wrap}
