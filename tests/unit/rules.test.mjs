@@ -106,18 +106,26 @@ test('génération automatique : formation N4 sans E4 → 40 m avec E3', () => {
   ok(R.validate(p, s).filter(v => v.e).map(v => v.t));
 });
 
-test('activités proposées : formation ouverte à tous, baptême pour débutants et enseignants', () => {
-  const r = n => [...R.roles(divers.find(d => d.nom == n))].join(' ');
-  assert.equal(r('N1a'), 'PE ENS SUR');
-  assert.equal(r('Deb'), 'PE BAP ENS SUR');
-  assert.equal(r('Mf1'), 'PE PA BAP ENS SUR');
-  assert.equal(r('Gp'), 'PE PA ENS SUR');
+test('activités proposées : exploration ou formation, pour tous', () => {
+  for (const n of ['N1a', 'Deb', 'Mf1', 'Gp']) assert.equal([...R.roles(divers.find(d => d.nom == n))].join(' '), 'PE ENS', n);
 });
 
-test('génération : les guides sont choisis parmi les plongeurs en exploration encadrée', () => {
-  const s = R.sortie; s.prof = 40; s.pals = [];
+test('nature d\'une palanquée d\'exploration déduite de sa composition', () => {
+  const k = (g, m) => R.kind({ t: 'PE', g: g && R.by(g), m: m.map(R.by) });
+  assert.equal(k('Gp', ['N1a']), 'PE', 'avec guide : encadrée');
+  assert.equal(k(null, ['N3a', 'N3b']), 'PA', 'sans guide : autonome');
+  assert.equal(k('Ini', ['Deb']), 'BAP', 'avec un débutant : baptême');
+  assert.equal(R.kind({ t: 'ENS', g: null, m: [] }), 'ENS');
+});
+
+test('génération : guides pour ceux qui ne peuvent pas aller aussi profond en autonomie, autonomie pour les autres', () => {
+  const s = R.sortie; s.prof = 40; s.pals = []; s.dpS = false;
   s.parts = Object.fromEntries(['Gp', 'N1a', 'N1b', 'N2a', 'N2b', 'Gp2', 'N3a', 'N3b'].map(n => [R.by(n), 'PE']));
   const P = R.gen(s);
   assert.equal(P.length, 2);
-  for (const p of P) { assert.ok([R.by('Gp'), R.by('Gp2')].includes(p.g)); ok(R.validate(p, s).filter(v => v.e).map(v => v.t)); }
+  const g = P.find(p => p.g), a = P.find(p => !p.g);
+  assert.ok([R.by('Gp'), R.by('Gp2')].includes(g.g), 'guidée par un GP');
+  assert.equal([...g.m].sort().join(), ['N1a', 'N1b', 'N2a', 'N2b'].map(R.by).sort().join(), 'N1 et N2 (PA-20) guidés à 40 m');
+  assert.equal(a.m.length, 3, 'N3 + GP restant en autonomie');
+  for (const p of P) ok(R.validate(p, s).filter(v => v.e).map(v => v.t));
 });

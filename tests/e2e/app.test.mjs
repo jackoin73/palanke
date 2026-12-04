@@ -22,10 +22,10 @@ test('parcours DP de bout en bout', async () => {
     assert.ok(n >= 8, `palanquées générées : ${n}`);
     // déplacer un N1 dans une palanquée autonome doit la rendre non conforme
     await page.locator('.chip', { hasText: 'Marc Rousseau' }).click();
-    await page.locator('.pal', { has: page.locator('.seg .on', { hasText: 'Auto' }) }).first().click({ position: { x: 300, y: 60 } });
+    await page.locator('.pal', { has: page.locator('.kd', { hasText: 'autonome' }) }).first().click({ position: { x: 300, y: 60 } });
     assert.ok(await page.locator('.pal.err', { hasText: 'Marc Rousseau' }).count() >= 1, 'erreur affichée');
     // glisser-déposer à la souris : un plongeur vers « À placer », puis comme guide d'une palanquée
-    await page.setViewportSize({ width: 1280, height: 3000 });
+    await page.setViewportSize({ width: 1280, height: 4000 }); // tout visible, hors des zones de défilement automatique
     await page.evaluate(() => scrollTo(0, 0));
     const drag = async (from, to) => {
       const a = await from.boundingBox(), b = await to.boundingBox();
