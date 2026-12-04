@@ -49,17 +49,13 @@ small,.mut{color:var(--mut);font-size:14px}
 .modal .sheet{width:min(640px,95vw);max-height:92vh;overflow:auto;margin:0;border:0;border-top:6px solid var(--acc)}
 .chk{display:inline-flex;align-items:center;gap:8px;font-size:16px;text-transform:none;letter-spacing:0;color:var(--ink);margin:6px 14px 0 0}
 .chk input{width:22px;min-height:22px}
-#fiche{background:#fff;padding:18px;border:1px solid var(--line)}#fiche table{border-collapse:collapse;width:100%;font-size:13px}
-#fiche td,#fiche th{border:1px solid #888;padding:4px 6px;vertical-align:top;text-align:left}#fiche .hd td{border:0;padding:2px 6px}
 @page{size:A4 landscape;margin:8mm}
-@media print{body{padding:0}nav,.bar,.noprint{display:none!important}main{padding:0}#fiche{border:0;padding:0}}
 @media(max-width:700px){body{padding-left:0;padding-bottom:70px}nav{top:auto;width:100%;height:64px;flex-direction:row;padding:0}nav .logo{display:none}nav button{flex:1;border-left:0;border-top:4px solid transparent;padding:6px}nav button.on{border-top-color:var(--acc)}.bar{left:0;bottom:64px}}
 /* Version de test */
 html.dev nav{background:#4a2c6b}
 html.dev::after{content:'VERSION DE TEST';position:fixed;top:0;right:0;z-index:20;background:#ffd166;color:#1b2a41;font:700 12px/1 AH,sans-serif;letter-spacing:1px;padding:5px 10px}
 @media print{html.dev::after{display:none}}
 /* Smartphone : marges réduites, fiche de sécurité défilable horizontalement */
-#fiche{overflow-x:auto}
 @media(max-width:700px){main{padding:14px 12px 190px}h2{font-size:22px}.bar{padding:8px 12px}.bar button{flex:1}.pal header .seg button{padding:3px 6px}}
 /* Glisser-déposer */
 .chip{-webkit-touch-callout:none;-webkit-user-select:none}
@@ -67,3 +63,15 @@ html.dev::after{content:'VERSION DE TEST';position:fixed;top:0;right:0;z-index:2
 .chip.dragged{opacity:.35}body.dragging{cursor:grabbing;user-select:none}
 .over{box-shadow:0 0 0 3px var(--acc)!important;background:#fff4ec}
 [data-gslot]{padding:2px 4px;margin:0 -4px}
+/* Fiche de sécurité : pages A4 paysage de taille fixe (281 × 194 mm imprimables) */
+#fiche{overflow-x:auto;padding-bottom:8px}
+#fiche .page{width:281mm;height:194mm;background:#fff;color:#000;padding:0;margin:0 0 14px;box-shadow:0 0 0 1px var(--line),0 4px 14px #0002;display:flex;flex-direction:column;font-size:8.5pt;overflow:hidden;box-sizing:content-box;padding:5mm}
+#fiche .fh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1.5mm}#fiche .ft{font-size:13pt}
+#fiche table{border-collapse:collapse;width:100%}#fiche .hd td{padding:.6mm 1.5mm;border:0}
+#fiche .pt{table-layout:fixed;margin-top:2mm}#fiche .pt th{background:#eee;font-size:8pt;padding:1mm;border:.3mm solid #000;text-align:left}
+#fiche .pt td{border:.2mm solid #777;height:6mm;padding:0 1.2mm;vertical-align:middle;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#fiche .pt td[rowspan]{white-space:normal;vertical-align:top;padding-top:.8mm}#fiche .pt tr.top td{border-top:.5mm solid #000}#fiche .pt .pn small{font-size:7pt;color:#333}
+#fiche .ff{margin-top:auto;display:flex;justify-content:space-between;gap:6mm;padding-top:2mm;min-height:12mm}#fiche .der{flex:1;font-size:7.5pt}
+@media print{body{padding:0}nav,.bar,.noprint{display:none!important}main{padding:0;max-width:none}#fiche{overflow:visible;padding:0}
+ #fiche .page{box-shadow:none;margin:0;padding:0;break-after:page;page-break-after:always}#fiche .page:last-child{break-after:auto;page-break-after:auto}
+ #fiche .pt th{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2{display:none}}
