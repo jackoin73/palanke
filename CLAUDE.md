@@ -18,6 +18,8 @@ Vanilla JS, **aucun build, aucune dépendance runtime** : garder ça.
 1. `git switch dev && git pull`, puis branche `feat/…`, `fix/…`, `regles/…`, `docs/…`, `chore/…`.
 2. **Un commit par changement logique**, message court en français à l'impératif. **Aucune ligne Co-Authored-By** ni mention « Generated with Claude Code » (commits et PR).
 3. Avant chaque commit : `npm run check` ; si l'interface change : `npm run test:e2e`.
+   - **Tests à jour et toujours verts** : chaque règle ou fonctionnalité ajoutée ou modifiée a son test (unitaire dans `tests/unit/`, parcours dans `tests/e2e/`).
+   - **Ne jamais modifier ni supprimer une assertion existante pour faire passer un changement.** Seule exception : une nouvelle fonctionnalité l'impose, et l'utilisateur l'a explicitement validé ; le signaler alors dans la PR.
 4. Ajouter une ligne dans `CHANGELOG.md` sous « Non publié » si le changement est visible.
 5. Pousser, `gh pr create --base dev`, CI verte → `gh pr merge --squash --delete-branch`.
 6. Dire à l'utilisateur de tester sur /palanke/dev/.
