@@ -16,7 +16,7 @@ Vanilla JS, **aucun build, aucune dépendance runtime** : garder ça.
 
 ## Workflow quotidien
 1. `git switch dev && git pull`, puis branche `feat/…`, `fix/…`, `regles/…`, `docs/…`, `chore/…`.
-2. **Un commit par changement logique**, message court en français à l'impératif, terminé par la ligne Co-Authored-By.
+2. **Un commit par changement logique**, message court en français à l'impératif. **Aucune ligne Co-Authored-By** ni mention « Generated with Claude Code » (commits et PR).
 3. Avant chaque commit : `npm run check` ; si l'interface change : `npm run test:e2e`.
 4. Ajouter une ligne dans `CHANGELOG.md` sous « Non publié » si le changement est visible.
 5. Pousser, `gh pr create --base dev`, CI verte → `gh pr merge --squash --delete-branch`.
