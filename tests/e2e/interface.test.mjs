@@ -69,7 +69,16 @@ test('smartphone : aucun débordement horizontal sur les 4 onglets', async t => 
   const { page, errors } = await open(t, { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
   await page.click('[data-act=gen]');
   const over = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  for (const tab of ['divers', 'sortie', 'pal']) { await page.click(`[data-tab=${tab}]`); assert.equal(await over(), 0, tab); }
+  // éléments qui dépassent l'écran et onglets recouverts, pour un message d'erreur explicite
+  const diag = () => page.evaluate(() => {
+    const W = innerWidth, wide = [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > W + 1).slice(0, 5)
+      .map(e => `${e.tagName}.${e.className} « ${e.textContent.trim().slice(0, 30)} » → ${Math.round(e.getBoundingClientRect().right)}px`);
+    const hid = [...document.querySelectorAll('nav [data-tab]')].filter(b => { const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !b.contains(e); }).map(b => b.dataset.tab);
+    return { W, sw: document.documentElement.scrollWidth, wide, hid };
+  });
+  const check = async name => { const d = await diag(); assert.ok(d.sw <= d.W && !d.hid.length, `${name} : ${JSON.stringify(d)}`); };
+  await check('pal');
+  for (const tab of ['divers', 'sortie', 'pal']) { await page.click(`[data-tab=${tab}]`); assert.equal(await over(), 0, tab); await check(tab); }
   await page.click('[data-tab=divers]'); await page.locator('.li').first().click();
   assert.ok(await page.evaluate(() => { const m = document.querySelector('.modal .sheet'); return m.scrollWidth <= m.clientWidth; }), 'fiche plongeur');
   await page.click('[data-act=close]');
