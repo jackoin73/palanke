@@ -211,3 +211,11 @@ test('boîtes de dialogue de l\'appli à la place des fenêtres du navigateur', 
   assert.deepEqual(nativeDialogs, [], 'aucune fenêtre du navigateur');
   assert.deepEqual(errors, []);
 });
+
+test('fiche de sécurité : barre d\'actions réduite au bouton Imprimer / PDF', async t => {
+  const { page, errors } = await open(t);
+  await page.click('[data-action=generate]');
+  await page.click('[data-screen=fiche]');
+  assert.equal((await page.locator('.action-bar').innerText()).trim(), 'Imprimer / PDF');
+  assert.deepEqual(errors, []);
+});

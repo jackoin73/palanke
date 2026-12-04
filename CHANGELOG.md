@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Fiche de sécurité : barre d'actions réduite au bouton « Imprimer / PDF ».
 - Confirmations et messages dans des boîtes de dialogue de l'appli (plus lisibles, avec le nom de ce qui est supprimé) à la place des fenêtres du navigateur.
 - Fiche de sécurité : case de signature du DP plus large et éloignée du bord de la page.
 - Sortie et fiche de sécurité : ligne « Moyens de secours » retirée.
