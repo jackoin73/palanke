@@ -1,0 +1,178 @@
+/**
+ * Palanké — écran « Palanquées » : plongeurs à placer, contrôle de la sortie et cartes des palanquées.
+ *
+ * Déplacer un plongeur : glisser-déposer (js/drag-drop.js), ou toucher le plongeur puis sa destination.
+ */
+
+/* =========================================================================
+ * Modification des palanquées
+ * ========================================================================= */
+
+/**
+ * Retire un plongeur de toutes les palanquées de la sortie (comme membre ou comme encadrant).
+ * @param {Outing} outing
+ * @param {string} diverId
+ */
+function removeFromGroups(outing, diverId) {
+  outing.pals.forEach((group) => {
+    group.m = group.m.filter((id) => id !== diverId);
+    if (group.g === diverId) group.g = null;
+  });
+}
+
+/**
+ * Place un plongeur dans une palanquée (en le retirant d'où il était).
+ * @param {Outing} outing
+ * @param {Group} group
+ * @param {string} diverId
+ * @param {boolean} [asLeader] en encadrant : l'encadrant précédent redevient simple membre
+ */
+function moveDiverToGroup(outing, group, diverId, asLeader = false) {
+  removeFromGroups(outing, diverId);
+  if (!asLeader) {
+    group.m.push(diverId);
+    return;
+  }
+  if (group.g) group.m.push(group.g);
+  group.g = diverId;
+}
+
+/**
+ * Désigne un membre de la palanquée comme guide / moniteur.
+ * @param {Group} group
+ * @param {string} diverId
+ */
+function makeLeader(group, diverId) {
+  group.m = group.m.filter((id) => id !== diverId);
+  if (group.g) group.m.push(group.g);
+  group.g = diverId;
+}
+
+/** Ajoute une palanquée d'exploration vide, à la profondeur du site et à la durée de référence. */
+function addEmptyGroup(outing) {
+  outing.pals.push(newGroup('PE', null, [], Math.min(+outing.prof || 60, 60), +outing.duree || DEFAULT_DURATION));
+}
+
+/**
+ * Supprime une palanquée (après confirmation si elle n'est pas vide) ; ses plongeurs retournent « À placer ».
+ * @returns {boolean} false si l'utilisateur annule
+ */
+function deleteGroup(outing, group) {
+  if ((group.m.length || group.g) && !confirm('Supprimer cette palanquée ?')) return false;
+  outing.pals = outing.pals.filter((other) => other !== group);
+  return true;
+}
+
+/* =========================================================================
+ * Affichage
+ * ========================================================================= */
+
+/**
+ * Carte d'un plongeur, déplaçable.
+ * @param {string} diverId
+ * @param {Group} [group]    palanquée qui le contient (absent : liste « À placer »)
+ * @param {boolean} [isLeader]
+ */
+function renderDiverChip(diverId, group, isLeader) {
+  const diver = findDiver(diverId);
+  if (!diver) return '';
+  const classes = ['chip', isLeader ? 'leader' : '', selectedDiverId == diverId ? 'selected' : ''].join(' ');
+  const leaderButton =
+    group && !isLeader
+      ? `<button data-action="make-leader" data-diver-id="${diverId}" title="Désigner ${group.t === 'ENS' ? 'moniteur' : 'guide'}">★</button>`
+      : '';
+  return `<div class="${classes}" data-action="select-diver" data-diver-id="${diverId}"><span class="name">${isLeader ? '★ ' : ''}${escapeHtml(displayName(diver))}</span>${diverTags(diver)}${leaderButton}</div>`;
+}
+
+/**
+ * Liste de contrôles réglementaires.
+ * @param {Finding[]} findings
+ */
+const renderFindings = (findings) =>
+  findings
+    .map((finding) => `<div class="finding ${finding.isBlocking ? 'blocking' : 'warning'}">${finding.isBlocking ? '✖' : '!'} ${escapeHtml(finding.message)}</div>`)
+    .join('');
+
+/** Nombre de points bloquants : palanquées non conformes sans dérogation + erreurs de la sortie. */
+function countBlockingIssues(outing, outingFindings) {
+  const blockedGroups = outing.pals.filter((group) => checkGroup(group, outing).some((f) => f.isBlocking) && !group.der).length;
+  return blockedGroups + outingFindings.filter((f) => f.isBlocking).length;
+}
+
+/** @returns {{content: string, actions?: string}} */
+function renderGroupsScreen() {
+  const outing = currentOuting();
+  if (!outing) return { content: "<h2>Palanquées</h2><p class=\"muted\">Créez d'abord une sortie.</p>" };
+
+  const unplaced = unplacedParticipants(outing);
+  const outingFindings = checkOuting(outing);
+  const blocking = countBlockingIssues(outing, outingFindings);
+
+  const hint = selectedDiverId
+    ? 'Touchez une palanquée, ou ici pour retirer.'
+    : 'Glissez un plongeur vers sa palanquée (appui long sur écran tactile), ou touchez-le puis touchez la palanquée.';
+  const pool = unplaced
+    .map((id) => renderDiverChip(id) + `<div style="margin:-4px 0 6px 12px"><small>${ACTIVITY_LABELS[outing.parts[id]]}</small></div>`)
+    .join('');
+  const compliant = blocking ? '' : `<div class="finding" style="color:var(--ok)">✔ Conforme</div>`;
+
+  const content = `<h2>Palanquées <small>${formatDate(outing.date)} · ${escapeHtml(outing.site)} · plongée ${outing.n}</small></h2><div class="board"><div>
+<div class="panel ${selectedDiverId ? 'drop-hint' : ''}" data-action="drop-in-pool"><h3>À placer <small>(${unplaced.length})</small></h3><small>${hint}</small>${pool}</div>
+<div class="panel"><h3>Sortie</h3>${renderFindings(outingFindings)}${compliant}</div></div>
+<div class="group-grid">${outing.pals.map((group, index) => renderGroupCard(group, index, outing)).join('')}</div></div>`;
+
+  const status = blocking
+    ? `<b style="color:var(--error)">✖ ${blocking} point(s) bloquant(s)</b>`
+    : '<b style="color:var(--ok)">✔ Conforme</b>';
+  const actions =
+    `<span class="muted">${outing.pals.length} palanquée(s)</span>${status}<span class="spacer"></span>` +
+    `<button data-action="generate">Regénérer</button><button class="primary" data-action="add-group">+ Palanquée</button>`;
+  return { content, actions };
+}
+
+/** Champ numérique ou texte d'une palanquée (`data-group-field` porte le nom du champ enregistré). */
+function groupInput(group, field, label, type = 'number') {
+  const numericKeyboard = type === 'number' ? 'inputmode="numeric"' : '';
+  return `<div><label>${label}</label><input type="${type}" data-group-field="${field}" value="${escapeHtml(group[field])}" ${numericKeyboard}></div>`;
+}
+
+/** Champ heure d'une palanquée, avec un bouton ⏱ pour mettre l'heure actuelle. */
+function groupTimeInput(group, field, label) {
+  return `<div><label>${label}</label><div class="time-field"><input type="time" data-group-field="${field}" value="${group[field]}"><button data-action="set-time" data-time-field="${field}" title="Maintenant">⏱</button></div></div>`;
+}
+
+/**
+ * Carte d'une palanquée : type, encadrant, plongeurs, paramètres, contrôles, dérogation et tampon de conformité.
+ * @param {Group} group
+ * @param {number} index position dans la sortie (P1, P2…)
+ * @param {Outing} outing
+ */
+function renderGroupCard(group, index, outing) {
+  const kind = groupKind(group);
+  const findings = checkGroup(group, outing);
+  const hasErrors = findings.some((f) => f.isBlocking);
+  const status = hasErrors ? (group.der ? 'derogation' : 'non-compliant') : '';
+
+  const leaderLabel = kind === 'ENS' ? 'Moniteur' : kind === 'BAP' ? 'Enseignant' : 'Guide';
+  const noLeader =
+    kind === 'ENS'
+      ? `<div class="finding blocking">Aucun — glissez quelqu'un ici ou touchez ★</div>`
+      : `<small>Aucun guide : palanquée autonome (glissez un guide ici ou touchez ★)</small>`;
+  const membersLabel = kind === 'ENS' ? 'Élèves' : kind === 'BAP' ? 'Baptisé' : 'Plongeurs';
+  const members = group.m.map((id) => renderDiverChip(id, group)).join('') || '<small>vide</small>';
+
+  const derogation = hasErrors
+    ? `<label class="checkbox" style="color:var(--warning)"><input type="checkbox" data-group-field="der" ${group.der ? 'checked' : ''}>Dérogation DP — sous ma responsabilité</label>`
+    : '';
+  const stampColor = status === 'non-compliant' ? 'var(--error)' : status ? 'var(--warning)' : 'var(--ok)';
+  const stampText = status === 'non-compliant' ? 'NON CONFORME' : status ? 'DÉROGATION' : 'CONFORME';
+
+  return `<div class="group-card ${status} ${selectedDiverId ? 'drop-hint' : ''}" style="--kind-color:var(--kind-${kind})" data-action="drop-in-group" data-group-id="${group.id}">
+<header><span class="group-number">P${index + 1}</span>${segmentedButtons(GROUP_TYPE_LABELS, group.t === 'ENS' ? 'ENS' : 'PE', 'data-group-type')}<small class="group-kind">${GROUP_KIND_SHORT_LABELS[kind]}</small><span class="spacer"></span><button class="icon" data-action="delete-group" title="Supprimer">✕</button></header><div class="group-body">
+<div data-leader-slot><label>${leaderLabel}</label>${group.g ? renderDiverChip(group.g, group, true) : noLeader}</div>
+<label>${membersLabel}</label>${members}
+<div class="group-params">${groupInput(group, 'pp', 'Prof. prévue')}${groupInput(group, 'dp', 'Durée prévue')}${groupInput(group, 'gaz', 'O₂ %')}${groupTimeInput(group, 'hi', 'Immersion')}${groupTimeInput(group, 'hs', 'Sortie')}<div></div>${groupInput(group, 'pr', 'Prof. réelle')}${groupInput(group, 'dr', 'Durée réelle')}</div>${groupInput(group, 'pl', 'Paliers', 'text')}
+<div style="margin-top:8px">${renderFindings(findings)}</div>
+${derogation}
+<div style="height:18px"></div><span class="stamp" style="color:${stampColor}">${stampText}</span></div></div>`;
+}

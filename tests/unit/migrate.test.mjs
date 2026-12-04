@@ -1,4 +1,4 @@
-// Conversion des données enregistrées par les anciennes versions (core.js : migrate).
+// Conversion des données enregistrées par les anciennes versions (state.js : migrateState).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,8 +10,8 @@ function boot(data, path = '/palanke/') {
     localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } },
     document: { documentElement: { classList: { add: c => cls.push(c) } } } };
   vm.createContext(ctx);
-  for (const f of ['rules.js', 'core.js']) vm.runInContext(readFileSync(new URL(`../../src/js/${f}`, import.meta.url), 'utf8'), ctx);
-  return { S: JSON.parse(vm.runInContext('JSON.stringify(S)', ctx)), cls };
+  for (const f of ['utils.js', 'rules.js', 'state.js']) vm.runInContext(readFileSync(new URL(`../../src/js/${f}`, import.meta.url), 'utf8'), ctx);
+  return { S: JSON.parse(vm.runInContext('JSON.stringify(state)', ctx)), cls };
 }
 const d = (id, o) => ({ id, nom: id, prenom: '', niv: 'N2', ...o });
 

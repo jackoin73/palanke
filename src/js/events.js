@@ -1,0 +1,225 @@
+/**
+ * Palanké — gestion des clics et des saisies.
+ *
+ * Toute l'interface est redessinée à chaque modification (render()), donc les écouteurs sont posés
+ * une seule fois sur le document et retrouvent l'élément concerné grâce à ses attributs data-* :
+ *  - data-action="…"         : bouton ou zone cliquable (voir CLICK_ACTIONS) ;
+ *  - data-screen, data-level, data-activity… : boutons de choix (voir handleChoiceClick) ;
+ *  - data-diver-field, data-outing-field, data-group-field, data-setting : champs de saisie.
+ */
+
+/** Ce qu'il faut faire après une action. */
+const AFTER = {
+  /** Enregistrer puis redessiner. */
+  SAVE: 'save',
+  /** Redessiner seulement (état d'interface, non enregistré). */
+  RENDER: 'render',
+  /** Rien (action annulée, ou qui gère elle-même l'affichage). */
+  NOTHING: 'nothing',
+};
+
+/**
+ * Actions des éléments `data-action`. Chacune reçoit le contexte du clic et renvoie une valeur de AFTER.
+ * @type {Object<string, (ctx: {outing?: Outing, group?: Group, data: DOMStringMap}) => string>}
+ */
+const CLICK_ACTIONS = {
+  // Fichier des plongeurs
+  'edit-diver': ({ data }) => {
+    openDiverEditor(data.diverId);
+    return AFTER.NOTHING;
+  },
+  'close-editor': () => {
+    closeDiverEditor();
+    return AFTER.NOTHING;
+  },
+  'save-diver': () => (saveEditedDiver() ? AFTER.SAVE : AFTER.NOTHING),
+  'delete-diver': () => (deleteEditedDiver() ? AFTER.SAVE : AFTER.NOTHING),
+  export: () => {
+    exportBackup();
+    return AFTER.NOTHING;
+  },
+  'open-import': () => {
+    $('#import-file').click();
+    return AFTER.NOTHING;
+  },
+  'load-demo': () => {
+    loadDemoData();
+    return AFTER.SAVE;
+  },
+
+  // Sorties
+  'new-outing': () => {
+    createOuting();
+    return AFTER.SAVE;
+  },
+  'next-dive': ({ outing }) => {
+    createNextDive(outing);
+    return AFTER.SAVE;
+  },
+  'delete-outing': ({ outing }) => (deleteOuting(outing) ? AFTER.SAVE : AFTER.NOTHING),
+  generate: ({ outing }) => {
+    if (!regenerateGroups(outing)) return AFTER.NOTHING;
+    currentScreen = 'palanquees';
+    selectedDiverId = null;
+    return AFTER.SAVE;
+  },
+
+  // Palanquées
+  'add-group': ({ outing }) => {
+    addEmptyGroup(outing);
+    return AFTER.SAVE;
+  },
+  'delete-group': ({ outing, group }) => (deleteGroup(outing, group) ? AFTER.SAVE : AFTER.NOTHING),
+  'select-diver': ({ data }) => {
+    selectedDiverId = selectedDiverId == data.diverId ? null : data.diverId;
+    return AFTER.RENDER;
+  },
+  'make-leader': ({ group, data }) => {
+    makeLeader(group, data.diverId);
+    selectedDiverId = null;
+    return AFTER.SAVE;
+  },
+  'drop-in-group': ({ outing, group }) => {
+    if (!selectedDiverId) return AFTER.NOTHING;
+    moveDiverToGroup(outing, group, selectedDiverId);
+    selectedDiverId = null;
+    return AFTER.SAVE;
+  },
+  'drop-in-pool': ({ outing }) => {
+    if (!selectedDiverId) return AFTER.NOTHING;
+    removeFromGroups(outing, selectedDiverId);
+    selectedDiverId = null;
+    return AFTER.SAVE;
+  },
+  'set-time': ({ group, data }) => {
+    group[data.timeField] = currentTime();
+    return AFTER.SAVE;
+  },
+
+  // Fiche de sécurité
+  print: () => {
+    window.print();
+    return AFTER.NOTHING;
+  },
+};
+
+/**
+ * Boutons de choix (rangées de boutons). Renvoie une valeur de AFTER, ou undefined si l'élément
+ * n'est pas un bouton de choix.
+ */
+function handleChoiceClick(data, outing, element) {
+  // Navigation et fiche d'édition : rien à enregistrer tant que la fiche n'est pas validée.
+  if (data.screen) {
+    showScreen(data.screen);
+    return AFTER.NOTHING;
+  }
+  if (data.level) {
+    setEditedLevel(data.level);
+    return AFTER.NOTHING;
+  }
+  if ('teaching' in data) {
+    setEditedTeaching(data.teaching);
+    return AFTER.NOTHING;
+  }
+  if ('nitrox' in data) {
+    setEditedNitrox(data.nitrox);
+    return AFTER.NOTHING;
+  }
+  if ('training' in data) {
+    setEditedTraining(data.training);
+    return AFTER.NOTHING;
+  }
+  if ('levelFilter' in data) {
+    levelFilter = data.levelFilter;
+    return AFTER.RENDER;
+  }
+
+  // Choix enregistrés dans la sortie.
+  if (data.outingId) {
+    state.cur = data.outingId;
+    selectedDiverId = null;
+    return AFTER.SAVE;
+  }
+  if (data.director) {
+    outing.dp = data.director;
+    return AFTER.SAVE;
+  }
+  if (data.directorMode) {
+    setDirectorMode(outing, data.directorMode);
+    return AFTER.SAVE;
+  }
+  if ('activity' in data) {
+    setParticipation(outing, data.diverId, data.activity);
+    return AFTER.SAVE;
+  }
+  if (data.groupType) {
+    findGroup(outing, element.closest('[data-group-id]').dataset.groupId).t = data.groupType;
+    return AFTER.SAVE;
+  }
+  return undefined;
+}
+
+/** Applique la suite d'une action. */
+function after(result) {
+  if (result === AFTER.SAVE) saveState();
+  if (result === AFTER.SAVE || result === AFTER.RENDER) render();
+}
+
+document.addEventListener('click', (event) => {
+  if (ignoreNextClick) return; // clic émis par le navigateur juste après un glisser-déposer
+  const element = event.target.closest('button, [data-action]');
+  if (!element) return;
+  const data = element.dataset;
+  const outing = currentOuting();
+
+  const choice = handleChoiceClick(data, outing, element);
+  if (choice) return after(choice);
+
+  // Un clic dans un champ ou une case à cocher d'une zone cliquable (carte de palanquée) n'est pas un clic sur la zone.
+  const clickedInField = event.target.closest('input, label') && !event.target.closest('button');
+  if (element.matches('input, label') || clickedInField) return;
+
+  const action = CLICK_ACTIONS[data.action];
+  if (!action) return;
+  const groupElement = element.closest('[data-group-id]');
+  const group = groupElement && outing ? findGroup(outing, groupElement.dataset.groupId) : undefined;
+  after(action({ outing, group, data }));
+});
+
+document.addEventListener('change', (event) => {
+  const field = event.target;
+  const data = field.dataset;
+  const outing = currentOuting();
+  const value = field.type === 'checkbox' ? field.checked : field.value;
+
+  if (field.id === 'import-file') return importBackup(field.files[0]);
+
+  // Fiche d'édition : modifie la copie, sans redessiner (la saisie continue).
+  if (data.diverField) {
+    editedDiver[data.diverField] = value;
+    return;
+  }
+  if (data.extra) return toggleEditedExtra(data.extra, field.checked);
+
+  if (data.setting) {
+    state[data.setting] = field.value;
+  } else if (data.outingField) {
+    if (data.outingField === 'prof' || data.outingField === 'duree') setReferenceValue(outing, data.outingField, field.value);
+    else outing[data.outingField] = field.value;
+  } else if (data.groupField) {
+    findGroup(outing, field.closest('[data-group-id]').dataset.groupId)[data.groupField] = value;
+  } else {
+    return;
+  }
+  after(AFTER.SAVE);
+});
+
+// Recherche : filtre en direct, en gardant le curseur dans le champ redessiné.
+document.addEventListener('input', (event) => {
+  if (event.target.id !== 'search') return;
+  searchQuery = event.target.value;
+  render();
+  const search = $('#search');
+  search.focus();
+  search.setSelectionRange(searchQuery.length, searchQuery.length);
+});
