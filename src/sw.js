@@ -28,6 +28,7 @@ const FILES = [
   'js/views/outing.js',
   'js/views/groups.js',
   'js/views/sheet.js',
+  'js/backup.js',
   'js/drag-drop.js',
   'js/events.js',
   'js/app.js',

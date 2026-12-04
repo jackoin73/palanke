@@ -1,5 +1,5 @@
 /**
- * Palanké — point d'entrée : affichage des écrans, sauvegarde / restauration, démarrage.
+ * Palanké — point d'entrée : affichage des écrans et démarrage (fichiers : voir js/backup.js).
  * Chargé en dernier (voir index.html) : toutes les autres fonctions sont déjà définies.
  */
 
@@ -30,54 +30,6 @@ function showScreen(screen) {
   selectedDiverId = null;
   searchQuery = '';
   render();
-}
-
-/* =========================================================================
- * Sauvegarde et restauration (fichier JSON)
- * ========================================================================= */
-
-/** Télécharge toutes les données dans un fichier palanke-AAAA-MM-JJ.json. */
-function exportBackup() {
-  const file = new Blob([JSON.stringify(state)], { type: 'application/json' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(file);
-  link.download = `palanke-${todayIso()}.json`;
-  link.click();
-}
-
-/**
- * Remplace toutes les données par celles d'un fichier de sauvegarde, après confirmation.
- * @param {File} file
- */
-function importBackup(file) {
-  const reader = new FileReader();
-  reader.onload = async () => {
-    let data;
-    try {
-      data = JSON.parse(reader.result);
-      if (!data.divers) throw new Error('pas un fichier Palanké');
-    } catch {
-      showMessage("Ce fichier n'est pas une sauvegarde Palanké.");
-      return;
-    }
-    if (await askConfirmation('Remplacer toutes les données (plongeurs et sorties) par celles de ce fichier ?', 'Remplacer')) {
-      replaceState(data);
-      currentScreen = 'sortie';
-      render();
-    }
-  };
-  reader.readAsText(file);
-}
-
-/** Charge le fichier d'exemple livré avec l'appli (29 plongeurs et une sortie). */
-function loadDemoData() {
-  fetch('examples/plongeurs-exemple.json')
-    .then((response) => response.json())
-    .then((data) => {
-      replaceState(data);
-      render();
-    })
-    .catch(() => showMessage("Fichier d'exemple introuvable : utilisez « Restaurer »."));
 }
 
 /* =========================================================================

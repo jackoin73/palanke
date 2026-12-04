@@ -87,8 +87,7 @@ function renderDiversScreen() {
   const demoButton = state.divers.length ? '' : `<button data-action="load-demo">Données d'exemple</button>`;
   const actions =
     `<button class="primary" data-action="edit-diver">+ Nouveau plongeur</button><span class="spacer"></span>${demoButton}` +
-    `<button data-action="export">Sauvegarder</button><button data-action="open-import">Restaurer</button>` +
-    `<input type="file" id="import-file" accept=".json" hidden>`;
+    `<button data-action="export">Sauvegarder</button><button data-action="open-import">Restaurer</button>`;
 
   return { content, actions };
 }
