@@ -219,3 +219,31 @@ test('fiche de sécurité : barre d\'actions réduite au bouton Imprimer / PDF',
   assert.equal((await page.locator('.action-bar').innerText()).trim(), 'Imprimer / PDF');
   assert.deepEqual(errors, []);
 });
+
+test('génération : uniquement des palanquées conformes ; « Compléter » garde les palanquées faites à la main', async t => {
+  const { page, errors } = await open(t);
+  const pool = page.locator('[data-action=drop-in-pool]');
+
+  // Générer : aucune palanquée non conforme, le plongeur au CACI expiré reste à placer
+  await page.click('[data-action=generate]');
+  assert.equal(await page.locator('.group-card.non-compliant').count(), 0, 'aucune palanquée non conforme');
+  assert.deepEqual(await pool.locator('.chip .name').allInnerTexts(), ['Camille André']);
+  assert.match(await pool.innerText(), /CACI expiré/);
+
+  // Repartir de zéro : une palanquée composée à la main (deux N3 autonomes), puis Compléter
+  await page.evaluate(() => { currentOuting().pals = []; saveState(); render(); });
+  assert.equal(await page.locator('[data-action=complete-groups]').count(), 0, 'pas de « Compléter » sans palanquée');
+  await page.click('[data-action=add-group]');
+  for (const name of ['Hugo Moreau', 'Emma Lefebvre']) {
+    await pool.locator('.chip', { hasText: name }).click();
+    await page.locator('.group-card').first().click({ position: { x: 300, y: 60 } });
+  }
+  await page.click('[data-action=complete-groups]');
+
+  const mine = page.locator('.group-card').first();
+  assert.deepEqual((await mine.locator('.chip .name').allInnerTexts()).map(n => n.replace('★', '').trim()), ['Hugo Moreau', 'Emma Lefebvre'], 'palanquée faite à la main inchangée');
+  assert.ok(await page.locator('.group-card').count() > 5, 'nouvelles palanquées pour les autres');
+  assert.equal(await page.locator('.group-card.non-compliant').count(), 0, 'toutes conformes');
+  assert.deepEqual(await pool.locator('.chip .name').allInnerTexts(), ['Camille André'], 'seul le CACI expiré reste à placer');
+  assert.deepEqual(errors, []);
+});

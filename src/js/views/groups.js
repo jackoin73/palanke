@@ -113,9 +113,12 @@ function renderGroupsScreen() {
   const hint = selectedDiverId
     ? 'Touchez une palanquée, ou ici pour retirer.'
     : 'Glissez un plongeur vers sa palanquée (appui long sur écran tactile), ou touchez-le puis touchez la palanquée.';
+  /** Activité du plongeur à placer, et pourquoi il ne peut pas plonger le cas échéant. */
+  const unplacedNote = (id) => ACTIVITY_LABELS[outing.parts[id]] + (hasValidCertificate(findDiver(id), outing.date) ? '' : ' · CACI expiré');
   const pool = unplaced
-    .map((id) => renderDiverChip(id) + `<div style="margin:-4px 0 6px 12px"><small>${ACTIVITY_LABELS[outing.parts[id]]}</small></div>`)
+    .map((id) => renderDiverChip(id) + `<div style="margin:-4px 0 6px 12px"><small>${unplacedNote(id)}</small></div>`)
     .join('');
+
   const compliant = blocking ? '' : `<div class="finding" style="color:var(--ok)">✔ Conforme</div>`;
 
   const content = `<h2>Palanquées <small>${formatDate(outing.date)} · ${escapeHtml(outing.site)} · plongée ${outing.n}</small></h2><div class="board"><div>
@@ -128,7 +131,9 @@ function renderGroupsScreen() {
     : '<b style="color:var(--ok)">✔ Conforme</b>';
   const actions =
     `<span class="muted">${outing.pals.length} palanquée(s)</span>${status}<span class="spacer"></span>` +
-    `<button data-action="generate">Regénérer</button><button class="primary" data-action="add-group">+ Palanquée</button>`;
+    `<button data-action="generate">${outing.pals.length ? 'Regénérer' : 'Générer'}</button>` +
+    (unplaced.length && outing.pals.length ? `<button data-action="complete-groups" title="Place les plongeurs restants dans de nouvelles palanquées conformes, sans modifier les vôtres">Compléter</button>` : '') +
+    `<button class="primary" data-action="add-group">+ Palanquée</button>`;
   return { content, actions };
 }
 
