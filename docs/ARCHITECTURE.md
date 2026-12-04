@@ -11,6 +11,7 @@ dans cet ordre ; ils partagent la même portée globale, chacun peut utiliser ce
 | Fichier | Rôle |
 |---|---|
 | `js/utils.js` | Outils génériques : échappement HTML, dates, identifiants, rangées de boutons de choix. |
+| `js/dialog.js` | Boîtes de dialogue de l'appli (confirmation, message). |
 | `js/rules.js` | **Règles réglementaires** (Code du sport, FFESSM) : aptitudes, contrôles d'une palanquée et d'une sortie. Chaque règle cite son article ; voir [REGLES.md](REGLES.md). |
 | `js/planner.js` | Génération automatique des palanquées et profondeur atteignable par une palanquée. |
 | `js/state.js` | Données enregistrées (`localStorage`), conversion des anciens formats, état de l'interface (écran, sélection…). |
@@ -18,9 +19,10 @@ dans cet ordre ; ils partagent la même portée globale, chacun peut utiliser ce
 | `js/views/outing.js` | Écran « Sortie » : paramètres, DP, participants. |
 | `js/views/groups.js` | Écran « Palanquées » : cartes, déplacement des plongeurs, contrôles affichés. |
 | `js/views/sheet.js` | Écran « Fiche sécu » : fiche de sécurité en pages A4. |
+| `js/backup.js` | Fichiers : sauvegarde complète, restauration, données d'exemple, partage et import d'une sortie. |
 | `js/drag-drop.js` | Glisser-déposer des plongeurs (souris et appui long au doigt). |
 | `js/events.js` | Clics et saisies : écouteurs uniques sur le document. |
-| `js/app.js` | Affichage de l'écran courant, sauvegarde / restauration, démarrage. |
+| `js/app.js` | Affichage de l'écran courant et démarrage. |
 | `css/app.css` | Styles (sommaire en tête de fichier), dont l'impression de la fiche. |
 | `sw.js` | Service worker : fonctionnement hors-ligne. |
 
@@ -43,5 +45,5 @@ dans cet ordre ; ils partagent la même portée globale, chacun peut utiliser ce
 
 ## Tests
 
-- `tests/unit/` : règles et génération (`rules.test.mjs`), conversion des anciennes données (`migrate.test.mjs`).
+- `tests/unit/` : règles (`rules.test.mjs`), génération (`planner.test.mjs`), conversion des anciennes données (`migrate.test.mjs`), partage d'une sortie (`backup.test.mjs`).
 - `tests/e2e/` : parcours dans Chromium (Playwright) sur ordinateur, smartphone et tactile.

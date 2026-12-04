@@ -49,6 +49,10 @@ const CLICK_ACTIONS = {
   },
 
   // Sorties
+  'share-outing': ({ outing }) => {
+    shareOuting(outing);
+    return AFTER.NOTHING;
+  },
   'new-outing': () => {
     createOuting();
     return AFTER.SAVE;
@@ -202,7 +206,12 @@ document.addEventListener('change', (event) => {
   const outing = currentOuting();
   const value = field.type === 'checkbox' ? field.checked : field.value;
 
-  if (field.id === 'import-file') return importBackup(field.files[0]);
+  if (field.id === 'import-file') {
+    const file = field.files[0];
+    field.value = ''; // pour pouvoir choisir à nouveau le même fichier
+    if (file) importFile(file);
+    return;
+  }
 
   // Fiche d'édition : modifie la copie, sans redessiner (la saisie continue).
   if (data.diverField) {

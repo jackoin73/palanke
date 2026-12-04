@@ -247,3 +247,34 @@ test('génération : uniquement des palanquées conformes ; « Compléter » gar
   assert.deepEqual(await pool.locator('.chip .name').allInnerTexts(), ['Camille André'], 'seul le CACI expiré reste à placer');
   assert.deepEqual(errors, []);
 });
+
+test('partager une sortie : fichier exporté puis réimporté avec ses palanquées', async t => {
+  const { page, errors } = await open(t);
+  const dialog = page.locator('.dialog');
+  await page.click('[data-action=generate]');
+  const groups = await page.evaluate(() => JSON.stringify(currentOuting().pals));
+  await page.click('[data-screen=sortie]');
+
+  // Exporter
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-action=share-outing]')]);
+  assert.match(download.suggestedFilename(), /^palanquees-\d{4}-\d\d-\d\d-.+-p\d+\.json$/);
+  const file = await download.path();
+
+  // Supprimer la sortie, puis l'importer : elle revient avec ses palanquées
+  await page.click('[data-action=delete-outing]');
+  await dialog.locator('[data-dialog=confirm]').click();
+  assert.equal(await page.evaluate(() => state.sorties.length), 0);
+  await page.setInputFiles('#import-file', file);
+  assert.match(await dialog.innerText(), /Ajouter la sortie/);
+  await dialog.locator('[data-dialog=confirm]').click();
+  assert.equal(await page.evaluate(() => JSON.stringify(currentOuting().pals)), groups, 'mêmes palanquées');
+  assert.equal(await page.locator('nav [data-screen=palanquees].active').count(), 1, 'écran Palanquées affiché');
+  assert.equal(await page.evaluate(() => state.divers.length), 29, 'aucun plongeur en double');
+
+  // Réimporter le même fichier : remplacement proposé
+  await page.setInputFiles('#import-file', file);
+  assert.match(await dialog.innerText(), /existe déjà/);
+  await dialog.locator('[data-dialog=cancel]').click();
+  assert.equal(await page.evaluate(() => state.sorties.length), 1);
+  assert.deepEqual(errors, []);
+});
