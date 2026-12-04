@@ -1,8 +1,12 @@
 name: Déploiement GitHub Pages
 
+# Un seul site Pages par dépôt :
+#   main -> https://jackoin73.github.io/palanke/       (production)
+#   dev  -> https://jackoin73.github.io/palanke/dev/   (version de test)
+# Chaque déploiement reconstruit les deux à partir de l'état actuel des deux branches.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -21,17 +25,24 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Vérifications
-        run: node scripts/lint.mjs && node --test tests/unit/*.test.mjs
-      - name: Version du cache hors-ligne
-        run: sed -i "s/__VERSION__/${GITHUB_SHA::7}/" src/sw.js
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: src
+      - uses: actions/checkout@v7
+        with: { ref: main, path: prod }
+      - uses: actions/checkout@v7
+        with: { ref: dev, path: dev }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - name: Vérifications (prod et dev)
+        run: |
+          for b in prod dev; do (cd $b && node scripts/lint.mjs && node --test tests/unit/*.test.mjs); done
+      - name: Assemblage du site
+        run: |
+          mkdir -p _site
+          cp -r prod/src/. _site/
+          rm -rf _site/dev && cp -r dev/src _site/dev
+          sed -i "s/__VERSION__/$(git -C prod rev-parse --short HEAD)/" _site/sw.js
+          sed -i "s/__VERSION__/dev-$(git -C dev rev-parse --short HEAD)/" _site/dev/sw.js
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: _site }
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
