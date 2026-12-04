@@ -58,7 +58,9 @@ test('fiche de sécurité : DP, palanquées, encadrants', async t => {
   await page.click('[data-tab=fiche]');
   const f = await page.textContent('#fiche');
   assert.match(f, /Directeur de plongée : PETIT Julie – MF1/);
-  assert.equal(await page.locator('#fiche td b', { hasText: /^P\d+$/ }).count(), n, 'une ligne par palanquée');
+  const types = await page.locator('#fiche td.pn small').allInnerTexts();
+  assert.equal(types.filter(Boolean).length, n, 'un bloc rempli par palanquée');
+  assert.equal(types.length, Math.ceil(n / 4) * 4, 'complété par des blocs vierges jusqu\'à un multiple de 4');
   for (const s of ['Formation', 'Baptême', 'Exploration autonome', 'Exploration encadrée', 'Guide', 'Moniteur']) assert.ok(f.includes(s), s);
   assert.deepEqual(errors, []);
 });
