@@ -7,8 +7,9 @@ name: Déploiement GitHub Pages
 on:
   push:
     branches: [main, dev]
-  release:
-    types: [published] # nouvelle étiquette vX.Y.Z : le numéro des versions de test repart de zéro
+  # Lancement manuel (gh workflow run deploy.yml --ref main) : à faire après chaque release, pour que le
+  # numéro de la version de test reparte de la nouvelle étiquette. Un déclenchement par la release
+  # elle-même est refusé par la protection de l'environnement github-pages (étiquette, pas une branche).
   workflow_dispatch:
 
 permissions:
