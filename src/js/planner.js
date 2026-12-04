@@ -140,6 +140,19 @@ const placeableParticipants = (outing) =>
     .map(findDiver);
 
 /**
+ * Une formation a du sens si chaque élève y descend au moins aussi profond qu'il le peut déjà
+ * en exploration encadrée, dans la limite du site et de 40 m (au-delà, seul un E4 enseigne ; un E3
+ * forme alors jusqu'à 40 m) : pas de formation N3 à 6 m avec un Initiateur.
+ * @param {Group} group palanquée de formation
+ * @param {Outing} outing
+ */
+function isUsefulTraining(group, outing) {
+  const depth = reachableDepth(group, outing);
+  const siteDepth = Math.min(+outing.prof || 60, 60);
+  return group.m.every((id) => depth >= Math.min(siteDepth, 40, aptitudes(findDiver(id)).pe));
+}
+
+/**
  * Propose des palanquées pour tous les participants présents (remplace les palanquées existantes).
  * Seules des palanquées conformes sont proposées : un plongeur qui ne peut pas être placé légalement
  * (CACI expiré, pas assez d'encadrants ou d'enseignants) reste « À placer ».
@@ -169,10 +182,13 @@ function completeGroups(outing) {
  * Compose des palanquées conformes avec les plongeurs donnés.
  *
  * Étapes :
- *  1. Formation : élèves groupés par formation visée (4 max), avec l'enseignant le moins qualifié
- *     qui convient ; au-delà de 40 m il faut un E4, à défaut un E3 forme jusqu'à 40 m.
- *     Sans enseignant disponible, les élèves restent à placer.
- *  2. Baptêmes : chaque débutant inscrit en exploration avec un enseignant (sinon, à placer).
+ *  1. Formation : élèves groupés par formation visée (4 max). Les formations les plus exigeantes sont
+ *     servies d'abord, chacune par l'enseignant le moins qualifié qui convient ; au-delà de 40 m il faut
+ *     un E4, à défaut un E3 forme jusqu'à 40 m. Un enseignant n'est jamais affecté à une formation qui
+ *     n'aurait pas de sens (élève moins profond qu'en exploration). Sans enseignant, les élèves rejoignent
+ *     une autre formation qui a de la place, sinon restent à placer.
+ *  2. Baptêmes : chaque débutant inscrit en exploration avec un enseignant, en priorité un enseignant
+ *     venu enseigner (sinon, à placer).
  *  3. Exploration : sont guidés ceux qui iraient moins profond en autonomie qu'encadrés
  *     (4 par guide, les meilleurs guides sur les palanquées les plus profondes) ; les autres plongent
  *     en autonomie par 2 ou 3. S'il manque des guides, ceux qui ont une aptitude PA plongent en autonomie
@@ -223,29 +239,47 @@ function planGroups(outing, divers, existingGroups = []) {
   const teachers = trainees.filter(isAvailableTeacher);
   const explorers = eligible.filter((diver) => outing.parts[diver.id] === 'PE');
 
-  // 1. Formation, élèves groupés par formation visée (dans l'ordre d'apparition).
+  // 1. Formation : élèves groupés par formation visée (4 max par enseignant) ; ceux dont la formation
+  //    n'est pas renseignée, par niveau (pas de débutant avec un N2).
   const studentsByTraining = new Map();
   for (const student of trainees.filter((d) => !isAvailableTeacher(d))) {
-    const training = student.form || (student.fnx ? 'NX' : '');
+    const training = student.form || (student.fnx ? 'NX' : `niveau ${student.niv}`);
     if (!studentsByTraining.has(training)) studentsByTraining.set(training, []);
     studentsByTraining.get(training).push(student);
   }
-  for (const [training, students] of studentsByTraining) {
-    for (const members of splitEvenly(students, 4)) {
-      const targetDepth = Math.min(siteDepth, TRAINING_DEPTH[training] || Math.min(...members.map((d) => aptitudes(d).pe)));
-      const pools = [teachers, explorers];
-      const teacher =
-        takeSupervisor(pools, (d) => aptitudes(d).teacherLevel >= requiredTeacherLevel(targetDepth)) ||
-        takeSupervisor(pools, (d) => aptitudes(d).teacherLevel, true);
-      if (teacher) groups.push(newGroup('ENS', teacher, members, targetDepth));
-      else leftovers.push(...members);
+  const batches = [...studentsByTraining].flatMap(([training, students]) =>
+    splitEvenly(students, 4).map((members) => ({
+      members,
+      targetDepth: Math.min(siteDepth, TRAINING_DEPTH[training] || Math.min(...members.map((d) => aptitudes(d).pe))),
+    })),
+  );
+  // Les formations qui exigent les enseignants les plus qualifiés d'abord, pour qu'ils leur restent.
+  batches.sort((a, b) => requiredTeacherLevel(b.targetDepth) - requiredTeacherLevel(a.targetDepth));
+
+  for (const { members, targetDepth } of batches) {
+    const pools = [teachers, explorers];
+    const isSufficient = (d) => aptitudes(d).teacherLevel >= requiredTeacherLevel(targetDepth);
+    const isUseful = (d) => aptitudes(d).teacherLevel && isUsefulTraining(newGroup('ENS', d, members, targetDepth), outing);
+    // L'enseignant le moins qualifié qui suffit ; à défaut, le moins qualifié qui garde du sens à la formation.
+    const teacher = takeSupervisor(pools, isSufficient) || takeSupervisor(pools, isUseful);
+    if (teacher) {
+      groups.push(newGroup('ENS', teacher, members, targetDepth));
+      continue;
     }
+    // Pas d'enseignant : les élèves rejoignent une autre formation qui a de la place et garde du sens pour tous.
+    const memberIds = members.map((d) => d.id);
+    const host = groups.find(
+      (group) => group.t === 'ENS' && group.m.length + members.length <= 4 && isUsefulTraining({ ...group, m: [...group.m, ...memberIds] }, outing),
+    );
+    if (host) host.m.push(...memberIds);
+    else leftovers.push(...members);
   }
 
-  // 2. Baptêmes : un débutant par enseignant.
+  // 2. Baptêmes : un débutant par enseignant, en priorité ceux venus enseigner
+  //    (les plongeurs inscrits en exploration peuvent servir de guides).
   for (const beginner of explorers.filter((d) => d.niv === 'DEB')) {
     explorers.splice(explorers.indexOf(beginner), 1);
-    const teacher = takeSupervisor([explorers, teachers], (d) => aptitudes(d).teacherLevel);
+    const teacher = takeSupervisor([teachers, explorers], (d) => aptitudes(d).teacherLevel);
     if (teacher) groups.push(newGroup('PE', teacher, [beginner], Math.min(6, siteDepth)));
     else leftovers.push(beginner);
   }
@@ -257,9 +291,12 @@ function planGroups(outing, divers, existingGroups = []) {
   const needGuide = explorers
     .filter((d) => !canSupervise(d) && autonomousDepth(d) < Math.min(siteDepth, aptitudes(d).pe))
     .sort((a, b) => aptitudes(a).pe - aptitudes(b).pe);
+  // Guides : ceux qui guident le plus profond (dans la limite du site) d'abord ; à égalité, les moins
+  // qualifiés en enseignement (un Initiateur ne guide qu'à 6 m : un GP passe avant lui).
+  const guidingDepth = (d) => Math.min(siteDepth, maxGuidingDepth(d));
   const supervisors = explorers
     .filter((d) => !needGuide.includes(d) && canSupervise(d))
-    .sort((a, b) => supervisionScore(b) - supervisionScore(a));
+    .sort((a, b) => guidingDepth(b) - guidingDepth(a) || aptitudes(a).teacherLevel - aptitudes(b).teacherLevel);
 
   // Pas assez de guides : ceux qui ont une aptitude PA plongent en autonomie (moins profond)
   // plutôt que de rester à quai, en commençant par les plus autonomes (retirés de needGuide, ils
@@ -372,6 +409,7 @@ function joinExistingGroup(diver, roles, groups, outing) {
     const isLeaderOnly = group.m.length === 0;
     if (groupKind(group) === 'BAP' && !isLeaderOnly) continue; // un baptisé par enseignant
     const withDiver = { ...group, m: [...group.m, diver.id] };
+    if (group.t === 'ENS' && !isUsefulTraining(withDiver, outing)) continue; // formation qui perdrait son sens
     const depth = reachableDepth(withDiver, outing);
     if (isLeaderOnly) withDiver.pp = depth;
     const keepsKindAndDepth = isLeaderOnly || (groupKind(withDiver) === groupKind(group) && depth >= +group.pp);
