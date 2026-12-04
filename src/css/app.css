@@ -193,6 +193,13 @@ button.icon {
 button:active {
   transform: translateY(1px);
 }
+/* Bouton carré à un seul symbole (+, −). */
+button.square {
+  min-width: 48px;
+  padding: 4px;
+  font-size: 22px;
+  line-height: 1;
+}
 
 input {
   min-width: 0;
@@ -333,6 +340,16 @@ small,
 }
 .list-row.absent {
   opacity: 0.55;
+}
+
+/* Participants d'une sortie : choix d'activité de largeur fixe, boutons égaux, pour qu'il ne bouge pas
+   quand on change d'activité (le bouton actif passe en gras). */
+.participant-row .segmented {
+  width: 330px;
+  flex-wrap: nowrap;
+}
+.participant-row .segmented button {
+  flex: 1;
 }
 
 /* Fenêtre modale (fiche d'édition d'un plongeur). */
@@ -751,6 +768,14 @@ body.dragging {
   }
   .group-card header .segmented button {
     padding: 3px 6px;
+  }
+  /* Participants : nom et infos sur une ligne, choix d'activité pleine largeur en dessous. */
+  .participant-row .segmented {
+    width: 100%;
+  }
+  /* Petits boutons carrés de la barre d'actions (+ / −) : ne s'étirent pas. */
+  .action-bar button.square {
+    flex: 0 0 48px;
   }
 }
 

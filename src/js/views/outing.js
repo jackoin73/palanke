@@ -75,7 +75,7 @@ function renderParticipants(outing) {
   const rows = divers.map((diver) => {
     const options = { '': '—', ...Object.fromEntries(activitiesFor(diver).map((activity) => [activity, ACTIVITY_LABELS[activity]])) };
     const choice = segmentedButtons(options, outing.parts[diver.id], 'data-activity', undefined, `data-diver-id="${diver.id}"`);
-    return `<div class="list-row ${outing.parts[diver.id] ? '' : 'absent'}"><span class="name">${escapeHtml(displayName(diver))}</span>${diverTags(diver)}<span class="spacer"></span>${choice}</div>`;
+    return `<div class="list-row participant-row ${outing.parts[diver.id] ? '' : 'absent'}"><span class="name">${escapeHtml(displayName(diver))}</span>${diverTags(diver)}<span class="spacer"></span>${choice}</div>`;
   });
   return `<div class="list">${rows.join('')}</div>`;
 }
@@ -94,7 +94,9 @@ ${renderParticipants(outing)}`;
 
   const actions =
     `<span class="muted">${count} participant(s)</span><span class="spacer"></span>` +
-    `<button data-action="next-dive">Plongée suivante</button><button data-action="delete-outing">Supprimer</button>` +
+    // + / − : boutons compacts (la barre reste sur deux lignes au plus sur téléphone).
+    `<button class="square" data-action="next-dive" title="Plongée suivante (même site, même équipe)" aria-label="Plongée suivante">+</button>` +
+    `<button class="square" data-action="delete-outing" title="Supprimer la sortie" aria-label="Supprimer la sortie">−</button>` +
     `<button data-action="share-outing" title="Fichier de la sortie et de ses palanquées, à envoyer à un autre appareil">Partager</button>` +
     `<button class="primary" data-action="generate">Générer les palanquées →</button>`;
   return { content, actions };
