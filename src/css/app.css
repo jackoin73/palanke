@@ -773,6 +773,22 @@ body.dragging {
   .participant-row .segmented {
     width: 100%;
   }
+  /* Barre d'actions : les boutons se partagent la largeur, sans espaceur ni texte coupé. */
+  .action-bar .spacer {
+    display: none;
+  }
+  .action-bar {
+    gap: 8px;
+  }
+  .action-bar button {
+    white-space: nowrap;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  /* Informations secondaires masquées pour garder la barre d'actions sur une ligne. */
+  .hide-on-phone {
+    display: none;
+  }
   /* Petits boutons carrés de la barre d'actions (+ / −) : ne s'étirent pas. */
   .action-bar button.square {
     flex: 0 0 48px;

@@ -93,12 +93,12 @@ function renderOutingScreen() {
 ${renderParticipants(outing)}`;
 
   const actions =
-    `<span class="muted">${count} participant(s)</span><span class="spacer"></span>` +
+    `<span class="muted hide-on-phone">${count} participant(s)</span><span class="spacer"></span>` +
     // + / − : boutons compacts (la barre reste sur deux lignes au plus sur téléphone).
     `<button class="square" data-action="next-dive" title="Plongée suivante (même site, même équipe)" aria-label="Plongée suivante">+</button>` +
     `<button class="square" data-action="delete-outing" title="Supprimer la sortie" aria-label="Supprimer la sortie">−</button>` +
     `<button data-action="share-outing" title="Fichier de la sortie et de ses palanquées, à envoyer à un autre appareil">Partager</button>` +
-    `<button class="primary" data-action="generate">Générer les palanquées →</button>`;
+    `<button class="primary" data-action="generate">Générer<span class="hide-on-phone"> les palanquées</span> →</button>`;
   return { content, actions };
 }
 
