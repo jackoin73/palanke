@@ -1,5 +1,37 @@
 # Changelog
 
+## [Non publié]
+
+## [1.0.0] – 2026-12-04
+
+### Palanquées
+- Génération automatique de palanquées **conformes et logiques** : formations servies par l'enseignant le moins qualifié qui suffit (et regroupées sous un même moniteur s'il en manque), jamais moins profondes que ce que l'élève fait déjà ; baptêmes confiés d'abord aux enseignants ; guides choisis selon la profondeur à laquelle ils peuvent guider ; s'il manque des guides, les plongeurs qui ont une aptitude PA plongent en autonomie, moins profond. Un plongeur sans place légale (CACI expiré, encadrant manquant) reste « À placer ».
+- Bouton **« Compléter »** : place les plongeurs restants dans une palanquée existante qui a de la place (ou comme encadrant s'il lui en manque), sinon dans de nouvelles palanquées, sans défaire celles faites à la main.
+- **Glisser-déposer** des plongeurs (souris, ou appui long sur écran tactile) ; déposer sur « Guide / Moniteur » pour désigner l'encadrant.
+- Contrôles : une palanquée sans encadrant n'est autonome que si tous ses plongeurs ont une aptitude PA ; avec un débutant, un enseignant est requis ; autonomie à 2 plongeurs minimum. Messages sans citation d'articles.
+
+### Sortie
+- Deux types de plongée : **Exploration** ou **Formation** (ouverte à tous) ; la nature de chaque palanquée se déduit de sa composition.
+- Profondeur max du site et durée de référence, reportées sur les palanquées (plafonnées par leurs prérogatives).
+- Directeur de plongée choisi parmi les présents ; il plonge ou reste en surface.
+- **Partager** une sortie et ses palanquées par fichier (menu de partage sur téléphone) et l'**importer** sur un autre appareil, en reconnaissant les plongeurs déjà connus.
+- Ligne « Moyens de secours » retirée.
+- Téléphone : choix d'activité pleine largeur et immobile, barre d'actions sur une ligne (+ / − / Partager / Générer).
+
+### Fiche de sécurité
+- Pages A4 de taille fixe, en **paysage** (4 palanquées en page 1, puis 5) ou en **portrait** (7 par page) ; 6 lignes par palanquée et palanquées vierges pour compléter : imprimable avant la plongée et à remplir à la main.
+- Ligne de l'encadrant mise en évidence (grisée, en gras, fonction à côté du nom) ; colonnes Gaz et Fonction retirées ; case de signature du DP plus large.
+- Impression correcte sur téléphone même quand il impose le portrait.
+
+### Plongeurs
+- MF1 et MF2 sont des niveaux à part entière ; nitrox confirmé (et sa formation) à partir du N2.
+
+### Général
+- Boîtes de dialogue de l'appli à la place des fenêtres du navigateur.
+- Nouveau logo (pavillon Alpha), favicon et icônes d'appli.
+- Version de test sur /palanke/dev/, séparée de la production, avec son numéro dans l'encart « VERSION DE TEST ».
+- Code entièrement réécrit pour être lisible (un fichier par écran, documentation) ; tests automatiques des règles et des parcours sur ordinateur, téléphone et tactile.
+
 ## [0.2.0] – 2026-12-04
 - Règles alignées sur le Code du sport consolidé (arrêté du 17 octobre 2025) : E4 obligatoire en exploration 0-60 m, niveaux E1–E4, âge minimal en autonomie, plongeur supplémentaire GP, nitrox PN / PN-C, qualification du DP.
 - Formation N4 : E3 jusqu'à 40 m, E4 au-delà.

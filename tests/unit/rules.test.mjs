@@ -15,7 +15,7 @@ const ok = (e, msg) => assert.equal(e.length, 0, `${msg || ''} — obtenu ${JSON
 const ko = (e, re, msg) => assert.ok(e.some(x => re.test(x)), `${msg} — attendu ${re}, obtenu ${JSON.stringify(e)}`);
 
 test('aptitudes des brevets (III-14b)', () => {
-  const c = n => R.C(divers.find(d => d.nom == n));
+  const c = n => R.aptitudes(divers.find(d => d.nom == n));
   assert.equal(c('N1a').pe, 20); assert.equal(c('N1a').pa, 0);
   assert.equal(c('N2a').pe, 40); assert.equal(c('N2a').pa, 20);
   assert.equal(c('N3a').pe, 60); assert.equal(c('N3a').pa, 60);
@@ -23,7 +23,7 @@ test('aptitudes des brevets (III-14b)', () => {
 });
 
 test('niveau E des enseignants (III-15b)', () => {
-  const e = n => R.C(divers.find(d => d.nom == n)).e;
+  const e = n => R.aptitudes(divers.find(d => d.nom == n)).teacherLevel;
   assert.deepEqual([e('Ini'), e('IniGp'), e('Mf1'), e('Mf2'), e('Gp')], [1, 2, 3, 4, 0]);
 });
 
@@ -73,13 +73,20 @@ test('nitrox (III-17, A322-92)', () => {
   ko(R.errors('BAP', 'Ini', ['Deb'], 6, 32), /E2 \+ PN-C/, 'baptême nitrox');
 });
 
+test('nitrox confirmé à partir du N2 (FFESSM)', () => {
+  assert.equal(R.isNitroxAllowed('N1', 'PNC'), false); assert.equal(R.isNitroxAllowed('N1', 'PN'), true); assert.equal(R.isNitroxAllowed('N2', 'PNC'), true);
+  assert.equal(R.canTrainNitrox(P('a', 'N1')), true, 'N1 peut se former au PN');
+  assert.equal(R.canTrainNitrox(P('b', 'N1', { nx: 'PN' })), false, 'N1 PN ne peut pas se former au PN-C');
+  assert.equal(R.canTrainNitrox(P('c', 'N2', { nx: 'PN' })), true);
+});
+
 test('CACI expiré et 60 m max', () => {
   ko(R.errors('PE', 'Gp', ['Caci'], 20), /CACI expiré/);
   ko(R.errors('PE', 'Mf2', ['N3a'], 65), /60 m maximum/);
 });
 
 test('directeur de plongée (III-15a)', () => {
-  const s = R.sortie, dp = n => { s.dp = R.by(n); return R.vSort(s).filter(v => v.e).map(v => v.t); };
+  const s = R.sortie, dp = n => { s.dp = R.by(n); s.parts = { [s.dp]: 'PE' }; return R.checkOuting(s).filter(v => v.isBlocking).map(v => v.message); };
   s.pals = [{ t: 'PE', g: null, m: [], gaz: 21 }];
   ok(dp('Dp'), 'N5 en exploration');
   ko(dp('Gp'), /N5, MF1 ou MF2/);
@@ -87,12 +94,78 @@ test('directeur de plongée (III-15a)', () => {
   ko(dp('Dp'), /MF1 minimum/, 'N5 avec enseignement');
   s.pals = [{ t: 'PE', g: null, m: [], gaz: 32 }];
   ko(dp('Mf1'), /PN-C/, 'DP non PN-C en nitrox');
+  s.dp = R.by('Dp'); s.parts = {};
+  ko(R.checkOuting(s).filter(v => v.isBlocking).map(v => v.message), /absent/, 'DP absent');
 });
 
 test('génération automatique : formation N4 sans E4 → 40 m avec E3', () => {
   const s = R.sortie;
-  s.parts = { [R.by('ElN4')]: 'ENS', [R.by('Mf1')]: 'ENC' }; s.prof = 60;
-  const [p] = R.gen(s);
+  s.parts = { [R.by('ElN4')]: 'ENS', [R.by('Mf1')]: 'ENS' }; s.prof = 60;
+  const [p] = R.generateGroups(s);
   assert.equal(p.pp, 40); assert.equal(p.g, R.by('Mf1'));
-  ok(R.validate(p, s).filter(v => v.e).map(v => v.t));
+  ok(R.checkGroup(p, s).filter(v => v.isBlocking).map(v => v.message));
+});
+
+test('activités proposées : exploration ou formation, pour tous', () => {
+  for (const n of ['N1a', 'Deb', 'Mf1', 'Gp']) assert.equal([...R.activitiesFor(divers.find(d => d.nom == n))].join(' '), 'PE ENS', n);
+});
+
+test('nature d\'une palanquée d\'exploration déduite de sa composition', () => {
+  const k = (g, m) => R.groupKind({ t: 'PE', g: g && R.by(g), m: m.map(R.by) });
+  assert.equal(k('Gp', ['N1a']), 'PE', 'avec guide : encadrée');
+  assert.equal(k(null, ['N3a', 'N3b']), 'PA', 'sans guide : autonome');
+  assert.equal(k('Ini', ['Deb']), 'BAP', 'avec un débutant : baptême');
+  assert.equal(R.groupKind({ t: 'ENS', g: null, m: [] }), 'ENS');
+});
+
+test('génération : guides pour ceux qui ne peuvent pas aller aussi profond en autonomie, autonomie pour les autres', () => {
+  const s = R.sortie; s.prof = 40; s.pals = []; s.dpS = false;
+  s.parts = Object.fromEntries(['Gp', 'N1a', 'N1b', 'N2a', 'N2b', 'Gp2', 'N3a', 'N3b'].map(n => [R.by(n), 'PE']));
+  const P = R.generateGroups(s);
+  assert.equal(P.length, 2);
+  const g = P.find(p => p.g), a = P.find(p => !p.g);
+  assert.ok([R.by('Gp'), R.by('Gp2')].includes(g.g), 'guidée par un GP');
+  assert.equal([...g.m].sort().join(), ['N1a', 'N1b', 'N2a', 'N2b'].map(R.by).sort().join(), 'N1 et N2 (PA-20) guidés à 40 m');
+  assert.equal(a.m.length, 3, 'N3 + GP restant en autonomie');
+  for (const p of P) ok(R.checkGroup(p, s).filter(v => v.isBlocking).map(v => v.message));
+});
+
+test('profondeur du site et durée de référence appliquées, plafonnées par les prérogatives', () => {
+  const s = R.sortie; s.prof = 40; s.duree = 50; s.dpS = false;
+  s.parts = Object.fromEntries([['Gp', 'PE'], ['N1a', 'PE'], ['N3a', 'PE'], ['N3b', 'PE'], ['Ini', 'PE'], ['Deb', 'PE']].map(([n, r]) => [R.by(n), r]));
+  const P = R.generateGroups(s), at = n => P.find(p => [p.g, ...p.m].includes(R.by(n)));
+  for (const p of P) assert.equal(p.dp, 50, 'durée de référence');
+  assert.equal(at('N1a').pp, 20, 'N1 guidé : 20 m');
+  assert.equal(at('N3a').pp, 40, 'N3 autonomes : profondeur du site');
+  assert.equal(at('Deb').pp, 6, 'baptême : 6 m');
+  s.prof = 60; assert.equal(R.reachableDepth(at('N3a'), s), 60, 'site plus profond');
+  s.prof = 12; assert.equal(R.reachableDepth(at('N1a'), s), 12, 'site moins profond');
+});
+
+test('sans encadrant : débutant → baptême sans enseignant, sans aptitude PA → guide requis, même sans profondeur', () => {
+  ko(R.errors('PE', null, ['Deb', 'N1a'], 0), /enseignant requis/, 'débutant et N1 seuls');
+  ko(R.errors('PE', null, ['Deb'], 6), /enseignant requis/, 'débutant seul');
+  ko(R.errors('PE', null, ['N1a', 'N1b'], 0), /guide ou moniteur requis/, 'N1 sans PA, profondeur non renseignée');
+  ko(R.errors('PE', null, ['N1a', 'N2a'], 20), /N1a : pas d'aptitude PA, guide ou moniteur requis/, 'un N1 sans PA avec un N2');
+  const k = m => R.groupKind({ t: 'PE', g: null, m: m.map(R.by) });
+  assert.equal(k(['Deb', 'N1a']), 'BAP', 'avec un débutant : baptême');
+  assert.equal(k(['N1a', 'N2a']), 'PE', 'un plongeur sans PA : exploration encadrée (guide manquant)');
+  assert.equal(k(['N1pa12', 'N2a']), 'PA', 'tous avec une aptitude PA : autonomie');
+});
+
+test('autonomie : 2 plongeurs minimum', () => {
+  ko(R.errors('PA', null, ['N2a'], 20), /2 plongeurs minimum/);
+  ko(R.errors('PA', null, ['N3a'], 0), /2 plongeurs minimum/, 'même sans profondeur');
+});
+
+test('messages de non-conformité sans citation d\'article', () => {
+  const s = R.sortie;
+  const messages = [
+    R.errors('PE', 'Mf2', ['N3a'], 65), R.errors('PA', null, ['N2a', 'N2b', 'N3a', 'N3b'], 20),
+    R.errors('PA', null, ['N2jeune', 'N3a'], 40), R.errors('PE', 'Mf2', ['Pn'], 40, 36), R.errors('PE', null, ['Deb'], 6),
+  ].flat();
+  s.dp = R.by('Gp'); s.parts = { [s.dp]: 'PE' }; s.pals = [{ t: 'ENS', g: null, m: [], gaz: 32 }];
+  messages.push(...R.checkOuting(s).map(f => f.message));
+  assert.ok(messages.length >= 8, `${messages.length} messages`);
+  for (const message of messages) assert.doesNotMatch(message, /\bart\.|annexe|A322|III-\d/, message);
 });

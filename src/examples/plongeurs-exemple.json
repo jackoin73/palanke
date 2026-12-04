@@ -425,19 +425,18 @@
    "n": 1,
    "dp": "d7",
    "bateau": "Le Mérou II",
-   "secours": "O2, VHF canal 16, trousse de secours, plan d évacuation",
    "parts": {
-    "d0": "ENC",
-    "d1": "ENC",
-    "d2": "ENC",
-    "d3": "ENC",
-    "d4": "ENC",
-    "d5": "ENC",
-    "d6": "ENC",
-    "d8": "PA",
-    "d9": "PA",
-    "d10": "PA",
-    "d11": "PA",
+    "d0": "ENS",
+    "d1": "ENS",
+    "d2": "ENS",
+    "d3": "PE",
+    "d4": "PE",
+    "d5": "PE",
+    "d6": "PE",
+    "d8": "PE",
+    "d9": "PE",
+    "d10": "PE",
+    "d11": "PE",
     "d12": "PE",
     "d13": "PE",
     "d14": "ENS",
@@ -452,11 +451,13 @@
     "d23": "PE",
     "d24": "ENS",
     "d25": "ENS",
-    "d26": "BAP",
-    "d27": "BAP",
-    "d28": "PA"
+    "d26": "PE",
+    "d27": "PE",
+    "d28": "PE",
+    "d7": "PE"
    },
-   "pals": []
+   "pals": [],
+   "dpS": true
   }
  ],
  "cur": "s1"

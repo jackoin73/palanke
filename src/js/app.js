@@ -1,117 +1,45 @@
-/* Palanké — vues et interactions. */
-/* ===== Plongeurs ===== */
-function vDivers(){const L=S.divers.filter(d=>nm(d).toLowerCase().includes(q.toLowerCase())&&(!flt||d.niv==flt||eL(d)==flt)).sort((a,b)=>a.nom.localeCompare(b.nom));
-const F={'':'Tous',...LVL,E1:'E1',E2:'E2',E3:'E3',E4:'E4'};
-return [`<h2>Plongeurs <small>(${S.divers.length})</small></h2><div class="row" style="margin-bottom:12px"><input id="q" placeholder="Rechercher un nom…" value="${esc(q)}" style="max-width:300px">${seg(F,flt,'data-flt')}</div>
-<div class="list">${L.map(d=>`<div class="li" data-act="edit" data-id="${d.id}" style="cursor:pointer"><span class="n">${esc(d.nom.toUpperCase())} ${esc(d.prenom)}</span>${tag(d)}<span class="sp"></span>${d.caci?`<small style="${d.caci<today()?'color:var(--err);font-weight:700':''}">CACI ${fd(d.caci)}</small>`:'<small>CACI ?</small>'}</div>`).join('')}</div>${L.length?'':'<p class="mut">Aucun plongeur.</p>'}`,
-`<button class="pri" data-act="edit">+ Nouveau plongeur</button><span class="sp"></span>${S.divers.length?'':'<button data-act="demo">Données d\'exemple</button>'}<button data-act="export">Sauvegarder</button><button onclick="$('#imp').click()">Restaurer</button><input type="file" id="imp" accept=".json" hidden>`]}
-let ed=null;
-function edit(id){ed=JSON.parse(JSON.stringify(D(id)||{id:uid(),nom:'',prenom:'',niv:'N1',enc:'',ext:[],nx:'',form:'',fnx:false,dn:'',caci:'',tel:''}));ed._new=!id;drawEd()}
-function drawEd(){const d=ed;let m=$('.modal');if(!m){m=document.createElement('div');m.className='modal';document.body.append(m)}
-m.innerHTML=`<div class="sheet"><h3>${d._new?'Nouveau plongeur':esc(nm(d))}</h3>
-<div class="fl"><div><label>Prénom</label><input data-e="prenom" value="${esc(d.prenom)}"></div><div><label>Nom</label><input data-e="nom" value="${esc(d.nom)}"></div></div>
-<label>Niveau de plongeur</label>${seg(LVL,d.niv,'data-niv')}
-${EXTRA[d.niv]?`<label>Qualifications complémentaires</label><div>${EXTRA[d.niv].map(x=>`<label class="chk"><input type="checkbox" data-ext="${x}" ${d.ext.includes(x)?'checked':''}>${x}</label>`).join('')}</div>`:''}
-${d.niv!='DEB'&&d.niv!='N1'?`<label>Qualification d'enseignant</label>${seg(PEDA,d.enc,'data-enc',k=>!encOk(d.niv,k))} <small>${d.enc?'→ '+eL(d):''}</small>`:''}
-${d.niv!='DEB'?`<label>Nitrox</label>${seg({'':'Non',PN:'PN (≤ 40 %)',PNC:'PN-C confirmé'},d.nx,'data-nx')}`:''}
-<label>En formation vers</label>${seg({'':'Rien',...Object.fromEntries([...NEXT[d.niv],...(EXTRA[d.niv]||[]).filter(x=>!d.ext.includes(x))].map(k=>[k,k]))},d.form,'data-form')}
-${d.niv!='DEB'&&d.nx!='PNC'?`<label class="chk"><input type="checkbox" data-e="fnx" ${d.fnx?'checked':''}>En formation Nitrox</label>`:''}
-<div class="fl"><div><label>CACI valide jusqu'au</label><input type="date" data-e="caci" value="${d.caci||''}"></div><div><label>Téléphone</label><input type="tel" data-e="tel" value="${esc(d.tel)}"></div></div>
-<div class="fl"><div><label>Date de naissance</label><input type="date" data-e="dn" value="${d.dn||''}"></div></div>
-<div class="row" style="margin-top:18px">${d._new?'':`<button data-act="deldiv" style="color:var(--err);border-color:var(--err)">Supprimer</button>`}<span class="sp"></span><button data-act="close">Annuler</button><button class="ink" data-act="savediv">Enregistrer</button></div></div>`}
+/**
+ * Palanké — point d'entrée : affichage des écrans et démarrage (fichiers : voir js/backup.js).
+ * Chargé en dernier (voir index.html) : toutes les autres fonctions sont déjà définies.
+ */
 
-/* ===== Sortie ===== */
-function vSortie(){const s=cur();
-const strip=`<div class="tabs">${S.sorties.slice().sort((a,b)=>(a.date+a.n).localeCompare(b.date+b.n)).slice(-8).map(x=>`<button data-pick="${x.id}" class="${x.id==S.cur?'on':''}">${fd(x.date).slice(0,5)} · ${esc(x.site||'?')} · P${x.n}</button>`).join('')}<button data-act="newsortie">+ Nouvelle</button></div>`;
-if(!s)return[`<h2>Sortie</h2>${strip}<p class="mut">Créez une sortie pour commencer.</p>`];
-const dps=S.divers.filter(d=>d.niv=='N5'||C(d).e>=3);
-const L=S.divers.filter(d=>nm(d).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>(!!s.parts[b.id]-!!s.parts[a.id])||a.nom.localeCompare(b.nom));
-const cnt=Object.keys(s.parts).length;
-return [`<h2>Sortie</h2>${strip}<div class="sheet"><div class="fl">
-<div><label>Club</label><input data-g="club" value="${esc(S.club)}"></div><div><label>Date</label><input type="date" data-s="date" value="${s.date}"></div>
-<div><label>Site</label><input data-s="site" value="${esc(s.site)}"></div><div><label>Plongée n°</label><input type="number" data-s="n" value="${s.n}"></div>
-<div><label>Profondeur max prévue (m)</label><input type="number" data-s="prof" value="${s.prof}"></div><div><label>Bateau / lieu</label><input data-s="bateau" value="${esc(s.bateau)}"></div>
-<div style="grid-column:span 2"><label>Moyens de secours</label><input data-s="secours" value="${esc(s.secours)}"></div></div>
-<label>Directeur de plongée</label>${dps.length?seg(Object.fromEntries(dps.map(d=>[d.id,esc(nm(d))+' · '+(C(d).e>=3?PEDA[d.enc]:'N5')])),s.dp,'data-dp'):'<small>Aucun N5 / E3 / E4 dans le fichier.</small>'}</div>
-<div class="row"><h3 class="sp">Participants <small>(${cnt})</small></h3><input id="q" placeholder="Rechercher…" value="${esc(q)}" style="max-width:260px"></div>
-<div class="list">${L.map(d=>`<div class="li ${s.parts[d.id]?'':'off'}"><span class="n">${esc(nm(d))}</span>${tag(d)}<span class="sp"></span>${seg({'':'—',...Object.fromEntries(roles(d).map(r=>[r,ROLES[r]]))},s.parts[d.id],'data-role="'+d.id+'" data-r')}</div>`).join('')}</div>`,
-`<span class="mut">${cnt} participant(s)</span><span class="sp"></span><button data-act="dupsortie">Plongée suivante</button><button data-act="delsortie">Supprimer</button><button class="pri" data-act="gen">Générer les palanquées →</button>`]}
-const newS=()=>({id:uid(),date:today(),site:'',prof:40,n:1,dp:'',bateau:'',secours:"O2, VHF, trousse de secours, plan d'évacuation",parts:{},pals:[]});
+/** Fonction d'affichage de chaque écran (clé = attribut data-screen des onglets). */
+const SCREENS = {
+  plongeurs: renderDiversScreen,
+  sortie: renderOutingScreen,
+  palanquees: renderGroupsScreen,
+  fiche: renderSheetScreen,
+};
 
-/* ===== Palanquées ===== */
-function chip(id,p,isG){const d=D(id);if(!d)return'';return `<div class="chip ${isG?'g':''} ${sel==id?'sel':''}" data-act="sel" data-id="${id}"><span class="n">${isG?'★ ':''}${esc(nm(d))}</span>${tag(d)}${p&&!isG&&p.t!='PA'?`<button data-act="guide" data-id="${id}" title="Désigner ${p.t=='PE'?'guide':'moniteur'}">★</button>`:''}</div>`}
-function vPal(){const s=cur();if(!s)return['<h2>Palanquées</h2><p class="mut">Créez d\'abord une sortie.</p>'];
-const used=new Set(s.pals.flatMap(p=>[p.g,...p.m])),pool=Object.keys(s.parts).filter(id=>D(id)&&!used.has(id));
-const G=vSort(s),bad=s.pals.filter(p=>validate(p,s).some(v=>v.e)&&!p.der).length+G.filter(v=>v.e).length;
-return [`<h2>Palanquées <small>${fd(s.date)} · ${esc(s.site)} · plongée ${s.n}</small></h2><div class="board"><div>
-<div class="sheet ${sel?'drop':''}" data-act="pool"><h3>À placer <small>(${pool.length})</small></h3><small>${sel?'Touchez une palanquée, ou ici pour retirer.':'Touchez un plongeur puis sa palanquée.'}</small>${pool.map(id=>chip(id)+`<div style="margin:-4px 0 6px 12px"><small>${ROLES[s.parts[id]]}</small></div>`).join('')}</div>
-<div class="sheet"><h3>Sortie</h3>${G.map(v=>`<div class="msg ${v.e?'e':'w'}">${v.e?'✖':'!'} ${esc(v.t)}</div>`).join('')}${bad?'':`<div class="msg" style="color:var(--ok)">✔ Conforme</div>`}</div></div>
-<div class="grid">${s.pals.map((p,i)=>card(p,i,s)).join('')}</div></div>`,
-`<span class="mut">${s.pals.length} palanquée(s)</span>${bad?`<b style="color:var(--err)">✖ ${bad} point(s) bloquant(s)</b>`:'<b style="color:var(--ok)">✔ Conforme</b>'}<span class="sp"></span><button data-act="gen">Regénérer</button><button class="pri" data-act="addpal">+ Palanquée</button>`]}
-function card(p,i,s){const V=validate(p,s),er=V.filter(v=>v.e),st=er.length?(p.der?'der':'err'):'';
-const inp=(k,l,t='number')=>`<div><label>${l}</label><input type="${t}" data-f="${k}" value="${esc(p[k])}" ${t=='number'?'inputmode="numeric"':''}></div>`;
-const tm=(k,l)=>`<div><label>${l}</label><div class="tm"><input type="time" data-f="${k}" value="${p[k]}"><button data-act="now" data-k="${k}" title="Maintenant">⏱</button></div></div>`;
-return `<div class="pal ${st} ${sel?'drop':''}" style="--t:var(--${p.t})" data-act="drop" data-pal="${p.id}">
-<header><span class="no">P${i+1}</span>${seg(TYPES,p.t,'data-ty')}<span class="sp"></span><button class="ghost" data-act="delpal" title="Supprimer">✕</button></header><div class="bd">
-${p.t!='PA'?`<label>${p.t=='PE'?'Guide':p.t=='ENS'?'Moniteur':'Encadrant'}</label>${p.g?chip(p.g,p,1):`<div class="msg e">Aucun — touchez ★ sur un membre</div>`}`:''}
-<label>${p.t=='ENS'?'Élèves':p.t=='BAP'?'Baptisé':'Plongeurs'}</label>${p.m.map(id=>chip(id,p)).join('')||'<small>vide</small>'}
-<div class="pp">${inp('pp','Prof. prévue')}${inp('dp','Durée prévue')}${inp('gaz','O₂ %')}${tm('hi','Immersion')}${tm('hs','Sortie')}<div></div>${inp('pr','Prof. réelle')}${inp('dr','Durée réelle')}</div>${inp('pl','Paliers','text')}
-<div style="margin-top:8px">${V.map(v=>`<div class="msg ${v.e?'e':'w'}">${v.e?'✖':'!'} ${esc(v.t)}</div>`).join('')}</div>
-${er.length?`<label class="chk" style="color:var(--warn)"><input type="checkbox" data-f="der" ${p.der?'checked':''}>Dérogation DP — sous ma responsabilité</label>`:''}
-<div style="height:18px"></div><span class="st" style="color:${st=='err'?'var(--err)':st?'var(--warn)':'var(--ok)'}">${st=='err'?'NON CONFORME':st?'DÉROGATION':'CONFORME'}</span></div></div>`}
+/** Redessine l'écran courant et sa barre d'actions (masquée si l'écran n'en a pas). */
+function render() {
+  document.querySelectorAll('nav button').forEach((button) => button.classList.toggle('active', button.dataset.screen === currentScreen));
+  const { content, actions } = SCREENS[currentScreen]();
+  $('main').innerHTML = content;
+  const actionBar = $('.action-bar');
+  actionBar.hidden = !actions;
+  actionBar.innerHTML = actions || '';
+}
 
-/* ===== Fiche de sécurité ===== */
-function vFiche(){const s=cur();if(!s)return['<h2>Fiche de sécurité</h2><p class="mut">Aucune sortie.</p>'];const dp=D(s.dp);
-const who=(id,r)=>{const d=D(id);return d?`${r?'<b>':''}${esc(d.nom.toUpperCase()+' '+d.prenom)}${r?'</b>':''} – ${LVL[d.niv]} (${aptS(d)})${r?' – '+r:''}`:''};
-const der=s.pals.flatMap((p,i)=>p.der?validate(p,s).filter(v=>v.e).map(v=>`P${i+1} : ${esc(v.t)}`):[]);
-const tot=new Set(s.pals.flatMap(p=>[p.g,...p.m]).filter(Boolean)).size;
-return [`<div id="fiche"><h2 style="margin:0 0 6px">Fiche de sécurité — ${esc(S.club||'Club')}</h2>
-<table class="hd"><tr><td><b>Date :</b> ${fd(s.date)}</td><td><b>Site :</b> ${esc(s.site)}</td><td><b>Plongée n° :</b> ${s.n}</td><td><b>Prof. max prévue :</b> ${s.prof} m</td></tr>
-<tr><td colspan="2"><b>Directeur de plongée :</b> ${dp?who(dp.id):'—'}</td><td colspan="2"><b>Bateau / lieu :</b> ${esc(s.bateau)}</td></tr><tr><td colspan="4"><b>Moyens de secours :</b> ${esc(s.secours)}</td></tr></table><br>
-<table><tr><th>N°</th><th>Type</th><th>Plongeurs</th><th>Gaz</th><th>Prévu</th><th>Immersion</th><th>Sortie</th><th>Réalisé</th><th>Paliers</th><th style="width:80px">Visa</th></tr>
-${s.pals.map((p,i)=>`<tr><td><b>P${i+1}</b></td><td>${TYPEL[p.t]}</td><td>${[p.g&&who(p.g,p.t=='PE'?'Guide':p.t=='ENS'?'Moniteur':'Encadrant'),...p.m.map(id=>who(id))].filter(Boolean).join('<br>')}</td><td>${+p.gaz>21?'Nx '+p.gaz:'Air'}</td><td>${p.pp} m / ${p.dp} min</td><td>${p.hi}</td><td>${p.hs}</td><td>${p.pr?p.pr+' m':''}${p.dr?' / '+p.dr+' min':''}</td><td>${esc(p.pl)}</td><td></td></tr>`).join('')}</table>
-<p><b>Total plongeurs :</b> ${tot} · <b>Palanquées :</b> ${s.pals.length}</p>${der.length?`<p><b>Dérogations décidées par le DP :</b><br>${der.join('<br>')}</p>`:''}<p style="margin-top:22px"><b>Signature du DP :</b></p></div>`,
-`<span class="mut">A4 paysage — choisir « Enregistrer en PDF » pour un fichier</span><span class="sp"></span><button class="pri" onclick="print()">Imprimer / PDF</button>`]}
+/**
+ * Affiche un autre écran (la sélection et la recherche sont réinitialisées).
+ * @param {keyof SCREENS} screen
+ */
+function showScreen(screen) {
+  currentScreen = screen;
+  selectedDiverId = null;
+  searchQuery = '';
+  render();
+}
 
-/* ===== Événements ===== */
-const unassign=(s,id)=>s.pals.forEach(p=>{p.m=p.m.filter(x=>x!=id);if(p.g==id)p.g=null});
-document.addEventListener('click',e=>{const t=e.target.closest('button,[data-act]');if(!t)return;const s=cur(),ds=t.dataset;
- if(ds.tab){tab=ds.tab;sel=null;q='';return render()}
- if(ds.niv){ed.niv=ds.niv;ed.ext=ed.ext.filter(x=>(EXTRA[ed.niv]||[]).includes(x));if(!encOk(ed.niv,ed.enc))ed.enc='';if(ed.form&&!NEXT[ed.niv].includes(ed.form)&&!(EXTRA[ed.niv]||[]).includes(ed.form))ed.form='';if(ed.niv=='DEB')ed.nx='';return drawEd()}
- if('enc'in ds){ed.enc=ds.enc;return drawEd()}if('nx'in ds){ed.nx=ds.nx;if(ds.nx=='PNC')ed.fnx=false;return drawEd()}if('form'in ds){ed.form=ds.form;return drawEd()}
- if('flt'in ds){flt=ds.flt;return render()}
- if(ds.pick){S.cur=ds.pick;sel=null}else if(ds.dp){s.dp=ds.dp}
- else if('r'in ds){const id=ds.role;if(ds.r)s.parts[id]=ds.r;else{delete s.parts[id];unassign(s,id)}}
- else if(ds.ty){const p=s.pals.find(x=>x.id==t.closest('[data-pal]').dataset.pal);p.t=ds.ty;if(p.t=='PA'&&p.g){p.m.push(p.g);p.g=null}if(p.t=='BAP')p.pp=Math.min(+p.pp||6,6)}
- else{if(t.matches('input,label')||(e.target.closest('input,label')&&!e.target.closest('button')))return;
- const id=ds.id,pc=t.closest('[data-pal]'),p=pc&&s?.pals.find(x=>x.id==pc.dataset.pal);
- switch(ds.act){
- case'edit':return edit(id);
- case'close':ed=null;return $('.modal').remove();
- case'savediv':{if(!ed.nom.trim()&&!ed.prenom.trim())return alert('Nom requis');const n=ed._new;delete ed._new;const i=S.divers.findIndex(x=>x.id==ed.id);i<0?S.divers.push(ed):S.divers[i]=ed;
-  S.sorties.forEach(x=>{if(x.parts[ed.id]&&!roles(ed).includes(x.parts[ed.id]))x.parts[ed.id]=roles(ed)[0]});ed=null;$('.modal').remove();break}
- case'deldiv':if(!confirm('Supprimer ce plongeur ?'))return;S.divers=S.divers.filter(x=>x.id!=ed.id);S.sorties.forEach(x=>{delete x.parts[ed.id];unassign(x,ed.id)});ed=null;$('.modal').remove();break;
- case'export':{const b=new Blob([JSON.stringify(S)],{type:'application/json'}),l=document.createElement('a');l.href=URL.createObjectURL(b);l.download=`palanke-${today()}.json`;l.click();return}
- case'demo':demo();break;
- case'newsortie':{const n=newS();S.sorties.push(n);S.cur=n.id;break}
- case'dupsortie':{const n=JSON.parse(JSON.stringify(s));n.id=uid();n.n=+s.n+1;n.pals.forEach(p=>{p.id=uid();Object.assign(p,{hi:'',hs:'',pr:'',dr:'',pl:'',der:false})});S.sorties.push(n);S.cur=n.id;break}
- case'delsortie':if(!confirm('Supprimer cette sortie ?'))return;S.sorties=S.sorties.filter(x=>x!=s);S.cur=S.sorties.at(-1)?.id||null;break;
- case'gen':if(s.pals.length&&!confirm('Remplacer les palanquées existantes ?'))return;s.pals=gen(s);tab='pal';sel=null;break;
- case'addpal':s.pals.push(newP('PE',null,[],20));break;
- case'delpal':if((p.m.length||p.g)&&!confirm('Supprimer cette palanquée ?'))return;s.pals=s.pals.filter(x=>x!=p);break;
- case'sel':e.stopPropagation();sel=sel==id?null:id;return render();
- case'guide':p.m=p.m.filter(x=>x!=id);if(p.g)p.m.push(p.g);p.g=id;sel=null;break;
- case'drop':if(!sel)return;unassign(s,sel);p.m.push(sel);sel=null;break;
- case'pool':if(!sel)return;unassign(s,sel);sel=null;break;
- case'now':{const d=new Date();p[ds.k]=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');break}
- default:return}}
- save();render()});
-document.addEventListener('change',e=>{const t=e.target,s=cur(),ds=t.dataset;
- if(t.id=='imp'){const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.divers)throw 0;if(confirm('Remplacer toutes les données par ce fichier ?')){S=x;migrate();save();tab='sortie';render()}}catch{alert('Fichier invalide')}};return r.readAsText(t.files[0])}
- if(ds.e){ed[ds.e]=t.type=='checkbox'?t.checked:t.value;return}if(ds.ext){ed.ext=t.checked?[...ed.ext,ds.ext]:ed.ext.filter(x=>x!=ds.ext);if(ed.form==ds.ext)ed.form='';return drawEd()}
- if(ds.g)S[ds.g]=t.value;else if(ds.s)s[ds.s]=t.value;
- else if(ds.f){const p=s.pals.find(x=>x.id==t.closest('[data-pal]').dataset.pal);p[ds.f]=t.type=='checkbox'?t.checked:t.value}else return;save();render()});
-document.addEventListener('input',e=>{if(e.target.id!='q')return;q=e.target.value;render();const i=$('#q');i.focus();i.setSelectionRange(q.length,q.length)});
-function demo(){fetch('examples/plongeurs-exemple.json').then(r=>r.json()).then(x=>{S=x;migrate();save();render()}).catch(()=>alert('Fichier d\'exemple introuvable : utilisez « Restaurer ».'))}
-if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
+/* =========================================================================
+ * Démarrage
+ * ========================================================================= */
+
+// Version de test : numéro affiché dans l'encart « VERSION DE TEST » (voir html.dev::after dans app.css).
+if (ENVIRONMENT === 'dev') document.documentElement.dataset.version = appVersion();
+
+// Hors-ligne : le service worker n'est disponible qu'en https (pas en file://).
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+
 render();

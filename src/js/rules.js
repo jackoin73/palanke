@@ -1,49 +1,497 @@
-/* Palanké — référentiel réglementaire et contrôles (fonctions pures, testées dans tests/). */
-/* ===== Référentiel : Code du sport, art. A322-71 à A322-97 et annexes III-14 à III-17 (texte consolidé, arrêté du 17 octobre 2025) ===== */
-const LVL={DEB:'Débutant',N1:'N1',N2:'N2',N3:'N3',N4:'N4 / GP',N5:'N5'};
-const PE={DEB:6,N1:20,N2:40,N3:60,N4:60,N5:60},PA={DEB:0,N1:0,N2:20,N3:60,N4:60,N5:60};   // annexe III-14b
-const EXTRA={N1:['PA12','PA20','PE40'],N2:['PA40','PE60']};                                // qualifications complémentaires FFESSM
-const PEDA={'':'Aucune',INI:'Initiateur',MF1:'MF1',MF2:'MF2'};                             // annexe III-15b
-const encOk=(niv,e)=>!e||(e=='INI'?niv!='DEB'&&niv!='N1':['N4','N5'].includes(niv));
-const NEXT={DEB:['N1'],N1:['N2'],N2:['N3'],N3:['N4'],N4:[],N5:[]},FD={N1:20,N2:40,N3:60,N4:60,PA12:12,PA20:20,PE40:40,PA40:40,PE60:60};
-const ROLES={PE:'Explo',PA:'Autonome',ENS:'Formation',BAP:'Baptême',ENC:'Encadrant'};
-const TYPES={PE:'Explo',PA:'Auto',ENS:'Ens.',BAP:'Bapt.'},TYPEL={PE:'Exploration encadrée',PA:'Exploration autonome',ENS:'Enseignement',BAP:'Baptême'};
-// e : niveau d'enseignant E1..E4 (Initiateur = E1, Initiateur + GP = E2, MF1 = E3, MF2 = E4) ; g : guide de palanquée (GP / P4)
-function C(d){const x=d.ext||[],g=['N4','N5'].includes(d.niv)?1:0;return{pe:Math.max(PE[d.niv]||6,x.includes('PE60')?60:x.includes('PE40')?40:0),pa:Math.max(PA[d.niv]||0,x.includes('PA40')?40:x.includes('PA20')?20:x.includes('PA12')?12:0),g,e:{INI:g?2:1,MF1:3,MF2:4}[d.enc]||0}}
-const age=(d,dt)=>{if(!d.dn)return d.min?15:null;const a=new Date(dt||today()),b=new Date(d.dn);return a.getFullYear()-b.getFullYear()-((a.getMonth()*100+a.getDate())<(b.getMonth()*100+b.getDate())?1:0)};
-const ageAuto=z=>z<=20?16:z<=40?17:18;                                   // art. A322-73 et A322-89
-const canGuide=(d,z)=>{const c=C(d);return z<=6?c.e>=1||c.g:z<=20?c.e>=2||c.g:z<=40?c.e>=3||c.g:c.e>=4};   // annexes III-16b / III-17c
-const reqEns=(z,nx)=>Math.max(nx?2:1,z<=6?1:z<=20?2:z<=40?3:4);           // annexes III-16a / III-17b
-function roles(d){const c=C(d),r=['PE'],a=age(d);if(c.pa&&(a==null||a>=16))r.push('PA');if(d.form||d.fnx)r.push('ENS');if(d.niv=='DEB'&&!d.form)r.push('BAP');if(c.g||c.e)r.push('ENC');return r}
-/* ===== Contrôle réglementaire ===== */
-function validate(p,s){const R=[],E=t=>R.push({e:1,t}),W=t=>R.push({e:0,t});
-const z=+p.pp||0,g=D(p.g),M=p.m.map(D).filter(Boolean),n=M.length,o2=+p.gaz||21,nx=o2>21,all=[g,...M].filter(Boolean);
-const extraOk=lim=>{if(n<=lim)return true;if(n>lim+1)return false;if(z>40&&!(nx&&p.t=='PE'))return false;return M.some(d=>C(d).g&&(!nx||p.t=='PE'||d.nx=='PNC'))};
-const xt=lim=>`${lim} ${p.t=='BAP'?'baptisé':p.t=='ENS'?'élèves':'plongeurs'} max${z>40&&!(nx&&p.t=='PE')?' (pas de plongeur supplémentaire au-delà de 40 m)':' + 1 plongeur supplémentaire GP/N4'+(nx&&p.t!='PE'?' PN-C':'')}`;
-if(!n)E('Aucun plongeur');
-if(z>60)E('Air et nitrox : 60 m maximum (art. A322-76)');
-if(p.t=='PE'){if(!g)E('Personne encadrant la palanquée requise');else if(!canGuide(g,z))E(`${nm(g)} ne peut pas encadrer à ${z} m (${z<=6?'E1 ou GP':z<=20?'E2 ou GP':z<=40?'E3 ou GP':'E4 uniquement'})`);
- if(!extraOk(4))E(xt(4));
- M.forEach(d=>{if(C(d).pe<z&&!(C(d).g&&n==5))E(`${nm(d)} : PE-${C(d).pe}, encadré limité à ${C(d).pe} m`)})}
-if(p.t=='PA'){if(g)E('Pas d\'encadrant en autonomie');if(n==1)E('Autonomie : 2 plongeurs minimum');if(n>3)E('Autonomie : 3 plongeurs maximum (annexe III-16b)');
- M.forEach(d=>{const a=age(d,s.date);if(C(d).pa<z)E(`${nm(d)} : ${C(d).pa?'PA-'+C(d).pa+', autonome limité à '+C(d).pa+' m':'pas d\'aptitude PA'}`);
-  if(a==null)W(`${nm(d)} : date de naissance inconnue (âge minimal en autonomie)`);else if(a<ageAuto(z))E(`${nm(d)} : ${a} ans, ${ageAuto(z)==18?'majeur':ageAuto(z)+' ans'} minimum en autonomie à ${z} m (art. A322-73)`)})}
-if(p.t=='ENS'){const r=reqEns(z,nx);if(!g)E('Enseignant requis');else if(C(g).e<r)E(`${nm(g)} : E${r}${nx?' + PN-C':''} requis à ${z} m (${C(g).e?'il est E'+C(g).e:'pas enseignant'})`);
- if(!extraOk(4))E(xt(4));
- M.forEach(d=>{if(!d.form&&!d.fnx){if(!(C(d).g&&n==5))W(`${nm(d)} : pas en formation`)}const l=Math.max(C(d).pe,FD[d.form]||0);if(l<z&&!(C(d).g&&n==5))E(`${nm(d)} : limité à ${l} m (formation ${d.form||'—'})`)})}
-if(p.t=='BAP'){if(!g)E('Enseignant requis');else if(C(g).e<(nx?2:1))E(`${nm(g)} : ${nx?'E2 + PN-C':'E1 minimum'} pour un baptême`);
- if(!extraOk(1))E(xt(1));M.filter(d=>!C(d).g).forEach(d=>d.niv!='DEB'&&W(`${nm(d)} n'est pas débutant`));if(z>6)E('Baptême : 6 m maximum')}
-if(nx){const mod=Math.floor((160/o2-1)*10);if(z>mod)E(`Nitrox ${o2} % : ${mod} m max (PpO₂ 1,6 bar, art. A322-92)`);
- if(g&&g.nx!='PNC')E(`${nm(g)} : PN-C requis pour encadrer au nitrox`);
- M.forEach(d=>{if((p.t=='ENS'||p.t=='BAP')&&!C(d).g)return;if(!(d.nx=='PNC'||(d.nx=='PN'&&o2<=40)))E(`${nm(d)} : ${d.nx=='PN'?'PN limité à 40 % d\'O₂':'pas d\'aptitude nitrox'}`)})}
-all.forEach(d=>{if(p.t=='BAP'&&d!=g)return;if(!d.caci)W(`${nm(d)} : CACI non renseigné`);else if(s.date&&d.caci<s.date)E(`${nm(d)} : CACI expiré`)});
-if(!z)W('Profondeur prévue non renseignée');else if(z>(+s.prof||99))W(`Dépasse la profondeur max prévue (${s.prof} m)`);
-if(p.hi&&!p.hs&&p.dp&&s.date==today()){const[h,m]=p.hi.split(':'),t=new Date(),late=t.getHours()*60+t.getMinutes()-(+h*60+ +m+ +p.dp);if(late>5)E(`Sortie prévue dépassée de ${late} min !`)}
-return R}
-function vSort(s){const R=[],dp=D(s.dp),E=t=>R.push({e:1,t});
-if(!dp)E('Aucun directeur de plongée');else{if(!(dp.niv=='N5'||C(dp).e>=3))E('DP : N5, MF1 ou MF2 requis (annexe III-15a)');
- if(s.pals.some(p=>p.t=='ENS'||p.t=='BAP')&&C(dp).e<3)E('Enseignement / baptême : DP MF1 minimum (annexe III-15a)');
- if(s.pals.some(p=>+p.gaz>21)&&dp.nx!='PNC')E('Plongée nitrox : DP PN-C requis (art. A322-72)')}
-const used=new Set(s.pals.flatMap(p=>[p.g,...p.m]));const nf=Object.keys(s.parts).filter(id=>D(id)&&!used.has(id)).length;if(nf)R.push({e:0,t:`${nf} participant(s) non affecté(s)`});
-return R}
+/**
+ * Palanké — référentiel réglementaire et contrôles des palanquées.
+ *
+ * Source : Code du sport, art. A322-71 à A322-97 et annexes III-14 à III-17
+ * (texte consolidé, arrêté du 17 octobre 2025), complété par les conditions
+ * d'accès FFESSM quand le Code du sport ne dit rien. Le détail de chaque règle
+ * est documenté dans docs/REGLES.md et testé dans tests/unit/rules.test.mjs.
+ *
+ * Ce fichier ne touche ni au DOM ni au stockage : uniquement des données et des
+ * fonctions pures. Il a besoin de trois fonctions définies ailleurs
+ * (js/utils.js et js/state.js dans l'appli, tests/unit/load.mjs dans les tests) :
+ * `todayIso()`, `displayName(diver)` et `findDiver(id)`.
+ */
 
+/* =========================================================================
+ * Modèle de données (tel qu'il est enregistré dans le navigateur)
+ * Les noms des champs sont courts et en français : ils sont conservés tels
+ * quels pour rester compatibles avec les sauvegardes existantes.
+ * ========================================================================= */
+
+/**
+ * Un plongeur du fichier du club.
+ * @typedef {Object} Diver
+ * @property {string} id
+ * @property {string} nom
+ * @property {string} prenom
+ * @property {'DEB'|'N1'|'N2'|'N3'|'N4'|'N5'} niv  Niveau de plongeur (DEB = débutant, jamais breveté).
+ * @property {''|'INI'|'MF1'|'MF2'} enc               Qualification d'enseignant (Initiateur, MF1, MF2).
+ * @property {string[]} ext                           Qualifications complémentaires (PA12, PA20, PE40, PA40, PE60).
+ * @property {''|'PN'|'PNC'} nx                       Nitrox : PN (≤ 40 % d'O₂) ou PN-C (confirmé).
+ * @property {string} form                            Brevet ou qualification en cours de formation ('' si aucun).
+ * @property {boolean} fnx                            En formation nitrox (PN, ou PN-C s'il est déjà PN).
+ * @property {string} dn                              Date de naissance (AAAA-MM-JJ) ou ''.
+ * @property {string} caci                            Fin de validité du certificat médical (AAAA-MM-JJ) ou ''.
+ * @property {string} tel
+ * @property {boolean} [min]                          Ancien format : « mineur » sans date de naissance.
+ */
+
+/**
+ * Une palanquée. Attention : `dp` est ici la durée prévue, pas le directeur de plongée.
+ * @typedef {Object} Group
+ * @property {string} id
+ * @property {'PE'|'ENS'} t     Type choisi : exploration (PE) ou formation (ENS).
+ * @property {?string} g        Identifiant du guide / moniteur / enseignant (null : pas d'encadrant).
+ * @property {string[]} m       Identifiants des autres plongeurs.
+ * @property {number|string} pp  Profondeur prévue (m).
+ * @property {number|string} dp  Durée prévue (min).
+ * @property {number|string} gaz Pourcentage d'oxygène (21 = air).
+ * @property {string} hi        Heure d'immersion (HH:MM).
+ * @property {string} hs        Heure de sortie (HH:MM).
+ * @property {number|string} pr  Profondeur réelle (m).
+ * @property {number|string} dr  Durée réelle (min).
+ * @property {string} pl        Paliers effectués.
+ * @property {boolean} der      Dérogation : le DP accepte la palanquée malgré les erreurs.
+ */
+
+/**
+ * Une plongée (sortie). Attention : `dp` est ici le directeur de plongée.
+ * @typedef {Object} Outing
+ * @property {string} id
+ * @property {string} date       AAAA-MM-JJ.
+ * @property {string} site
+ * @property {number|string} n   Numéro de la plongée dans la journée.
+ * @property {number|string} prof  Profondeur maximale du site (m).
+ * @property {number|string} duree Durée de référence des palanquées (min).
+ * @property {string} dp         Identifiant du directeur de plongée.
+ * @property {boolean} [dpS]     Le DP reste en surface (il n'est placé dans aucune palanquée).
+ * @property {string} bateau
+ * @property {string} [secours]  Ancien champ « moyens de secours », plus affiché (conservé dans les anciennes sauvegardes).
+ * @property {Object<string, 'PE'|'ENS'>} parts  Participants présents → activité (exploration ou formation).
+ * @property {Group[]} pals      Palanquées.
+ */
+
+/**
+ * Résultat d'un contrôle réglementaire.
+ * @typedef {Object} Finding
+ * @property {boolean} isBlocking  true : non conforme (erreur) ; false : simple avertissement.
+ * @property {string} message      Texte affiché au DP.
+ */
+
+/* =========================================================================
+ * Niveaux et qualifications
+ * ========================================================================= */
+
+/** Libellés des niveaux de plongeur. */
+const LEVEL_LABELS = { DEB: 'Débutant', N1: 'N1', N2: 'N2', N3: 'N3', N4: 'N4 / GP', N5: 'N5' };
+
+/** Libellés des niveaux affichés : MF1 et MF2 remplacent le niveau de plongeur (ils sont au moins N4 / GP). */
+const DISPLAY_LEVEL_LABELS = { ...LEVEL_LABELS, MF1: 'MF1', MF2: 'MF2' };
+
+/** Libellés des qualifications d'enseignant (annexe III-15b). */
+const TEACHING_LABELS = { '': 'Aucune', INI: 'Initiateur', MF1: 'MF1', MF2: 'MF2' };
+
+/** Niveaux qui donnent la qualification de guide de palanquée (GP / P4). */
+const GUIDE_LEVELS = ['N4', 'N5'];
+
+/** Profondeur maximale en exploration encadrée selon le niveau (annexe III-14b). */
+const SUPERVISED_DEPTH = { DEB: 6, N1: 20, N2: 40, N3: 60, N4: 60, N5: 60 };
+
+/** Profondeur maximale en autonomie selon le niveau (annexe III-14b). */
+const AUTONOMOUS_DEPTH = { DEB: 0, N1: 0, N2: 20, N3: 60, N4: 60, N5: 60 };
+
+/** Qualifications complémentaires FFESSM proposées selon le niveau. */
+const EXTRA_QUALIFICATIONS = { N1: ['PA12', 'PA20', 'PE40'], N2: ['PA40', 'PE60'] };
+
+/** Brevet suivant, proposé comme formation en cours. */
+const NEXT_LEVEL = { DEB: ['N1'], N1: ['N2'], N2: ['N3'], N3: ['N4'], N4: [], N5: [] };
+
+/** Profondeur à laquelle se déroule chaque formation (brevet ou qualification visé). */
+const TRAINING_DEPTH = { N1: 20, N2: 40, N3: 60, N4: 60, PA12: 12, PA20: 20, PE40: 40, PA40: 40, PE60: 60 };
+
+/** Le niveau donné est-il MF1 ou MF2 (moniteur fédéral) ? */
+const isMonitorLevel = (key) => key === 'MF1' || key === 'MF2';
+
+/**
+ * Clé du niveau à afficher : MF1 / MF2 pour un moniteur, sinon le niveau de plongeur.
+ * @param {Diver} diver
+ * @returns {string} clé de DISPLAY_LEVEL_LABELS
+ */
+const displayLevel = (diver) => (isMonitorLevel(diver.enc) ? diver.enc : diver.niv);
+
+/**
+ * Nitrox confirmé (PN-C) : accessible à partir du N2 (conditions d'accès FFESSM).
+ * @param {string} level  niveau de plongeur
+ * @param {string} nitrox ''|'PN'|'PNC'
+ */
+const isNitroxAllowed = (level, nitrox) => nitrox !== 'PNC' || !['DEB', 'N1'].includes(level);
+
+/**
+ * Le plongeur peut-il être « en formation nitrox » ? Pas un débutant, pas un PN-C (rien au-dessus),
+ * et pas un N1 déjà PN (la formation suivante serait le PN-C, réservé aux N2 et plus).
+ * @param {Diver} diver
+ */
+const canTrainNitrox = (diver) =>
+  diver.niv !== 'DEB' && diver.nx !== 'PNC' && !(diver.niv === 'N1' && diver.nx === 'PN');
+
+/**
+ * La qualification d'enseignant est-elle compatible avec le niveau ?
+ * Initiateur : à partir du N2 (conditions d'accès FFESSM) ; MF1 / MF2 : N4 ou N5.
+ * @param {string} level
+ * @param {string} teaching ''|'INI'|'MF1'|'MF2'
+ */
+function isTeachingAllowed(level, teaching) {
+  if (!teaching) return true;
+  if (teaching === 'INI') return level !== 'DEB' && level !== 'N1';
+  return GUIDE_LEVELS.includes(level);
+}
+
+/**
+ * Aptitudes réglementaires d'un plongeur.
+ *  - pe : profondeur max en exploration encadrée (niveau ou qualification PE40 / PE60) ;
+ *  - pa : profondeur max en autonomie (niveau ou qualification PA12 / PA20 / PA40) ;
+ *  - isGuide : guide de palanquée (GP / P4) ;
+ *  - teacherLevel : niveau d'enseignant E1 à E4, 0 si non enseignant
+ *    (Initiateur = E1, Initiateur + GP = E2, MF1 = E3, MF2 = E4 — annexe III-15b).
+ * @param {Diver} diver
+ * @returns {{pe: number, pa: number, isGuide: boolean, teacherLevel: number}}
+ */
+function aptitudes(diver) {
+  const extras = diver.ext || [];
+  const isGuide = GUIDE_LEVELS.includes(diver.niv);
+
+  const extraPe = extras.includes('PE60') ? 60 : extras.includes('PE40') ? 40 : 0;
+  const pe = Math.max(SUPERVISED_DEPTH[diver.niv] || 6, extraPe);
+
+  const extraPa = extras.includes('PA40') ? 40 : extras.includes('PA20') ? 20 : extras.includes('PA12') ? 12 : 0;
+  const pa = Math.max(AUTONOMOUS_DEPTH[diver.niv] || 0, extraPa);
+
+  const teacherLevel = { INI: isGuide ? 2 : 1, MF1: 3, MF2: 4 }[diver.enc] || 0;
+
+  return { pe, pa, isGuide, teacherLevel };
+}
+
+/**
+ * Âge du plongeur à une date donnée.
+ * @param {Diver} diver
+ * @param {string} [date] AAAA-MM-JJ (aujourd'hui par défaut)
+ * @returns {?number} âge en années, 15 pour un ancien « mineur » sans date, null si inconnu
+ */
+function ageAt(diver, date) {
+  if (!diver.dn) return diver.min ? 15 : null;
+  const on = new Date(date || todayIso());
+  const birth = new Date(diver.dn);
+  const birthdayNotYetPassed =
+    on.getMonth() * 100 + on.getDate() < birth.getMonth() * 100 + birth.getDate();
+  return on.getFullYear() - birth.getFullYear() - (birthdayNotYetPassed ? 1 : 0);
+}
+
+/**
+ * Âge minimal pour plonger en autonomie à une profondeur (art. A322-73 et A322-89).
+ * @param {number} depth
+ */
+const minAgeForAutonomy = (depth) => (depth <= 20 ? 16 : depth <= 40 ? 17 : 18);
+
+/**
+ * Le plongeur peut-il guider une exploration à cette profondeur (annexes III-16b / III-17c) ?
+ * 0-6 m : E1 ou GP ; 0-20 m : E2 ou GP ; 0-40 m : E3 ou GP ; au-delà : E4 uniquement.
+ * @param {Diver} diver
+ * @param {number} depth
+ */
+function canGuideAt(diver, depth) {
+  const { isGuide, teacherLevel } = aptitudes(diver);
+  if (depth <= 6) return teacherLevel >= 1 || isGuide;
+  if (depth <= 20) return teacherLevel >= 2 || isGuide;
+  if (depth <= 40) return teacherLevel >= 3 || isGuide;
+  return teacherLevel >= 4;
+}
+
+/**
+ * Niveau d'enseignant requis pour enseigner à une profondeur (annexes III-16a / III-17b).
+ * Au nitrox, E2 minimum.
+ * @param {number} depth
+ * @param {boolean} [isNitrox]
+ * @returns {number} 1 à 4
+ */
+function requiredTeacherLevel(depth, isNitrox) {
+  const byDepth = depth <= 6 ? 1 : depth <= 20 ? 2 : depth <= 40 ? 3 : 4;
+  return Math.max(isNitrox ? 2 : 1, byDepth);
+}
+
+/* =========================================================================
+ * Activités et types de palanquée
+ * ========================================================================= */
+
+/** Activité choisie pour chaque participant : exploration ou formation. */
+const ACTIVITY_LABELS = { PE: 'Exploration', ENS: 'Formation' };
+
+/** Types de palanquée choisis par le DP. */
+const GROUP_TYPE_LABELS = { PE: 'Exploration', ENS: 'Formation' };
+
+/** Nature d'une palanquée (déduite par groupKind), en toutes lettres. */
+const GROUP_KIND_LABELS = { PE: 'Exploration encadrée', PA: 'Exploration autonome', BAP: 'Baptême', ENS: 'Formation' };
+
+/** Nature d'une palanquée, en complément du type affiché sur la carte. */
+const GROUP_KIND_SHORT_LABELS = { PE: 'encadrée', PA: 'autonome', BAP: 'baptême', ENS: '' };
+
+/**
+ * Activités qu'un plongeur peut choisir : tout le monde peut plonger en exploration
+ * ou en formation (même sans formation renseignée dans son profil).
+ * @param {Diver} _diver
+ * @returns {Array<'PE'|'ENS'>}
+ */
+const activitiesFor = (_diver) => ['PE', 'ENS'];
+
+/**
+ * Nature réelle d'une palanquée, qui détermine les règles appliquées :
+ *  - avec un débutant : baptême (un enseignant est requis) ;
+ *  - sans encadrant, et tous les plongeurs ont une aptitude PA : autonomie ;
+ *  - sinon : exploration encadrée (sans guide, elle est non conforme).
+ * @param {Group} group
+ * @returns {'PE'|'PA'|'BAP'|'ENS'}
+ */
+function groupKind(group) {
+  if (group.t === 'ENS') return 'ENS';
+  const members = group.m.map(findDiver).filter(Boolean);
+  if (members.some((diver) => diver.niv === 'DEB')) return 'BAP';
+  if (!group.g && members.every((diver) => aptitudes(diver).pa > 0)) return 'PA';
+  return 'PE';
+}
+
+/* =========================================================================
+ * Contrôle réglementaire d'une palanquée
+ * ========================================================================= */
+
+/**
+ * Vérifie une palanquée et renvoie les erreurs (bloquantes) et avertissements, dans l'ordre d'affichage.
+ * @param {Group} group
+ * @param {Outing} outing
+ * @returns {Finding[]}
+ */
+function checkGroup(group, outing) {
+  const findings = [];
+  const error = (message) => findings.push({ isBlocking: true, message });
+  const warning = (message) => findings.push({ isBlocking: false, message });
+
+  const ctx = {
+    kind: groupKind(group),
+    depth: +group.pp || 0,
+    leader: findDiver(group.g),
+    members: group.m.map(findDiver).filter(Boolean),
+    oxygen: +group.gaz || 21,
+  };
+  ctx.isNitrox = ctx.oxygen > 21;
+
+  if (!ctx.members.length) error('Aucun plongeur');
+  if (ctx.depth > 60) error('Air et nitrox : 60 m maximum'); // art. A322-76
+
+  if (ctx.kind === 'PE') checkSupervisedExploration(ctx, error);
+  if (ctx.kind === 'PA') checkAutonomy(ctx, outing, error, warning);
+  if (ctx.kind === 'ENS') checkTraining(ctx, error);
+  if (ctx.kind === 'BAP') checkBaptism(ctx, error, warning);
+  if (ctx.isNitrox) checkNitrox(ctx, error);
+
+  checkMedicalCertificates(ctx, outing, error, warning);
+  checkPlannedDepth(ctx, outing, warning);
+  checkOverdue(group, outing, error);
+  return findings;
+}
+
+/**
+ * Effectif : `limit` plongeurs, plus éventuellement un plongeur supplémentaire au moins GP / N4
+ * (PN-C au nitrox, sauf en exploration). Pas de plongeur supplémentaire au-delà de 40 m,
+ * sauf en exploration au nitrox (annexes III-16 / III-17).
+ */
+function isHeadcountAllowed(ctx, limit) {
+  const { members, depth, isNitrox, kind } = ctx;
+  if (members.length <= limit) return true;
+  if (members.length > limit + 1) return false;
+  if (depth > 40 && !(isNitrox && kind === 'PE')) return false;
+  return members.some((d) => aptitudes(d).isGuide && (!isNitrox || kind === 'PE' || d.nx === 'PNC'));
+}
+
+/** Message d'erreur d'effectif correspondant à isHeadcountAllowed. */
+function headcountMessage(ctx, limit) {
+  const { depth, isNitrox, kind } = ctx;
+  const who = kind === 'BAP' ? 'baptisé' : kind === 'ENS' ? 'élèves' : 'plongeurs';
+  const extra =
+    depth > 40 && !(isNitrox && kind === 'PE')
+      ? ' (pas de plongeur supplémentaire au-delà de 40 m)'
+      : ' + 1 plongeur supplémentaire GP/N4' + (isNitrox && kind !== 'PE' ? ' PN-C' : '');
+  return `${limit} ${who} max${extra}`;
+}
+
+/** Le plongeur est le 5e d'une palanquée et il est GP : il ne compte pas comme encadré. */
+const isExtraGuide = (ctx, diver) => aptitudes(diver).isGuide && ctx.members.length === 5;
+
+/** Exploration encadrée : qualification du guide, effectif, aptitude PE de chaque plongeur. */
+function checkSupervisedExploration(ctx, error) {
+  const { leader, depth } = ctx;
+  if (!leader) {
+    // Sans guide, seuls des plongeurs ayant une aptitude PA peuvent plonger (en autonomie).
+    for (const diver of ctx.members.filter((d) => !aptitudes(d).pa)) {
+      error(`${displayName(diver)} : pas d'aptitude PA, guide ou moniteur requis`);
+    }
+  } else if (!canGuideAt(leader, depth)) {
+    const needed = depth <= 6 ? 'E1 ou GP' : depth <= 20 ? 'E2 ou GP' : depth <= 40 ? 'E3 ou GP' : 'E4 uniquement';
+    error(`${displayName(leader)} ne peut pas encadrer à ${depth} m (${needed})`);
+  }
+  if (!isHeadcountAllowed(ctx, 4)) error(headcountMessage(ctx, 4));
+  for (const diver of ctx.members) {
+    const { pe } = aptitudes(diver);
+    if (pe < depth && !isExtraGuide(ctx, diver)) {
+      error(`${displayName(diver)} : PE-${pe}, encadré limité à ${pe} m`);
+    }
+  }
+}
+
+/** Autonomie : 2 à 3 plongeurs, aptitude PA et âge minimal de chacun. */
+function checkAutonomy(ctx, outing, error, warning) {
+  const { members, depth } = ctx;
+  if (members.length === 1) error('Autonomie : 2 plongeurs minimum');
+  if (members.length > 3) error('Autonomie : 3 plongeurs maximum'); // annexe III-16b
+
+  for (const diver of members) {
+    const { pa } = aptitudes(diver);
+    if (pa < depth) {
+      const limit = pa ? `PA-${pa}, autonome limité à ${pa} m` : "pas d'aptitude PA";
+      error(`${displayName(diver)} : ${limit} (sans guide, la palanquée est autonome)`);
+    }
+    const age = ageAt(diver, outing.date);
+    const minAge = minAgeForAutonomy(depth);
+    if (age == null) {
+      warning(`${displayName(diver)} : date de naissance inconnue (âge minimal en autonomie)`);
+    } else if (age < minAge) {
+      const required = minAge === 18 ? 'majeur' : `${minAge} ans`;
+      error(`${displayName(diver)} : ${age} ans, ${required} minimum en autonomie à ${depth} m`); // art. A322-73
+    }
+  }
+}
+
+/** Formation : niveau de l'enseignant, effectif, profondeur permise par la formation de chaque élève. */
+function checkTraining(ctx, error) {
+  const { leader, depth, isNitrox } = ctx;
+  const required = requiredTeacherLevel(depth, isNitrox);
+  if (!leader) {
+    error('Enseignant requis');
+  } else {
+    const level = aptitudes(leader).teacherLevel;
+    if (level < required) {
+      const actual = level ? `il est E${level}` : 'pas enseignant';
+      error(`${displayName(leader)} : E${required}${isNitrox ? ' + PN-C' : ''} requis à ${depth} m (${actual})`);
+    }
+  }
+  if (!isHeadcountAllowed(ctx, 4)) error(headcountMessage(ctx, 4));
+  for (const diver of ctx.members) {
+    const { pe } = aptitudes(diver);
+    const limit = Math.max(pe, TRAINING_DEPTH[diver.form] || 0);
+    if (limit < depth && !isExtraGuide(ctx, diver)) {
+      error(`${displayName(diver)} : limité à ${limit} m (${diver.form ? 'formation ' + diver.form : 'PE-' + pe})`);
+    }
+  }
+}
+
+/** Baptême : un baptisé par enseignant E1 (E2 + PN-C au nitrox), 6 m maximum. */
+function checkBaptism(ctx, error, warning) {
+  const { leader, isNitrox, depth } = ctx;
+  if (!leader) {
+    error('Baptême : enseignant requis (Initiateur minimum)');
+  } else if (aptitudes(leader).teacherLevel < (isNitrox ? 2 : 1)) {
+    error(`${displayName(leader)} : ${isNitrox ? 'E2 + PN-C' : 'E1 minimum'} pour un baptême`);
+  }
+  if (!isHeadcountAllowed(ctx, 1)) error(headcountMessage(ctx, 1));
+  for (const diver of ctx.members) {
+    if (!aptitudes(diver).isGuide && diver.niv !== 'DEB') warning(`${displayName(diver)} n'est pas débutant`);
+  }
+  if (depth > 6) error('Baptême : 6 m maximum');
+}
+
+/**
+ * Nitrox (art. A322-92, A322-95, annexes III-17) : profondeur max pour une PpO₂ de 1,6 bar,
+ * encadrant PN-C, aptitude nitrox des plongeurs (les élèves et baptisés en sont dispensés).
+ */
+function checkNitrox(ctx, error) {
+  const { oxygen, depth, leader, kind } = ctx;
+  const maxDepth = Math.floor((160 / oxygen - 1) * 10);
+  if (depth > maxDepth) error(`Nitrox ${oxygen} % : ${maxDepth} m max (PpO₂ 1,6 bar)`); // art. A322-92
+  if (leader && leader.nx !== 'PNC') error(`${displayName(leader)} : PN-C requis pour encadrer au nitrox`);
+
+  for (const diver of ctx.members) {
+    const isExempt = (kind === 'ENS' || kind === 'BAP') && !aptitudes(diver).isGuide;
+    if (isExempt) continue;
+    const isQualified = diver.nx === 'PNC' || (diver.nx === 'PN' && oxygen <= 40);
+    if (!isQualified) {
+      error(`${displayName(diver)} : ${diver.nx === 'PN' ? "PN limité à 40 % d'O₂" : "pas d'aptitude nitrox"}`);
+    }
+  }
+}
+
+/** Certificat médical (CACI) de chaque plongeur ; pour un baptême, seul l'enseignant est concerné. */
+function checkMedicalCertificates(ctx, outing, error, warning) {
+  const everyone = [ctx.leader, ...ctx.members].filter(Boolean);
+  for (const diver of everyone) {
+    if (ctx.kind === 'BAP' && diver !== ctx.leader) continue;
+    if (!diver.caci) warning(`${displayName(diver)} : CACI non renseigné`);
+    else if (outing.date && diver.caci < outing.date) error(`${displayName(diver)} : CACI expiré`);
+  }
+}
+
+/** Profondeur prévue renseignée et compatible avec le site. */
+function checkPlannedDepth(ctx, outing, warning) {
+  if (!ctx.depth) warning('Profondeur prévue non renseignée');
+  else if (ctx.depth > (+outing.prof || 99)) warning(`Dépasse la profondeur max du site (${outing.prof} m)`);
+}
+
+/** Palanquée immergée dont l'heure de sortie prévue est dépassée de plus de 5 minutes (le jour même). */
+function checkOverdue(group, outing, error) {
+  if (!group.hi || group.hs || !group.dp || outing.date !== todayIso()) return;
+  const [hours, minutes] = group.hi.split(':');
+  const now = new Date();
+  const lateBy = now.getHours() * 60 + now.getMinutes() - (+hours * 60 + +minutes + +group.dp);
+  if (lateBy > 5) error(`Sortie prévue dépassée de ${lateBy} min !`);
+}
+
+/* =========================================================================
+ * Contrôle de la plongée (directeur de plongée, participants)
+ * ========================================================================= */
+
+/**
+ * Vérifie le directeur de plongée (art. A322-72, annexe III-15a) et signale les participants non placés.
+ * @param {Outing} outing
+ * @returns {Finding[]}
+ */
+function checkOuting(outing) {
+  const findings = [];
+  const error = (message) => findings.push({ isBlocking: true, message });
+  const director = findDiver(outing.dp);
+
+  if (!director) {
+    error('Aucun directeur de plongée');
+  } else {
+    const { teacherLevel } = aptitudes(director);
+    if (!outing.parts[director.id]) error(`DP ${displayName(director)} absent de la liste des participants`);
+    if (!(director.niv === 'N5' || teacherLevel >= 3)) error('DP : N5, MF1 ou MF2 requis'); // annexe III-15a
+
+    const hasTeaching = outing.pals.some((group) => ['ENS', 'BAP'].includes(groupKind(group)));
+    if (hasTeaching && teacherLevel < 3) error('Enseignement / baptême : DP MF1 minimum'); // annexe III-15a
+
+    const hasNitrox = outing.pals.some((group) => +group.gaz > 21);
+    if (hasNitrox && director.nx !== 'PNC') error('Plongée nitrox : DP PN-C requis'); // art. A322-72
+  }
+
+  const unplaced = unplacedParticipants(outing).length;
+  if (unplaced) findings.push({ isBlocking: false, message: `${unplaced} participant(s) non affecté(s)` });
+  return findings;
+}
+
+/**
+ * Participants présents qui ne sont dans aucune palanquée (le DP resté en surface n'en fait pas partie).
+ * @param {Outing} outing
+ * @returns {string[]} identifiants
+ */
+function unplacedParticipants(outing) {
+  const placed = new Set(outing.pals.flatMap((group) => [group.g, ...group.m]));
+  return Object.keys(outing.parts).filter(
+    (id) => findDiver(id) && !(outing.dpS && id === outing.dp) && !placed.has(id),
+  );
+}

@@ -1,6 +1,6 @@
 {
   "name": "palanke",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Palanké – gestion des palanquées pour directeur de plongée (FFESSM / Code du sport)",
   "license": "MIT",
@@ -14,5 +14,7 @@
   "devDependencies": {
     "playwright": "^1.49.0"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

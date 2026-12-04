@@ -1,0 +1,204 @@
+/**
+ * Palanké — écran « Sortie » : choix de la plongée, paramètres, directeur de plongée et participants.
+ */
+
+/** Durée de référence par défaut des palanquées (min). */
+const DEFAULT_DURATION = 45;
+
+/** Nombre de plongées récentes affichées dans les onglets en haut de l'écran. */
+const RECENT_OUTINGS_SHOWN = 8;
+
+/** @returns {Outing} une nouvelle sortie vide, datée d'aujourd'hui */
+function newOuting() {
+  return {
+    id: newId(),
+    date: todayIso(),
+    site: '',
+    prof: 40,
+    duree: DEFAULT_DURATION,
+    n: 1,
+    dp: '',
+    bateau: '',
+    parts: {},
+    pals: [],
+  };
+}
+
+/** Onglets des plongées récentes (date · site · numéro), boutons « + Nouvelle » et « Importer » (sortie partagée). */
+function renderOutingTabs() {
+  const recent = state.sorties
+    .slice()
+    .sort((a, b) => (a.date + a.n).localeCompare(b.date + b.n))
+    .slice(-RECENT_OUTINGS_SHOWN);
+  const tabs = recent.map(
+    (outing) =>
+      `<button data-outing-id="${outing.id}" class="${outing.id == state.cur ? 'active' : ''}">${formatDate(outing.date).slice(0, 5)} · ${escapeHtml(outing.site || '?')} · P${outing.n}</button>`,
+  );
+  return `<div class="outing-tabs">${tabs.join('')}<button data-action="new-outing">+ Nouvelle</button><button data-action="open-import" title="Ajouter une sortie reçue d'un autre appareil (fichier .json)">Importer</button></div>`;
+}
+
+/** Champs de la sortie. `data-outing-field` porte le nom du champ enregistré. */
+function renderOutingFields(outing) {
+  return `<div class="fields">
+<div><label>Club</label><input data-setting="club" value="${escapeHtml(state.club)}"></div><div><label>Date</label><input type="date" data-outing-field="date" value="${outing.date}"></div>
+<div><label>Site</label><input data-outing-field="site" value="${escapeHtml(outing.site)}"></div><div><label>Plongée n°</label><input type="number" data-outing-field="n" value="${outing.n}"></div>
+<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" data-outing-field="prof" value="${outing.prof}"></div><div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" data-outing-field="duree" value="${outing.duree ?? DEFAULT_DURATION}"></div><div><label>Bateau / lieu</label><input data-outing-field="bateau" value="${escapeHtml(outing.bateau)}"></div></div>`;
+}
+
+/**
+ * Choix du directeur de plongée parmi les participants présents qualifiés (N5, MF1, MF2),
+ * puis interrupteur « plonge / reste en surface ».
+ */
+function renderDirectorChoice(outing) {
+  const candidates = state.divers.filter(
+    (diver) => outing.parts[diver.id] && (diver.niv === 'N5' || aptitudes(diver).teacherLevel >= 3),
+  );
+  if (!candidates.length) return '<small>Aucun N5, MF1 ou MF2 parmi les participants.</small>';
+
+  const options = Object.fromEntries(
+    candidates.map((diver) => [diver.id, escapeHtml(displayName(diver)) + ' · ' + (isMonitorLevel(diver.enc) ? diver.enc : 'N5')]),
+  );
+  const modeChoice = outing.dp
+    ? '<div style="margin-top:8px">' +
+      segmentedButtons({ P: 'Le DP plonge', S: 'Le DP reste en surface' }, outing.dpS ? 'S' : 'P', 'data-director-mode') +
+      '</div>'
+    : '';
+  return segmentedButtons(options, outing.dp, 'data-director') + modeChoice;
+}
+
+/** Liste de tous les plongeurs (présents en premier) avec le choix absent / exploration / formation. */
+function renderParticipants(outing) {
+  const divers = state.divers
+    .filter((diver) => displayName(diver).toLowerCase().includes(searchQuery.toLowerCase()))
+    .sort((a, b) => !!outing.parts[b.id] - !!outing.parts[a.id] || a.nom.localeCompare(b.nom));
+
+  const rows = divers.map((diver) => {
+    const options = { '': '—', ...Object.fromEntries(activitiesFor(diver).map((activity) => [activity, ACTIVITY_LABELS[activity]])) };
+    const choice = segmentedButtons(options, outing.parts[diver.id], 'data-activity', undefined, `data-diver-id="${diver.id}"`);
+    return `<div class="list-row participant-row ${outing.parts[diver.id] ? '' : 'absent'}"><span class="name">${escapeHtml(displayName(diver))}</span>${diverTags(diver)}<span class="spacer"></span>${choice}</div>`;
+  });
+  return `<div class="list">${rows.join('')}</div>`;
+}
+
+/** @returns {{content: string, actions?: string}} */
+function renderOutingScreen() {
+  const outing = currentOuting();
+  const tabs = renderOutingTabs();
+  if (!outing) return { content: `<h2>Sortie</h2>${tabs}<p class="muted">Créez une sortie pour commencer.</p>` };
+
+  const count = Object.keys(outing.parts).length;
+  const content = `<h2>Sortie</h2>${tabs}<div class="panel">${renderOutingFields(outing)}
+<label>Directeur de plongée</label>${renderDirectorChoice(outing)}</div>
+<div class="row"><h3 class="spacer">Participants <small>(${count})</small></h3><input id="search" placeholder="Rechercher…" value="${escapeHtml(searchQuery)}" style="max-width:260px"></div>
+${renderParticipants(outing)}`;
+
+  const actions =
+    `<span class="muted hide-on-phone">${count} participant(s)</span><span class="spacer"></span>` +
+    // + / − : boutons compacts (la barre reste sur deux lignes au plus sur téléphone).
+    `<button class="square" data-action="next-dive" title="Plongée suivante (même site, même équipe)" aria-label="Plongée suivante">+</button>` +
+    `<button class="square" data-action="delete-outing" title="Supprimer la sortie" aria-label="Supprimer la sortie">−</button>` +
+    `<button data-action="share-outing" title="Fichier de la sortie et de ses palanquées, à envoyer à un autre appareil">Partager</button>` +
+    `<button class="primary" data-action="generate">Générer<span class="hide-on-phone"> les palanquées</span> →</button>`;
+  return { content, actions };
+}
+
+/* =========================================================================
+ * Actions de l'écran Sortie
+ * ========================================================================= */
+
+/** Crée une sortie vide et l'affiche. */
+function createOuting() {
+  const outing = newOuting();
+  state.sorties.push(outing);
+  state.cur = outing.id;
+}
+
+/**
+ * Prépare la plongée suivante : mêmes participants et palanquées, numéro + 1, paramètres réalisés effacés.
+ * @param {Outing} outing
+ */
+function createNextDive(outing) {
+  const next = deepCopy(outing);
+  next.id = newId();
+  next.n = +outing.n + 1;
+  next.pals.forEach((group) => {
+    group.id = newId();
+    Object.assign(group, { hi: '', hs: '', pr: '', dr: '', pl: '', der: false });
+  });
+  state.sorties.push(next);
+  state.cur = next.id;
+}
+
+/**
+ * Supprime la sortie après confirmation et affiche la dernière restante.
+ * @returns {Promise<boolean>} false si l'utilisateur annule
+ */
+async function deleteOuting(outing) {
+  const description = `du ${formatDate(outing.date)}${outing.site ? ' à ' + outing.site : ''} (plongée n° ${outing.n})`;
+  if (!(await askConfirmation(`Supprimer la sortie ${description} et ses palanquées ?`, 'Supprimer'))) return false;
+  state.sorties = state.sorties.filter((other) => other !== outing);
+  state.cur = state.sorties.at(-1)?.id || null;
+  return true;
+}
+
+/**
+ * Inscrit un plongeur à une activité, ou le marque absent ('' ) : il est alors retiré des palanquées,
+ * et du poste de DP s'il l'occupait.
+ * @param {Outing} outing
+ * @param {string} diverId
+ * @param {''|'PE'|'ENS'} activity
+ */
+function setParticipation(outing, diverId, activity) {
+  if (activity) {
+    outing.parts[diverId] = activity;
+    return;
+  }
+  delete outing.parts[diverId];
+  removeFromGroups(outing, diverId);
+  if (outing.dp == diverId) outing.dp = '';
+}
+
+/**
+ * Le DP plonge ('P') ou reste en surface ('S') ; en surface, il est retiré des palanquées.
+ * @param {Outing} outing
+ * @param {'P'|'S'} mode
+ */
+function setDirectorMode(outing, mode) {
+  outing.dpS = mode === 'S';
+  if (outing.dpS) removeFromGroups(outing, outing.dp);
+}
+
+/**
+ * Modifie la profondeur du site ou la durée de référence et reporte la nouvelle valeur sur les palanquées
+ * qui avaient la valeur précédente (pas sur celles modifiées à la main). La profondeur reste plafonnée
+ * par les prérogatives de chaque palanquée.
+ * @param {Outing} outing
+ * @param {'prof'|'duree'} field
+ * @param {string} value
+ */
+function setReferenceValue(outing, field, value) {
+  if (field === 'duree') {
+    const previous = +outing.duree || DEFAULT_DURATION;
+    outing.duree = +value || DEFAULT_DURATION;
+    outing.pals.forEach((group) => {
+      if (+group.dp === previous) group.dp = outing.duree;
+    });
+  } else {
+    const previousDepths = outing.pals.map((group) => reachableDepth(group, outing));
+    outing.prof = +value || 0;
+    outing.pals.forEach((group, index) => {
+      if (+group.pp === previousDepths[index]) group.pp = reachableDepth(group, outing);
+    });
+  }
+}
+
+/**
+ * Remplace les palanquées par une proposition automatique de palanquées conformes
+ * (après confirmation s'il y en avait). Voir generateGroups dans js/planner.js.
+ * @returns {Promise<boolean>} false si l'utilisateur annule
+ */
+async function regenerateGroups(outing) {
+  if (outing.pals.length && !(await askConfirmation('Remplacer les palanquées existantes par une nouvelle proposition ?', 'Remplacer'))) return false;
+  outing.pals = generateGroups(outing);
+  return true;
+}

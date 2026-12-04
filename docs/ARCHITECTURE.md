@@ -1,0 +1,50 @@
+# Architecture du code
+
+Palanké est une page web statique : HTML, CSS et JavaScript « vanilla », sans build ni dépendance.
+Le dossier `src/` est publié tel quel ; l'appli doit aussi marcher ouverte directement (`file://`).
+
+## Fichiers
+
+Les scripts sont des scripts classiques (pas de modules ES, pour `file://`) chargés par `index.html`
+dans cet ordre ; ils partagent la même portée globale, chacun peut utiliser ce que les précédents définissent.
+
+| Fichier | Rôle |
+|---|---|
+| `js/version.js` | Numéro de version, renseigné au déploiement (affiché dans l'encart de la version de test). |
+| `js/utils.js` | Outils génériques : échappement HTML, dates, identifiants, rangées de boutons de choix. |
+| `js/dialog.js` | Boîtes de dialogue de l'appli (confirmation, message). |
+| `js/rules.js` | **Règles réglementaires** (Code du sport, FFESSM) : aptitudes, contrôles d'une palanquée et d'une sortie. Chaque règle cite son article ; voir [REGLES.md](REGLES.md). |
+| `js/planner.js` | Génération automatique des palanquées et profondeur atteignable par une palanquée. |
+| `js/state.js` | Données enregistrées (`localStorage`), conversion des anciens formats, état de l'interface (écran, sélection…). |
+| `js/views/divers.js` | Écran « Plongeurs » : liste, filtres et fiche d'édition. |
+| `js/views/outing.js` | Écran « Sortie » : paramètres, DP, participants. |
+| `js/views/groups.js` | Écran « Palanquées » : cartes, déplacement des plongeurs, contrôles affichés. |
+| `js/views/sheet.js` | Écran « Fiche sécu » : fiche de sécurité en pages A4. |
+| `js/backup.js` | Fichiers : sauvegarde complète, restauration, données d'exemple, partage et import d'une sortie. |
+| `js/drag-drop.js` | Glisser-déposer des plongeurs (souris et appui long au doigt). |
+| `js/events.js` | Clics et saisies : écouteurs uniques sur le document. |
+| `js/app.js` | Affichage de l'écran courant et démarrage. |
+| `css/app.css` | Styles (sommaire en tête de fichier), dont l'impression de la fiche. |
+| `sw.js` | Service worker : fonctionnement hors-ligne. |
+
+## Fonctionnement
+
+- **Affichage** : chaque écran a une fonction `render…Screen()` qui renvoie le HTML du contenu et de la
+  barre d'actions. Après chaque modification, `render()` redessine tout l'écran courant.
+- **Événements** : les éléments portent des attributs `data-*` (`data-action="generate"`, `data-level="N2"`,
+  `data-outing-field="site"`…) et `events.js` retrouve l'action correspondante (table `CLICK_ACTIONS`).
+- **Données** : objet `state` enregistré dans `localStorage` (clé `palq`, `palq-dev` pour la version de test).
+  Les noms de champs enregistrés sont courts et en français (`niv`, `enc`, `pals`…) : ne pas les renommer,
+  les sauvegardes existantes ne se reliraient plus. Leur description est dans les `@typedef` de `rules.js`.
+
+## Conventions
+
+- Noms explicites en anglais pour le code, commentaires et interface en français.
+- Une JSDoc sur chaque fonction non évidente ; les règles citent leur article.
+- Un fichier par responsabilité ; ajouter un fichier servi ? l'ajouter à `index.html` et à `FILES` dans `sw.js`
+  (le lint vérifie les deux).
+
+## Tests
+
+- `tests/unit/` : règles (`rules.test.mjs`), génération (`planner.test.mjs`), conversion des anciennes données (`migrate.test.mjs`), partage d'une sortie (`backup.test.mjs`).
+- `tests/e2e/` : parcours dans Chromium (Playwright) sur ordinateur, smartphone et tactile.
