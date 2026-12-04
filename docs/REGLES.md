@@ -50,6 +50,7 @@ PA-12 / PA-20 : 16 ans minimum · PA-40 : 17 ans · PA-60 : majeur. 2 à 3 plong
 - PN : mélanges ≤ 40 % d'O₂ ; au-delà : PN-C.
 - L'encadrant doit être PN-C ; enseignement et baptême au nitrox : **E2 + PN-C** minimum.
 - PpO₂ max 1,6 bar ; 60 m max.
+- PN accessible dès le N1 ; **PN-C** (et sa formation) **à partir du N2** (conditions d'accès FFESSM).
 
 ## Directeur de plongée (art. A322-72, annexe III-15a)
 

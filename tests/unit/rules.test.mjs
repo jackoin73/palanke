@@ -73,6 +73,13 @@ test('nitrox (III-17, A322-92)', () => {
   ko(R.errors('BAP', 'Ini', ['Deb'], 6, 32), /E2 \+ PN-C/, 'baptême nitrox');
 });
 
+test('nitrox confirmé à partir du N2 (FFESSM)', () => {
+  assert.equal(R.nxOk('N1', 'PNC'), false); assert.equal(R.nxOk('N1', 'PN'), true); assert.equal(R.nxOk('N2', 'PNC'), true);
+  assert.equal(R.fnxOk(P('a', 'N1')), true, 'N1 peut se former au PN');
+  assert.equal(R.fnxOk(P('b', 'N1', { nx: 'PN' })), false, 'N1 PN ne peut pas se former au PN-C');
+  assert.equal(R.fnxOk(P('c', 'N2', { nx: 'PN' })), true);
+});
+
 test('CACI expiré et 60 m max', () => {
   ko(R.errors('PE', 'Gp', ['Caci'], 20), /CACI expiré/);
   ko(R.errors('PE', 'Mf2', ['N3a'], 65), /60 m maximum/);

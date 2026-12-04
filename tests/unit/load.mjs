@@ -11,7 +11,7 @@ export function load({ divers, date = '2026-12-05', prof = 40, dp = '' }) {
     const nm=d=>d?d.prenom+' '+d.nom:'?';
     var DIVERS=[];const D=id=>DIVERS.find(x=>x.id==id);`, ctx);
   for (const f of ['rules.js', 'planner.js']) vm.runInContext(readFileSync(new URL(`../../src/js/${f}`, import.meta.url), 'utf8'), ctx);
-  vm.runInContext('globalThis.api={C,age,canGuide,reqEns,roles,validate,vSort,gen,setDivers:d=>{DIVERS=d}}', ctx);
+  vm.runInContext('globalThis.api={C,nxOk,fnxOk,age,canGuide,reqEns,roles,validate,vSort,gen,setDivers:d=>{DIVERS=d}}', ctx);
   const api = ctx.api;
   api.setDivers(divers);
   const sortie = { date, prof, dp, parts: {}, pals: [] };

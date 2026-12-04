@@ -13,9 +13,9 @@ m.innerHTML=`<div class="sheet"><h3>${d._new?'Nouveau plongeur':esc(nm(d))}</h3>
 <label>Niveau de plongeur</label>${seg(LVL,d.niv,'data-niv')}
 ${EXTRA[d.niv]?`<label>Qualifications complémentaires</label><div>${EXTRA[d.niv].map(x=>`<label class="chk"><input type="checkbox" data-ext="${x}" ${d.ext.includes(x)?'checked':''}>${x}</label>`).join('')}</div>`:''}
 ${d.niv!='DEB'&&d.niv!='N1'?`<label>Qualification d'enseignant</label>${seg(PEDA,d.enc,'data-enc',k=>!encOk(d.niv,k))} <small>${d.enc?'→ '+eL(d):''}</small>`:''}
-${d.niv!='DEB'?`<label>Nitrox</label>${seg({'':'Non',PN:'PN (≤ 40 %)',PNC:'PN-C confirmé'},d.nx,'data-nx')}`:''}
+${d.niv!='DEB'?`<label>Nitrox</label>${seg({'':'Non',PN:'PN (≤ 40 %)',PNC:'PN-C confirmé'},d.nx,'data-nx',k=>!nxOk(d.niv,k))}`:''}
 <label>En formation vers</label>${seg({'':'Rien',...Object.fromEntries([...NEXT[d.niv],...(EXTRA[d.niv]||[]).filter(x=>!d.ext.includes(x))].map(k=>[k,k]))},d.form,'data-form')}
-${d.niv!='DEB'&&d.nx!='PNC'?`<label class="chk"><input type="checkbox" data-e="fnx" ${d.fnx?'checked':''}>En formation Nitrox</label>`:''}
+${fnxOk(d)?`<label class="chk"><input type="checkbox" data-e="fnx" ${d.fnx?'checked':''}>En formation ${d.nx=='PN'?'Nitrox confirmé':'Nitrox'}</label>`:''}
 <div class="fl"><div><label>CACI valide jusqu'au</label><input type="date" data-e="caci" value="${d.caci||''}"></div><div><label>Téléphone</label><input type="tel" data-e="tel" value="${esc(d.tel)}"></div></div>
 <div class="fl"><div><label>Date de naissance</label><input type="date" data-e="dn" value="${d.dn||''}"></div></div>
 <div class="row" style="margin-top:18px">${d._new?'':`<button data-act="deldiv" style="color:var(--err);border-color:var(--err)">Supprimer</button>`}<span class="sp"></span><button data-act="close">Annuler</button><button class="ink" data-act="savediv">Enregistrer</button></div></div>`}
@@ -77,8 +77,8 @@ ${s.pals.map((p,i)=>`<tr><td><b>P${i+1}</b></td><td>${TYPEL[p.t]}</td><td>${[p.g
 const unassign=(s,id)=>s.pals.forEach(p=>{p.m=p.m.filter(x=>x!=id);if(p.g==id)p.g=null});
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-act]');if(!t)return;const s=cur(),ds=t.dataset;
  if(ds.tab){tab=ds.tab;sel=null;q='';return render()}
- if(ds.niv){ed.niv=ds.niv;ed.ext=ed.ext.filter(x=>(EXTRA[ed.niv]||[]).includes(x));if(!encOk(ed.niv,ed.enc))ed.enc='';if(ed.form&&!NEXT[ed.niv].includes(ed.form)&&!(EXTRA[ed.niv]||[]).includes(ed.form))ed.form='';if(ed.niv=='DEB')ed.nx='';return drawEd()}
- if('enc'in ds){ed.enc=ds.enc;return drawEd()}if('nx'in ds){ed.nx=ds.nx;if(ds.nx=='PNC')ed.fnx=false;return drawEd()}if('form'in ds){ed.form=ds.form;return drawEd()}
+ if(ds.niv){ed.niv=ds.niv;ed.ext=ed.ext.filter(x=>(EXTRA[ed.niv]||[]).includes(x));if(!encOk(ed.niv,ed.enc))ed.enc='';if(ed.form&&!NEXT[ed.niv].includes(ed.form)&&!(EXTRA[ed.niv]||[]).includes(ed.form))ed.form='';if(ed.niv=='DEB')ed.nx='';if(!nxOk(ed.niv,ed.nx))ed.nx='PN';if(!fnxOk(ed))ed.fnx=false;return drawEd()}
+ if('enc'in ds){ed.enc=ds.enc;return drawEd()}if('nx'in ds){ed.nx=ds.nx;if(!fnxOk(ed))ed.fnx=false;return drawEd()}if('form'in ds){ed.form=ds.form;return drawEd()}
  if('flt'in ds){flt=ds.flt;return render()}
  if(ds.pick){S.cur=ds.pick;sel=null}else if(ds.dp){s.dp=ds.dp}
  else if('r'in ds){const id=ds.role;if(ds.r)s.parts[id]=ds.r;else{delete s.parts[id];unassign(s,id)}}

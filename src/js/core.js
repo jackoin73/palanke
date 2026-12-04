@@ -11,7 +11,7 @@ let S=JSON.parse(localStorage.getItem(KEY)||'null')||{club:'',divers:[],sorties:
 function migrate(){S.divers.forEach(d=>{if(['E2','E3','E4'].includes(d.niv)){d.enc=d.niv;d.niv='N4'}const a=d.apt||[];delete d.apt;
  if(a.includes('E1')&&!d.enc)d.enc='E1';d.enc={E1:'INI',E2:'INI',E3:'MF1',E4:'MF2'}[d.enc]||d.enc||'';if(!encOk(d.niv,d.enc))d.enc='';
  d.nx={NX:'PN',NXC:'PNC'}[d.nx]||d.nx||'';d.ext??=a.filter(x=>(EXTRA[d.niv]||[]).includes(x));d.dn??='';d.form=d.form=='Nitrox conf.'?'':d.form;
- if(d.form=='Nitrox'){d.fnx=true;d.form=''}if(d.form&&!NEXT[d.niv]?.includes(d.form)&&!FD[d.form])d.form=''})}
+ if(d.form=='Nitrox'){d.fnx=true;d.form=''}if(d.form&&!NEXT[d.niv]?.includes(d.form)&&!FD[d.form])d.form='';if(!nxOk(d.niv,d.nx))d.nx='PN';if(!fnxOk(d))d.fnx=false})}
 migrate();
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 let tab=S.divers.length?'sortie':'divers',sel=null,q='',flt='';

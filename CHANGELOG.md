@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Nitrox confirmé (et sa formation) réservé aux N2 et plus.
 - Dépôt simplifié (projet personnel), README orienté utilisateurs, appli pensée pour ordinateur, tablette et smartphone.
 - Version de test publiée sur /palanke/dev/ (branche dev), séparée de la production.
 
