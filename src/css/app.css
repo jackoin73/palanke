@@ -13,13 +13,13 @@ h2{font-size:26px;margin:0 0 14px;letter-spacing:-.3px}h3{margin:0 0 8px}
 button{font:inherit;font-size:15px;font-weight:700;padding:9px 16px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;min-height:44px;border-radius:0;letter-spacing:.2px}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.ink{background:var(--ink);color:#fff}
 button.ghost{border-color:transparent;min-height:36px;padding:4px 8px}button:active{transform:translateY(1px)}
-input{font:inherit;padding:8px 10px;border:0;border-bottom:2px solid var(--line);background:#fff8;min-height:42px;width:100%;color:var(--ink);border-radius:0}
+input{min-width:0;font:inherit;padding:8px 10px;border:0;border-bottom:2px solid var(--line);background:#fff8;min-height:42px;width:100%;color:var(--ink);border-radius:0}
 input:focus{outline:0;border-bottom-color:var(--acc);background:#fff}
 .seg{display:inline-flex;flex-wrap:wrap;border:2px solid var(--ink)}.seg button{border:0;border-right:1px solid var(--line);min-height:40px;padding:6px 12px;font-weight:400}
 .seg button:last-child{border-right:0}.seg button.on{background:var(--ink);color:#fff;font-weight:700}.seg button:disabled{color:#bbb;cursor:not-allowed}
 .sheet{background:var(--pap);border:1px solid var(--line);padding:16px;margin-bottom:16px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.sp{flex:1}
-.fl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:4px 18px}
+.fl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:4px 18px}.fl>*{min-width:0}
 label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);margin-top:10px}
 .lv{display:inline-block;padding:1px 7px;font-size:13px;font-weight:700;border:1.5px solid var(--ink)}.lv.e{background:var(--ink);color:#fff}
 small,.mut{color:var(--mut);font-size:14px}
