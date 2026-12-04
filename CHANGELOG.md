@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Fiche de sécurité : colonnes « Gaz » et « Fonction » retirées ; la ligne de l'encadrant est grisée, en gras, avec sa fonction à côté du nom ; le nitrox est indiqué dans « Prévu ».
 - Fiche de sécurité : format au choix, paysage ou portrait (7 palanquées par page en portrait, colonnes « Immersion / sortie » et « Réalisé » regroupées).
 - Fiche de sécurité : impression correcte en portrait (téléphone) : chaque page est tournée d'un quart de tour au lieu de dépasser à droite.
 - Sortie (téléphone) : barre d'actions sur une seule ligne (« Générer → »).

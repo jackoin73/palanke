@@ -10,10 +10,8 @@
 /** Lignes par palanquée. */
 const ROWS_PER_GROUP = 6;
 
-/** Fonction de l'encadrant selon la nature de la palanquée. */
+/** Fonction de l'encadrant selon la nature de la palanquée (affichée à côté de son nom). */
 const LEADER_ROLES = { PE: 'Guide', ENS: 'Moniteur', BAP: 'Enseignant' };
-/** Fonction des autres plongeurs selon la nature de la palanquée. */
-const MEMBER_ROLES = { PA: 'Autonome', BAP: 'Baptisé', ENS: 'Élève', PE: '' };
 
 /**
  * Cellules communes à une palanquée (gaz, prévu, réalisé…), selon la colonne.
@@ -21,8 +19,12 @@ const MEMBER_ROLES = { PA: 'Autonome', BAP: 'Baptisé', ENS: 'Élève', PE: '' }
  * qui renvoie la valeur saisie suivie de son unité, ou rien (pour écrire à la main).
  */
 const GROUP_CELLS = {
-  gas: (group) => (group ? (+group.gaz > 21 ? 'Nx ' + group.gaz : 'Air') : ''),
-  planned: (group, value) => (group ? `${value(group.pp, ' m')}<br>${value(group.dp, ' min')}` : ''),
+  /** Profondeur et durée prévues, et le mélange s'il s'agit de nitrox (l'air n'est pas indiqué). */
+  planned: (group, value) => {
+    if (!group) return '';
+    const nitrox = +group.gaz > 21 ? `<br><b>Nx ${escapeHtml(group.gaz)}</b>` : '';
+    return `${value(group.pp, ' m')}<br>${value(group.dp, ' min')}${nitrox}`;
+  },
   immersion: (group, value) => value(group?.hi),
   exit: (group, value) => value(group?.hs),
   realDepth: (group, value) => value(group?.pr, ' m'),
@@ -35,13 +37,13 @@ const GROUP_CELLS = {
   visa: () => '',
 };
 
-/** Colonnes propres à chaque plongeur (une cellule par ligne). */
-const DIVER_COLUMN_COUNT = 4;
+/** Colonnes propres à chaque ligne : n° de palanquée (fusionné), plongeur, niveau. */
+const DIVER_COLUMN_COUNT = 3;
 
 /**
  * Mises en page de la fiche. Largeur des colonnes en mm : le total tient dans la largeur imprimable
- * (marges de 8 mm) : 281 mm en paysage, 194 mm en portrait. Les colonnes après les 4 premières
- * (n°, plongeur, niveau, fonction) sont des cellules de palanquée (clé de GROUP_CELLS).
+ * (marges de 8 mm) : 281 mm en paysage, 194 mm en portrait. Les colonnes après les 3 premières
+ * (n°, plongeur, niveau) sont des cellules de palanquée (clé de GROUP_CELLS).
  */
 const SHEET_LAYOUTS = {
   paysage: {
@@ -49,9 +51,9 @@ const SHEET_LAYOUTS = {
     groupsOnFirstPage: 4,
     groupsOnOtherPages: 5,
     columns: [
-      ['N°', 17], ['Plongeur', 52], ['Niveau · aptitudes', 50], ['Fonction', 19], ['Gaz', 12, 'gas'], ['Prévu', 16, 'planned'],
+      ['N°', 17], ['Plongeur', 62], ['Niveau · aptitudes', 64], ['Prévu', 16, 'planned'],
       ['Immersion', 16, 'immersion'], ['Sortie', 16, 'exit'], ['Prof. réelle', 15, 'realDepth'], ['Durée réelle', 15, 'realDuration'],
-      ['Paliers', 30, 'stops'], ['Visa', 13, 'visa'],
+      ['Paliers', 45, 'stops'], ['Visa', 15, 'visa'],
     ],
   },
   portrait: {
@@ -59,8 +61,8 @@ const SHEET_LAYOUTS = {
     groupsOnFirstPage: 7,
     groupsOnOtherPages: 7,
     columns: [
-      ['N°', 16], ['Plongeur', 41], ['Niveau · aptitudes', 39], ['Fonction', 17], ['Gaz', 10, 'gas'], ['Prévu', 14, 'planned'],
-      ['Immersion / sortie', 16, 'times'], ['Réalisé', 15, 'done'], ['Paliers', 15, 'stops'], ['Visa', 11, 'visa'],
+      ['N°', 16], ['Plongeur', 50], ['Niveau · aptitudes', 50], ['Prévu', 14, 'planned'],
+      ['Immersion / sortie', 16, 'times'], ['Réalisé', 15, 'done'], ['Paliers', 22, 'stops'], ['Visa', 11, 'visa'],
     ],
   },
 };
@@ -76,10 +78,15 @@ const firstGroupOnPage = (page, layout) => (page ? layout.groupsOnFirstPage + (p
 /** Nombre d'emplacements de palanquée sur la page. */
 const groupsOnPage = (page, layout) => (page ? layout.groupsOnOtherPages : layout.groupsOnFirstPage);
 
-/** Cellules « plongeur » d'une ligne (vides pour une ligne libre). */
-function sheetDiverCells(diver, role) {
-  if (!diver) return '<td></td><td></td><td></td>';
-  return `<td><b>${escapeHtml(diver.nom.toUpperCase())}</b> ${escapeHtml(diver.prenom)}</td><td>${DISPLAY_LEVEL_LABELS[displayLevel(diver)]} · ${aptitudeSummary(diver)}</td><td>${role}</td>`;
+/**
+ * Cellules « plongeur » d'une ligne (vides pour une ligne libre) : nom, puis niveau et aptitudes.
+ * @param {?Diver} diver
+ * @param {string} [leaderRole] fonction de l'encadrant (Guide, Moniteur…), affichée après son nom
+ */
+function sheetDiverCells(diver, leaderRole) {
+  if (!diver) return '<td></td><td></td>';
+  const role = leaderRole ? ` <span class="leader-role">· ${leaderRole}</span>` : '';
+  return `<td><b>${escapeHtml(diver.nom.toUpperCase())}</b> ${escapeHtml(diver.prenom)}${role}</td><td>${DISPLAY_LEVEL_LABELS[displayLevel(diver)]} · ${aptitudeSummary(diver)}</td>`;
 }
 
 /**
@@ -91,8 +98,9 @@ function sheetDiverCells(diver, role) {
  */
 function renderSheetGroup(group, number, layout) {
   const kind = group && groupKind(group);
+  // [plongeur, fonction de l'encadrant] ; l'encadrant (s'il y en a un) en premier, puis des lignes libres.
   const lines = group
-    ? [group.g ? [findDiver(group.g), LEADER_ROLES[kind]] : null, ...group.m.map((id) => [findDiver(id), MEMBER_ROLES[kind]])].filter(Boolean)
+    ? [group.g ? [findDiver(group.g), LEADER_ROLES[kind]] : null, ...group.m.map((id) => [findDiver(id), ''])].filter(Boolean)
     : [];
   while (lines.length < ROWS_PER_GROUP) lines.push([null, '']);
 
@@ -109,7 +117,9 @@ function renderSheetGroup(group, number, layout) {
     .map(([diver, role], index) => {
       if (index) return `<tr class="">${sheetDiverCells(diver, role)}\n</tr>`;
       const numberCell = `<td ${span} class="group-cell"><b>P${number}</b><br><small>${group ? GROUP_KIND_LABELS[kind] : ''}</small></td>`;
-      return `<tr class="group-start">${numberCell}${sheetDiverCells(diver, role)}\n${groupCells}</tr>`;
+      // Ligne de l'encadrant mise en évidence (fond gris, trait épais en dessous) : voir .leader dans app.css.
+      const leaderClass = role ? ' leader' : '';
+      return `<tr class="group-start${leaderClass}">${numberCell}${sheetDiverCells(diver, role)}\n${groupCells}</tr>`;
     })
     .join('');
 }
