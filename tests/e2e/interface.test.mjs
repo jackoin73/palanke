@@ -66,7 +66,7 @@ test('fiche de sécurité : DP, palanquées, encadrants', async t => {
 });
 
 test('smartphone : aucun débordement horizontal sur les 4 onglets', async t => {
-  const { page, errors } = await open(t, { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+  const { page, errors, shot } = await open(t, { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
   await page.click('[data-act=gen]');
   const over = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   // éléments qui dépassent l'écran et onglets recouverts, pour un message d'erreur explicite
@@ -78,7 +78,11 @@ test('smartphone : aucun débordement horizontal sur les 4 onglets', async t => 
   });
   const check = async name => { const d = await diag(); assert.ok(d.sw <= d.W && !d.hid.length, `${name} : ${JSON.stringify(d)}`); };
   await check('pal');
-  for (const tab of ['divers', 'sortie', 'pal']) { await page.click(`[data-tab=${tab}]`); assert.equal(await over(), 0, tab); await check(tab); }
+  for (const tab of ['divers', 'sortie', 'pal']) {
+    try { await page.click(`[data-tab=${tab}]`, { timeout: 5000 }); }
+    catch (e) { await shot(`smartphone-${tab}`); throw new Error(`clic sur l'onglet ${tab} impossible : ${JSON.stringify(await diag())}\n${e.message.split('\n').slice(0, 12).join('\n')}`); }
+    assert.equal(await over(), 0, tab); await check(tab);
+  }
   await page.click('[data-tab=divers]'); await page.locator('.li').first().click();
   assert.ok(await page.evaluate(() => { const m = document.querySelector('.modal .sheet'); return m.scrollWidth <= m.clientWidth; }), 'fiche plongeur');
   await page.click('[data-act=close]');

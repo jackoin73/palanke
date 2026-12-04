@@ -14,5 +14,7 @@ export async function open(t, ctxOpts = { viewport: { width: 1280, height: 900 }
   await page.goto(url);
   await page.setInputFiles('#imp', demo);
   await page.waitForSelector('[data-act=gen]');
-  return { page, ctx, errors };
+  // capture d'écran dans test-results/ (publiée par la CI en cas d'échec)
+  const shot = name => page.screenshot({ path: `test-results/${name}.png`, fullPage: false }).catch(() => {});
+  return { page, ctx, errors, shot };
 }
