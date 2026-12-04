@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Sortie : profondeur max du site et durée de référence, reportées sur toutes les palanquées (plafonnées par leurs prérogatives ; les valeurs modifiées à la main sont conservées).
 - Nouveau logo (pavillon de plongée Alpha) dans la navigation, en favicon et en icône d'appli (iPhone, Android).
 - Glisser-déposer des plongeurs entre palanquées (souris, ou appui long sur écran tactile) ; déposer sur « Guide / Moniteur » pour désigner l'encadrant.
 - Corrige le débordement horizontal des écrans Sortie et Palanquées sur smartphone.

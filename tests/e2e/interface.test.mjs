@@ -111,3 +111,15 @@ test('tactile : appui long pour déplacer, glissement rapide pour défiler', asy
   assert.equal(await page.locator('[data-act=pool] .chip', { hasText: 'Romain Blanc' }).count(), 1, 'appui long : déplacé dans « À placer »');
   assert.deepEqual(errors, []);
 });
+
+test('sortie : profondeur du site et durée de référence reportées sur les palanquées', async t => {
+  const { page, errors } = await open(t);
+  await page.click('[data-act=gen]');
+  await page.click('[data-tab=sortie]');
+  await page.fill('[data-s=duree]', '38'); await page.locator('[data-s=duree]').dispatchEvent('change');
+  await page.fill('[data-s=prof]', '25'); await page.locator('[data-s=prof]').dispatchEvent('change');
+  const P = await page.evaluate(() => cur().pals.map(p => ({ k: kind(p), pp: +p.pp, dp: +p.dp, max: cap(p, cur()) })));
+  for (const p of P) { assert.equal(p.dp, 38, 'durée'); assert.ok(p.pp <= 25 && p.pp == p.max, JSON.stringify(p)); }
+  assert.ok(P.some(p => p.pp == 25), 'au moins une palanquée à la profondeur du site');
+  assert.deepEqual(errors, []);
+});

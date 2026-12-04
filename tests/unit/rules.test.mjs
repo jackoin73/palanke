@@ -129,3 +129,15 @@ test('génération : guides pour ceux qui ne peuvent pas aller aussi profond en 
   assert.equal(a.m.length, 3, 'N3 + GP restant en autonomie');
   for (const p of P) ok(R.validate(p, s).filter(v => v.e).map(v => v.t));
 });
+
+test('profondeur du site et durée de référence appliquées, plafonnées par les prérogatives', () => {
+  const s = R.sortie; s.prof = 40; s.duree = 50; s.dpS = false;
+  s.parts = Object.fromEntries([['Gp', 'PE'], ['N1a', 'PE'], ['N3a', 'PE'], ['N3b', 'PE'], ['Ini', 'PE'], ['Deb', 'PE']].map(([n, r]) => [R.by(n), r]));
+  const P = R.gen(s), at = n => P.find(p => [p.g, ...p.m].includes(R.by(n)));
+  for (const p of P) assert.equal(p.dp, 50, 'durée de référence');
+  assert.equal(at('N1a').pp, 20, 'N1 guidé : 20 m');
+  assert.equal(at('N3a').pp, 40, 'N3 autonomes : profondeur du site');
+  assert.equal(at('Deb').pp, 6, 'baptême : 6 m');
+  s.prof = 60; assert.equal(R.cap(at('N3a'), s), 60, 'site plus profond');
+  s.prof = 12; assert.equal(R.cap(at('N1a'), s), 12, 'site moins profond');
+});

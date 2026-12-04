@@ -30,13 +30,13 @@ const cnt=Object.keys(s.parts).length;
 return [`<h2>Sortie</h2>${strip}<div class="sheet"><div class="fl">
 <div><label>Club</label><input data-g="club" value="${esc(S.club)}"></div><div><label>Date</label><input type="date" data-s="date" value="${s.date}"></div>
 <div><label>Site</label><input data-s="site" value="${esc(s.site)}"></div><div><label>Plongée n°</label><input type="number" data-s="n" value="${s.n}"></div>
-<div><label>Profondeur max prévue (m)</label><input type="number" data-s="prof" value="${s.prof}"></div><div><label>Bateau / lieu</label><input data-s="bateau" value="${esc(s.bateau)}"></div>
+<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" data-s="prof" value="${s.prof}"></div><div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" data-s="duree" value="${s.duree??45}"></div><div><label>Bateau / lieu</label><input data-s="bateau" value="${esc(s.bateau)}"></div>
 <div style="grid-column:span 2"><label>Moyens de secours</label><input data-s="secours" value="${esc(s.secours)}"></div></div>
 <label>Directeur de plongée</label>${dps.length?seg(Object.fromEntries(dps.map(d=>[d.id,esc(nm(d))+' · '+(MF(d.enc)?d.enc:'N5')])),s.dp,'data-dp')+(s.dp?'<div style="margin-top:8px">'+seg({P:'Le DP plonge',S:'Le DP reste en surface'},s.dpS?'S':'P','data-dps')+'</div>':''):'<small>Aucun N5, MF1 ou MF2 parmi les participants.</small>'}</div>
 <div class="row"><h3 class="sp">Participants <small>(${cnt})</small></h3><input id="q" placeholder="Rechercher…" value="${esc(q)}" style="max-width:260px"></div>
 <div class="list">${L.map(d=>`<div class="li ${s.parts[d.id]?'':'off'}"><span class="n">${esc(nm(d))}</span>${tag(d)}<span class="sp"></span>${seg({'':'—',...Object.fromEntries(roles(d).map(r=>[r,ROLES[r]]))},s.parts[d.id],'data-role="'+d.id+'" data-r')}</div>`).join('')}</div>`,
 `<span class="mut">${cnt} participant(s)</span><span class="sp"></span><button data-act="dupsortie">Plongée suivante</button><button data-act="delsortie">Supprimer</button><button class="pri" data-act="gen">Générer les palanquées →</button>`]}
-const newS=()=>({id:uid(),date:today(),site:'',prof:40,n:1,dp:'',bateau:'',secours:"O2, VHF, trousse de secours, plan d'évacuation",parts:{},pals:[]});
+const newS=()=>({id:uid(),date:today(),site:'',prof:40,duree:45,n:1,dp:'',bateau:'',secours:"O2, VHF, trousse de secours, plan d'évacuation",parts:{},pals:[]});
 
 /* ===== Palanquées ===== */
 function chip(id,p,isG){const d=D(id);if(!d)return'';return `<div class="chip ${isG?'g':''} ${sel==id?'sel':''}" data-act="sel" data-id="${id}"><span class="n">${isG?'★ ':''}${esc(nm(d))}</span>${tag(d)}${p&&!isG?`<button data-act="guide" data-id="${id}" title="Désigner ${p.t=='ENS'?'moniteur':'guide'}">★</button>`:''}</div>`}
@@ -66,7 +66,7 @@ const who=(id,r)=>{const d=D(id);return d?`${r?'<b>':''}${esc(d.nom.toUpperCase(
 const der=s.pals.flatMap((p,i)=>p.der?validate(p,s).filter(v=>v.e).map(v=>`P${i+1} : ${esc(v.t)}`):[]);
 const tot=new Set(s.pals.flatMap(p=>[p.g,...p.m]).filter(Boolean)).size;
 return [`<div id="fiche"><h2 style="margin:0 0 6px">Fiche de sécurité — ${esc(S.club||'Club')}</h2>
-<table class="hd"><tr><td><b>Date :</b> ${fd(s.date)}</td><td><b>Site :</b> ${esc(s.site)}</td><td><b>Plongée n° :</b> ${s.n}</td><td><b>Prof. max prévue :</b> ${s.prof} m</td></tr>
+<table class="hd"><tr><td><b>Date :</b> ${fd(s.date)}</td><td><b>Site :</b> ${esc(s.site)}</td><td><b>Plongée n° :</b> ${s.n}</td><td><b>Prof. max du site :</b> ${s.prof} m · <b>Durée de référence :</b> ${s.duree??45} min</td></tr>
 <tr><td colspan="2"><b>Directeur de plongée :</b> ${dp?who(dp.id):'—'}</td><td colspan="2"><b>Bateau / lieu :</b> ${esc(s.bateau)}</td></tr><tr><td colspan="4"><b>Moyens de secours :</b> ${esc(s.secours)}</td></tr></table><br>
 <table><tr><th>N°</th><th>Type</th><th>Plongeurs</th><th>Gaz</th><th>Prévu</th><th>Immersion</th><th>Sortie</th><th>Réalisé</th><th>Paliers</th><th style="width:80px">Visa</th></tr>
 ${s.pals.map((p,i)=>`<tr><td><b>P${i+1}</b></td><td>${TYPEL[kind(p)]}</td><td>${[p.g&&who(p.g,{PE:'Guide',ENS:'Moniteur',BAP:'Enseignant'}[kind(p)]),...p.m.map(id=>who(id))].filter(Boolean).join('<br>')}</td><td>${+p.gaz>21?'Nx '+p.gaz:'Air'}</td><td>${p.pp} m / ${p.dp} min</td><td>${p.hi}</td><td>${p.hs}</td><td>${p.pr?p.pr+' m':''}${p.dr?' / '+p.dr+' min':''}</td><td>${esc(p.pl)}</td><td></td></tr>`).join('')}</table>
@@ -97,7 +97,7 @@ document.addEventListener('click',e=>{if(dragEnd)return;const t=e.target.closest
  case'dupsortie':{const n=JSON.parse(JSON.stringify(s));n.id=uid();n.n=+s.n+1;n.pals.forEach(p=>{p.id=uid();Object.assign(p,{hi:'',hs:'',pr:'',dr:'',pl:'',der:false})});S.sorties.push(n);S.cur=n.id;break}
  case'delsortie':if(!confirm('Supprimer cette sortie ?'))return;S.sorties=S.sorties.filter(x=>x!=s);S.cur=S.sorties.at(-1)?.id||null;break;
  case'gen':if(s.pals.length&&!confirm('Remplacer les palanquées existantes ?'))return;s.pals=gen(s);tab='pal';sel=null;break;
- case'addpal':s.pals.push(newP('PE',null,[],20));break;
+ case'addpal':s.pals.push(newP('PE',null,[],Math.min(+s.prof||60,60),+s.duree||45));break;
  case'delpal':if((p.m.length||p.g)&&!confirm('Supprimer cette palanquée ?'))return;s.pals=s.pals.filter(x=>x!=p);break;
  case'sel':e.stopPropagation();sel=sel==id?null:id;return render();
  case'guide':p.m=p.m.filter(x=>x!=id);if(p.g)p.m.push(p.g);p.g=id;sel=null;break;
@@ -109,7 +109,7 @@ document.addEventListener('click',e=>{if(dragEnd)return;const t=e.target.closest
 document.addEventListener('change',e=>{const t=e.target,s=cur(),ds=t.dataset;
  if(t.id=='imp'){const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.divers)throw 0;if(confirm('Remplacer toutes les données par ce fichier ?')){S=x;migrate();save();tab='sortie';render()}}catch{alert('Fichier invalide')}};return r.readAsText(t.files[0])}
  if(ds.e){ed[ds.e]=t.type=='checkbox'?t.checked:t.value;return}if(ds.ext){ed.ext=t.checked?[...ed.ext,ds.ext]:ed.ext.filter(x=>x!=ds.ext);if(ed.form==ds.ext)ed.form='';return drawEd()}
- if(ds.g)S[ds.g]=t.value;else if(ds.s)s[ds.s]=t.value;
+ if(ds.g)S[ds.g]=t.value;else if(ds.s){if(ds.s=='prof'||ds.s=='duree')applyRef(s,ds.s,t.value);else s[ds.s]=t.value}
  else if(ds.f){const p=s.pals.find(x=>x.id==t.closest('[data-pal]').dataset.pal);p[ds.f]=t.type=='checkbox'?t.checked:t.value}else return;save();render()});
 document.addEventListener('input',e=>{if(e.target.id!='q')return;q=e.target.value;render();const i=$('#q');i.focus();i.setSelectionRange(q.length,q.length)});
 /* ===== Glisser-déposer des plongeurs (souris : déplacer ; tactile : appui long puis glisser) ===== */
@@ -130,6 +130,9 @@ document.addEventListener('pointermove',e=>{if(!dg)return;if(dg.on)return dgMove
 document.addEventListener('pointerup',()=>dgEnd(1));document.addEventListener('pointercancel',()=>dgEnd());
 document.addEventListener('touchmove',e=>{if(dg?.on)e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>{if(dg)e.preventDefault()});
+// Profondeur du site et durée de référence : appliquées aux palanquées qui avaient la valeur précédente (pas à celles modifiées à la main).
+function applyRef(s,k,v){if(k=='duree'){const o=+s.duree||45;s.duree=+v||45;s.pals.forEach(p=>{if(+p.dp==o)p.dp=s.duree})}
+ else{const o=s.pals.map(p=>cap(p,s));s.prof=+v||0;s.pals.forEach((p,i)=>{if(+p.pp==o[i])p.pp=cap(p,s)})}}
 function demo(){fetch('examples/plongeurs-exemple.json').then(r=>r.json()).then(x=>{S=x;migrate();save();render()}).catch(()=>alert('Fichier d\'exemple introuvable : utilisez « Restaurer ».'))}
 if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
 render();
