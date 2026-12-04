@@ -61,12 +61,13 @@ ${er.length?`<label class="chk" style="color:var(--warn)"><input type="checkbox"
 <div style="height:18px"></div><span class="st" style="color:${st=='err'?'var(--err)':st?'var(--warn)':'var(--ok)'}">${st=='err'?'NON CONFORME':st?'DÉROGATION':'CONFORME'}</span></div></div>`}
 
 /* ===== Fiche de sécurité ===== */
-// Pages A4 paysage de taille fixe : NP palanquées par page, 6 lignes par palanquée (encadrant + 4 + plongeur supplémentaire),
+// Pages A4 paysage de taille fixe : 4 palanquées sur la 1re page (sous l'en-tête), 5 sur les suivantes (sans en-tête), 6 lignes par palanquée (encadrant + 4 + plongeur supplémentaire),
 // toujours imprimées, avec palanquées vierges en fin de page : la fiche peut être imprimée avant la plongée et complétée à la main.
-const NP=4,NL=6,FCT={PE:'Guide',ENS:'Moniteur',BAP:'Enseignant'},MFCT={PA:'Autonome',BAP:'Baptisé',ENS:'Élève',PE:''};
+const NP1=4,NPN=5,NL=6,FCT={PE:'Guide',ENS:'Moniteur',BAP:'Enseignant'},MFCT={PA:'Autonome',BAP:'Baptisé',ENS:'Élève',PE:''};
 function vFiche(){const s=cur();if(!s)return['<h2>Fiche de sécurité</h2><p class="mut">Aucune sortie.</p>'];const dp=D(s.dp);
 const der=s.pals.flatMap((p,i)=>p.der?validate(p,s).filter(v=>v.e).map(v=>`P${i+1} : ${esc(v.t)}`):[]);
-const tot=new Set(s.pals.flatMap(p=>[p.g,...p.m]).filter(Boolean)).size,np=Math.max(1,Math.ceil(s.pals.length/NP));
+const tot=new Set(s.pals.flatMap(p=>[p.g,...p.m]).filter(Boolean)).size,np=1+Math.max(0,Math.ceil((s.pals.length-NP1)/NPN));
+const first=pg=>pg?NP1+(pg-1)*NPN:0,count=pg=>pg?NPN:NP1;
 const row=(d,f)=>d?`<td><b>${esc(d.nom.toUpperCase())}</b> ${esc(d.prenom)}</td><td>${LVLX[lvlK(d)]} · ${aptS(d)}</td><td>${f}</td>`:'<td></td><td></td><td></td>';
 const block=(p,n)=>{const k=p&&kind(p),L=p?[p.g?[D(p.g),FCT[k]]:null,...p.m.map(id=>[D(id),MFCT[k]])].filter(Boolean):[];while(L.length<NL)L.push([null,'']);
  const v=(x,u='')=>p&&x!==''&&x!=null?esc(x)+u:'';
@@ -77,10 +78,10 @@ const head=pg=>`<div class="fh"><b class="ft">Fiche de sécurité — ${esc(S.cl
 <tr><td colspan="2"><b>Directeur de plongée :</b> ${dp?`${esc(dp.nom.toUpperCase()+' '+dp.prenom)} – ${LVLX[lvlK(dp)]}${s.dpS?' (surface)':''}`:''}</td><td colspan="3"><b>Bateau / lieu :</b> ${esc(s.bateau)}</td></tr><tr><td colspan="5"><b>Moyens de secours :</b> ${esc(s.secours)}</td></tr></table>`;
 const th=`<colgroup><col style="width:17mm"><col style="width:52mm"><col style="width:50mm"><col style="width:19mm"><col style="width:12mm"><col style="width:16mm"><col style="width:16mm"><col style="width:16mm"><col style="width:15mm"><col style="width:15mm"><col style="width:30mm"><col style="width:13mm"></colgroup>
 <tr><th>N°</th><th>Plongeur</th><th>Niveau · aptitudes</th><th>Fonction</th><th>Gaz</th><th>Prévu</th><th>Immersion</th><th>Sortie</th><th>Prof. réelle</th><th>Durée réelle</th><th>Paliers</th><th>Visa</th></tr>`;
-const pages=Array.from({length:np},(_,pg)=>`<section class="page">${head(pg+1)}<table class="pt">${th}${Array.from({length:NP},(_,i)=>block(s.pals[pg*NP+i],pg*NP+i+1)).join('')}</table>
-<div class="ff">${pg==np-1?`<span><b>Total plongeurs :</b> ${tot} · <b>Palanquées :</b> ${s.pals.length}</span>${der.length?`<span class="der"><b>Dérogations du DP :</b> ${der.join(' · ')}</span>`:''}`:'<span></span>'}<span><b>Signature du DP :</b></span></div></section>`).join('');
+const pages=Array.from({length:np},(_,pg)=>`<section class="page">${pg?'':head(1)}<table class="pt">${th}${Array.from({length:count(pg)},(_,i)=>block(s.pals[first(pg)+i],first(pg)+i+1)).join('')}</table>
+<div class="ff">${pg==np-1?`<span><b>Total plongeurs :</b> ${tot} · <b>Palanquées :</b> ${s.pals.length}${pg?` — page ${pg+1}/${np}`:''}</span>${der.length?`<span class="der"><b>Dérogations du DP :</b> ${der.join(' · ')}</span>`:''}`:`<span>Fiche de sécurité — ${fd(s.date)} · ${esc(s.site)} — page ${pg+1}/${np}</span>`}<span><b>Signature du DP :</b></span></div></section>`).join('');
 return [`<div id="fiche">${pages}</div>`,
-`<span class="mut">${np} page(s) A4 paysage, ${NP} palanquées par page — imprimable avant la plongée, à compléter à la main</span><span class="sp"></span><button class="pri" onclick="print()">Imprimer / PDF</button>`]}
+`<span class="mut">${np} page(s) A4 paysage, ${NP1} palanquées sur la 1re page puis ${NPN} par page — imprimable avant la plongée, à compléter à la main</span><span class="sp"></span><button class="pri" onclick="print()">Imprimer / PDF</button>`]}
 
 /* ===== Événements ===== */
 const unassign=(s,id)=>s.pals.forEach(p=>{p.m=p.m.filter(x=>x!=id);if(p.g==id)p.g=null});

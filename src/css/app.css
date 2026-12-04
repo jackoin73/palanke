@@ -69,7 +69,7 @@ html.dev::after{content:'VERSION DE TEST';position:fixed;top:0;right:0;z-index:2
 #fiche .fh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1.5mm}#fiche .ft{font-size:13pt}
 #fiche table{border-collapse:collapse;width:100%}#fiche .hd td{padding:.6mm 1.5mm;border:0}
 #fiche .pt{table-layout:fixed;margin-top:2mm}#fiche .pt th{background:#eee;font-size:8pt;padding:1mm;border:.3mm solid #000;text-align:left}
-#fiche .pt td{border:.2mm solid #777;height:6mm;padding:0 1.2mm;vertical-align:middle;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#fiche .pt td{border:.2mm solid #777;height:5.6mm;padding:0 1.2mm;vertical-align:middle;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #fiche .pt td[rowspan]{white-space:normal;vertical-align:top;padding-top:.8mm}#fiche .pt tr.top td{border-top:.5mm solid #000}#fiche .pt .pn small{font-size:7pt;color:#333}
 #fiche .ff{margin-top:auto;display:flex;justify-content:space-between;gap:6mm;padding-top:2mm;min-height:12mm}#fiche .der{flex:1;font-size:7.5pt}
 @media print{body{padding:0}nav,.bar,.noprint{display:none!important}main{padding:0;max-width:none}#fiche{overflow:visible;padding:0}
