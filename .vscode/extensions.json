@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "anthropic.claude-code",
+    "github.vscode-pull-request-github",
+    "github.vscode-github-actions",
+    "ritwickdey.liveserver",
+    "editorconfig.editorconfig"
+  ]
+}

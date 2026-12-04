@@ -1,29 +1,61 @@
 # Palanké
 
-Application web hors-ligne (PWA) d'aide au **directeur de plongée** (FFESSM / Code du sport) :
-fichier plongeurs, constitution automatique et manuelle des palanquées, contrôle réglementaire
-avec dérogation DP, suivi des heures, fiche de sécurité imprimable (PDF).
+[![CI](https://github.com/jackoin73/palanke/actions/workflows/ci.yml/badge.svg)](https://github.com/jackoin73/palanke/actions/workflows/ci.yml)
+[![Déploiement](https://github.com/jackoin73/palanke/actions/workflows/deploy.yml/badge.svg)](https://github.com/jackoin73/palanke/actions/workflows/deploy.yml)
 
-- Ouvrir `index.html`, ou la version en ligne (GitHub Pages) puis « Ajouter à l'écran d'accueil ».
-- Données stockées sur l'appareil uniquement ; sauvegarde / restauration en fichier `.json`.
-- `plongeurs-exemple.json` : jeu de test (onglet Plongeurs → Restaurer).
+Application web **hors-ligne** pour le **directeur de plongée** (FFESSM / Code du sport) : elle remplace la feuille papier.
 
-⚠️ Outil d'aide : le DP reste seul responsable. Vérifier les règles avec les textes en vigueur
-(Code du sport, art. A322-71 et s., annexes III-14a à III-18a ; MFT FFESSM).
+👉 **Utiliser l'appli : https://jackoin73.github.io/palanke/** (sur tablette : « Ajouter à l'écran d'accueil »).
 
-## Règles appliquées (Code du sport, texte consolidé au 17 octobre 2025)
+## Fonctionnalités
 
-| | Exploration encadrée (III-16b) | Enseignement (III-16a) | Autonomie (A322-73, A322-89) |
-|---|---|---|---|
-| 0-6 m | E1 ou GP | E1 (baptême : 1 baptisé) | — |
-| 0-12 / 0-20 m | E2 ou GP | E2 | PA-12 / PA-20, 16 ans min. |
-| 0-40 m | E3 ou GP | E3 | PA-40, 17 ans min. |
-| 0-60 m | **E4** | E4 | PA-60, majeur |
-| Effectif | 4 + 1 GP/P4 (sauf 0-60 m air) | 4 + 1 GP/P4 (sauf 0-60 m) | 3 max |
+- **Plongeurs** : niveau, qualifications complémentaires, enseignant (Initiateur / MF1 / MF2), nitrox, formation en cours, date de naissance, CACI.
+- **Sortie** : site, DP, moyens de secours, rôle de chaque participant (seuls les rôles possibles sont proposés).
+- **Palanquées** : génération automatique, ajustement au toucher, contrôle réglementaire en direct, dérogation DP tracée, heures d'immersion / sortie en un geste, alerte de retard.
+- **Fiche de sécurité** : A4 paysage, impression ou PDF.
+- Données sur l'appareil uniquement (`localStorage`), sauvegarde / restauration en `.json`.
 
-- Brevets → aptitudes (III-14b) : N1 PE-20 (+PA-12), N2 PE-40/PA-20, N3 PE-60/PA-60.
-- Enseignants (III-15b) : Initiateur = E1, Initiateur + GP = E2, MF1 = E3, MF2 = E4.
-- DP (III-15a) : N5 en exploration ; MF1 minimum dès qu'il y a de l'enseignement ; PN-C pour toute plongée nitrox.
-- Nitrox (III-17) : PN ≤ 40 % O₂, PN-C au-delà ; encadrant PN-C ; enseignement nitrox E2 + PN-C minimum ; PpO₂ max 1,6 bar ; 60 m max.
+Règles appliquées et sources : [docs/REGLES.md](docs/REGLES.md).
 
-Police : Atkinson Hyperlegible (SIL Open Font License, voir `fonts/`).
+> ⚠️ Outil d'aide à la décision : le DP reste seul responsable de l'organisation de la plongée.
+
+## Structure
+
+```
+src/                  l'application (publiée telle quelle sur GitHub Pages)
+  index.html
+  css/app.css
+  js/rules.js         référentiel et contrôles réglementaires (testés)
+  js/planner.js       génération automatique des palanquées
+  js/core.js          état, stockage, utilitaires
+  js/app.js           écrans et interactions
+  sw.js, manifest.json  PWA / hors-ligne
+  examples/           jeu de données de test
+tests/unit/           tests des règles (node:test, sans dépendance)
+tests/e2e/            parcours complet dans Chromium (Playwright)
+scripts/lint.mjs      vérifications (syntaxe, JSON, fichiers référencés)
+docs/                 règles, choix
+.github/workflows/    CI et déploiement Pages
+```
+
+## Développer
+
+Prérequis : Node.js 20+ et Git.
+
+```bash
+git clone https://github.com/jackoin73/palanke.git
+cd palanke
+npm install                      # Playwright (tests e2e)
+npx playwright install chromium  # une seule fois
+npm start                        # http://localhost:8080
+npm run check                    # lint + tests des règles
+npm run test:e2e                 # parcours navigateur
+```
+
+Aucun build : on peut aussi ouvrir `src/index.html` directement.
+
+Workflow Git, conventions : [CONTRIBUTING.md](CONTRIBUTING.md). Historique : [CHANGELOG.md](CHANGELOG.md).
+
+## Licence
+
+MIT. Police Atkinson Hyperlegible : SIL Open Font License (`src/fonts/`).

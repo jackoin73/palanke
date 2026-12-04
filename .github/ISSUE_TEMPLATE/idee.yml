@@ -1,0 +1,7 @@
+name: Idée / amélioration
+description: Proposer une fonctionnalité
+labels: [amélioration]
+body:
+  - type: textarea
+    attributes: { label: Besoin, description: "Ce que tu veux faire sur le bateau ou au club" }
+    validations: { required: true }
