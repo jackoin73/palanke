@@ -125,8 +125,6 @@ function renderSheetScreen() {
 ${renderSheetFooter(outing, page, pageCount)}</section>`;
   });
 
-  const actions =
-    `<span class="muted">${pageCount} page(s) A4 paysage, ${GROUPS_ON_FIRST_PAGE} palanquées sur la 1re page puis ${GROUPS_ON_OTHER_PAGES} par page — imprimable avant la plongée, à compléter à la main</span>` +
-    `<span class="spacer"></span><button class="primary" data-action="print">Imprimer / PDF</button>`;
+  const actions = `<span class="spacer"></span><button class="primary" data-action="print">Imprimer / PDF</button>`;
   return { content: `<div id="safety-sheet">${pages.join('')}</div>`, actions };
 }
