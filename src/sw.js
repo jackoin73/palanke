@@ -20,6 +20,7 @@ const FILES = [
   'icon-512.png',
   'css/app.css',
   'js/utils.js',
+  'js/dialog.js',
   'js/rules.js',
   'js/planner.js',
   'js/state.js',

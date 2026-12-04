@@ -19,7 +19,8 @@ const AFTER = {
 };
 
 /**
- * Actions des éléments `data-action`. Chacune reçoit le contexte du clic et renvoie une valeur de AFTER.
+ * Actions des éléments `data-action`. Chacune reçoit le contexte du clic et renvoie une valeur de AFTER
+ * (ou une promesse de cette valeur, pour les actions qui demandent confirmation).
  * @type {Object<string, (ctx: {outing?: Outing, group?: Group, data: DOMStringMap}) => string>}
  */
 const CLICK_ACTIONS = {
@@ -33,7 +34,7 @@ const CLICK_ACTIONS = {
     return AFTER.NOTHING;
   },
   'save-diver': () => (saveEditedDiver() ? AFTER.SAVE : AFTER.NOTHING),
-  'delete-diver': () => (deleteEditedDiver() ? AFTER.SAVE : AFTER.NOTHING),
+  'delete-diver': async () => ((await deleteEditedDiver()) ? AFTER.SAVE : AFTER.NOTHING),
   export: () => {
     exportBackup();
     return AFTER.NOTHING;
@@ -56,9 +57,9 @@ const CLICK_ACTIONS = {
     createNextDive(outing);
     return AFTER.SAVE;
   },
-  'delete-outing': ({ outing }) => (deleteOuting(outing) ? AFTER.SAVE : AFTER.NOTHING),
-  generate: ({ outing }) => {
-    if (!regenerateGroups(outing)) return AFTER.NOTHING;
+  'delete-outing': async ({ outing }) => ((await deleteOuting(outing)) ? AFTER.SAVE : AFTER.NOTHING),
+  generate: async ({ outing }) => {
+    if (!(await regenerateGroups(outing))) return AFTER.NOTHING;
     currentScreen = 'palanquees';
     selectedDiverId = null;
     return AFTER.SAVE;
@@ -69,7 +70,7 @@ const CLICK_ACTIONS = {
     addEmptyGroup(outing);
     return AFTER.SAVE;
   },
-  'delete-group': ({ outing, group }) => (deleteGroup(outing, group) ? AFTER.SAVE : AFTER.NOTHING),
+  'delete-group': async ({ outing, group }) => ((await deleteGroup(outing, group)) ? AFTER.SAVE : AFTER.NOTHING),
   'select-diver': ({ data }) => {
     selectedDiverId = selectedDiverId == data.diverId ? null : data.diverId;
     return AFTER.RENDER;
@@ -159,8 +160,12 @@ function handleChoiceClick(data, outing, element) {
   return undefined;
 }
 
-/** Applique la suite d'une action. */
+/** Applique la suite d'une action (attend la réponse si l'action a demandé confirmation). */
 function after(result) {
+  if (result instanceof Promise) {
+    result.then(after);
+    return;
+  }
   if (result === AFTER.SAVE) saveState();
   if (result === AFTER.SAVE || result === AFTER.RENDER) render();
 }

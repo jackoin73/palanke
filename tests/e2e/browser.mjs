@@ -13,6 +13,7 @@ export async function open(t, ctxOpts = { viewport: { width: 1280, height: 900 }
   page.on('dialog', d => d.accept());
   await page.goto(url);
   await page.setInputFiles('#import-file', demo);
+  await page.click('.dialog [data-dialog=confirm]'); // « Remplacer toutes les données ? »
   await page.waitForSelector('[data-action=generate]');
   // capture d'écran dans test-results/ (publiée par la CI en cas d'échec)
   const shot = name => page.screenshot({ path: `test-results/${name}.png`, fullPage: false }).catch(() => {});

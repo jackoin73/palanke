@@ -128,10 +128,11 @@ function createNextDive(outing) {
 
 /**
  * Supprime la sortie après confirmation et affiche la dernière restante.
- * @returns {boolean} false si l'utilisateur annule
+ * @returns {Promise<boolean>} false si l'utilisateur annule
  */
-function deleteOuting(outing) {
-  if (!confirm('Supprimer cette sortie ?')) return false;
+async function deleteOuting(outing) {
+  const description = `du ${formatDate(outing.date)}${outing.site ? ' à ' + outing.site : ''} (plongée n° ${outing.n})`;
+  if (!(await askConfirmation(`Supprimer la sortie ${description} et ses palanquées ?`, 'Supprimer'))) return false;
   state.sorties = state.sorties.filter((other) => other !== outing);
   state.cur = state.sorties.at(-1)?.id || null;
   return true;
@@ -190,10 +191,10 @@ function setReferenceValue(outing, field, value) {
 
 /**
  * Remplace les palanquées par une proposition automatique (après confirmation s'il y en avait).
- * @returns {boolean} false si l'utilisateur annule
+ * @returns {Promise<boolean>} false si l'utilisateur annule
  */
-function regenerateGroups(outing) {
-  if (outing.pals.length && !confirm('Remplacer les palanquées existantes ?')) return false;
+async function regenerateGroups(outing) {
+  if (outing.pals.length && !(await askConfirmation('Remplacer les palanquées existantes par une nouvelle proposition ?', 'Remplacer'))) return false;
   outing.pals = generateGroups(outing);
   return true;
 }

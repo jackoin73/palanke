@@ -55,10 +55,12 @@ function addEmptyGroup(outing) {
 
 /**
  * Supprime une palanquée (après confirmation si elle n'est pas vide) ; ses plongeurs retournent « À placer ».
- * @returns {boolean} false si l'utilisateur annule
+ * @returns {Promise<boolean>} false si l'utilisateur annule
  */
-function deleteGroup(outing, group) {
-  if ((group.m.length || group.g) && !confirm('Supprimer cette palanquée ?')) return false;
+async function deleteGroup(outing, group) {
+  const number = outing.pals.indexOf(group) + 1;
+  const question = `Supprimer la palanquée P${number} ? Ses plongeurs retournent dans « À placer ».`;
+  if ((group.m.length || group.g) && !(await askConfirmation(question, 'Supprimer'))) return false;
   outing.pals = outing.pals.filter((other) => other !== group);
   return true;
 }
