@@ -24,6 +24,18 @@ test('parcours DP de bout en bout', async () => {
     await page.locator('.chip', { hasText: 'Marc Rousseau' }).click();
     await page.locator('.pal', { has: page.locator('.seg .on', { hasText: 'Auto' }) }).first().click({ position: { x: 300, y: 60 } });
     assert.ok(await page.locator('.pal.err', { hasText: 'Marc Rousseau' }).count() >= 1, 'erreur affichée');
+    // glisser-déposer à la souris : un plongeur vers « À placer », puis comme guide d'une palanquée
+    await page.setViewportSize({ width: 1280, height: 3000 });
+    await page.evaluate(() => scrollTo(0, 0));
+    const drag = async (from, to) => {
+      const a = await from.boundingBox(), b = await to.boundingBox();
+      await page.mouse.move(a.x + 20, a.y + a.height / 2); await page.mouse.down();
+      await page.mouse.move(a.x + 40, a.y + 30, { steps: 3 }); await page.mouse.move(b.x + 30, b.y + 20, { steps: 8 }); await page.mouse.up();
+    };
+    await drag(page.locator('.chip', { hasText: 'Tom Fournier' }), page.locator('[data-act=pool]'));
+    assert.equal(await page.locator('[data-act=pool] .chip', { hasText: 'Tom Fournier' }).count(), 1, 'retiré dans « À placer »');
+    await drag(page.locator('.chip', { hasText: 'Tom Fournier' }), page.locator('.pal [data-gslot]').first());
+    assert.equal(await page.locator('.pal [data-gslot] .chip', { hasText: 'Tom Fournier' }).count(), 1, 'désigné encadrant');
     await page.click('[data-tab=fiche]');
     assert.match(await page.textContent('#fiche'), /Fiche de sécurité/);
     assert.deepEqual(errors, []);

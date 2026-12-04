@@ -44,7 +44,7 @@ function vPal(){const s=cur();if(!s)return['<h2>Palanquées</h2><p class="mut">C
 const used=new Set(s.pals.flatMap(p=>[p.g,...p.m])),pool=Object.keys(s.parts).filter(id=>D(id)&&s.parts[id]!='SUR'&&!used.has(id));
 const G=vSort(s),bad=s.pals.filter(p=>validate(p,s).some(v=>v.e)&&!p.der).length+G.filter(v=>v.e).length;
 return [`<h2>Palanquées <small>${fd(s.date)} · ${esc(s.site)} · plongée ${s.n}</small></h2><div class="board"><div>
-<div class="sheet ${sel?'drop':''}" data-act="pool"><h3>À placer <small>(${pool.length})</small></h3><small>${sel?'Touchez une palanquée, ou ici pour retirer.':'Touchez un plongeur puis sa palanquée.'}</small>${pool.map(id=>chip(id)+`<div style="margin:-4px 0 6px 12px"><small>${ROLES[s.parts[id]]}</small></div>`).join('')}</div>
+<div class="sheet ${sel?'drop':''}" data-act="pool"><h3>À placer <small>(${pool.length})</small></h3><small>${sel?'Touchez une palanquée, ou ici pour retirer.':'Glissez un plongeur vers sa palanquée (appui long sur écran tactile), ou touchez-le puis touchez la palanquée.'}</small>${pool.map(id=>chip(id)+`<div style="margin:-4px 0 6px 12px"><small>${ROLES[s.parts[id]]}</small></div>`).join('')}</div>
 <div class="sheet"><h3>Sortie</h3>${G.map(v=>`<div class="msg ${v.e?'e':'w'}">${v.e?'✖':'!'} ${esc(v.t)}</div>`).join('')}${bad?'':`<div class="msg" style="color:var(--ok)">✔ Conforme</div>`}</div></div>
 <div class="grid">${s.pals.map((p,i)=>card(p,i,s)).join('')}</div></div>`,
 `<span class="mut">${s.pals.length} palanquée(s)</span>${bad?`<b style="color:var(--err)">✖ ${bad} point(s) bloquant(s)</b>`:'<b style="color:var(--ok)">✔ Conforme</b>'}<span class="sp"></span><button data-act="gen">Regénérer</button><button class="pri" data-act="addpal">+ Palanquée</button>`]}
@@ -53,7 +53,7 @@ const inp=(k,l,t='number')=>`<div><label>${l}</label><input type="${t}" data-f="
 const tm=(k,l)=>`<div><label>${l}</label><div class="tm"><input type="time" data-f="${k}" value="${p[k]}"><button data-act="now" data-k="${k}" title="Maintenant">⏱</button></div></div>`;
 return `<div class="pal ${st} ${sel?'drop':''}" style="--t:var(--${p.t})" data-act="drop" data-pal="${p.id}">
 <header><span class="no">P${i+1}</span>${seg(TYPES,p.t,'data-ty')}<span class="sp"></span><button class="ghost" data-act="delpal" title="Supprimer">✕</button></header><div class="bd">
-${p.t!='PA'?`<label>${p.t=='PE'?'Guide':p.t=='ENS'?'Moniteur':'Encadrant'}</label>${p.g?chip(p.g,p,1):`<div class="msg e">Aucun — touchez ★ sur un membre</div>`}`:''}
+${p.t!='PA'?`<div data-gslot><label>${p.t=='PE'?'Guide':p.t=='ENS'?'Moniteur':'Encadrant'}</label>${p.g?chip(p.g,p,1):`<div class="msg e">Aucun — glissez quelqu'un ici ou touchez ★</div>`}</div>`:''}
 <label>${p.t=='ENS'?'Élèves':p.t=='BAP'?'Baptisé':'Plongeurs'}</label>${p.m.map(id=>chip(id,p)).join('')||'<small>vide</small>'}
 <div class="pp">${inp('pp','Prof. prévue')}${inp('dp','Durée prévue')}${inp('gaz','O₂ %')}${tm('hi','Immersion')}${tm('hs','Sortie')}<div></div>${inp('pr','Prof. réelle')}${inp('dr','Durée réelle')}</div>${inp('pl','Paliers','text')}
 <div style="margin-top:8px">${V.map(v=>`<div class="msg ${v.e?'e':'w'}">${v.e?'✖':'!'} ${esc(v.t)}</div>`).join('')}</div>
@@ -75,7 +75,7 @@ ${s.pals.map((p,i)=>`<tr><td><b>P${i+1}</b></td><td>${TYPEL[p.t]}</td><td>${[p.g
 
 /* ===== Événements ===== */
 const unassign=(s,id)=>s.pals.forEach(p=>{p.m=p.m.filter(x=>x!=id);if(p.g==id)p.g=null});
-document.addEventListener('click',e=>{const t=e.target.closest('button,[data-act]');if(!t)return;const s=cur(),ds=t.dataset;
+document.addEventListener('click',e=>{if(dragEnd)return;const t=e.target.closest('button,[data-act]');if(!t)return;const s=cur(),ds=t.dataset;
  if(ds.tab){tab=ds.tab;sel=null;q='';return render()}
  if(ds.niv){const k=ds.niv;if(MF(k)){ed.enc=k;if(!['N4','N5'].includes(ed.niv))ed.niv='N4'}else{ed.niv=k;if(MF(ed.enc))ed.enc=''}ed.ext=ed.ext.filter(x=>(EXTRA[ed.niv]||[]).includes(x));if(!encOk(ed.niv,ed.enc))ed.enc='';if(ed.form&&!NEXT[ed.niv].includes(ed.form)&&!(EXTRA[ed.niv]||[]).includes(ed.form))ed.form='';if(ed.niv=='DEB')ed.nx='';if(!nxOk(ed.niv,ed.nx))ed.nx='PN';if(!fnxOk(ed))ed.fnx=false;return drawEd()}
  if('enc'in ds){ed.enc=ds.enc;return drawEd()}if('nx'in ds){ed.nx=ds.nx;if(!fnxOk(ed))ed.fnx=false;return drawEd()}if('form'in ds){ed.form=ds.form;return drawEd()}
@@ -112,6 +112,24 @@ document.addEventListener('change',e=>{const t=e.target,s=cur(),ds=t.dataset;
  if(ds.g)S[ds.g]=t.value;else if(ds.s)s[ds.s]=t.value;
  else if(ds.f){const p=s.pals.find(x=>x.id==t.closest('[data-pal]').dataset.pal);p[ds.f]=t.type=='checkbox'?t.checked:t.value}else return;save();render()});
 document.addEventListener('input',e=>{if(e.target.id!='q')return;q=e.target.value;render();const i=$('#q');i.focus();i.setSelectionRange(q.length,q.length)});
+/* ===== Glisser-déposer des plongeurs (souris : déplacer ; tactile : appui long puis glisser) ===== */
+let dg=null,dragEnd=0;   // dragEnd : ignore le clic émis juste après un dépôt
+const dropAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&(el.closest('[data-gslot]')||el.closest('[data-pal],[data-act="pool"]'))};
+function dgStart(){const r=dg.src.getBoundingClientRect(),g=dg.src.cloneNode(true);dg.on=1;dg.dx=dg.x-r.left;dg.dy=dg.y-r.top;
+ g.classList.add('ghost');g.style.width=r.width+'px';document.body.append(g);dg.g=g;dg.src.classList.add('dragged');document.body.classList.add('dragging');navigator.vibrate?.(15);dgMove(dg.x,dg.y);dgScroll()}
+function dgMove(x,y){dg.x=x;dg.y=y;dg.g.style.transform=`translate(${x-dg.dx}px,${y-dg.dy}px)`;const t=dropAt(x,y);if(t!=dg.t){dg.t?.classList.remove('over');t?.classList.add('over');dg.t=t}}
+function dgScroll(){if(!dg?.on)return;const h=innerHeight,v=dg.y<90?-Math.min(30,(90-dg.y)/2+6):dg.y>h-160?Math.min(30,(dg.y-h+160)/2+6):0;if(v)scrollBy(0,v);requestAnimationFrame(dgScroll)}
+function dgEnd(ok){if(!dg)return;clearTimeout(dg.tm);const d=dg;dg=null;if(!d.on)return;dragEnd=1;setTimeout(()=>dragEnd=0);d.g.remove();d.t?.classList.remove('over');d.src.classList.remove('dragged');document.body.classList.remove('dragging');
+ const s=cur(),t=ok&&d.t;if(!t||!s)return;unassign(s,d.id);sel=null;
+ if(t.matches('[data-act="pool"]'));else{const p=s.pals.find(x=>x.id==t.closest('[data-pal]').dataset.pal);if(t.matches('[data-gslot]')&&p.t!='PA'){if(p.g)p.m.push(p.g);p.g=d.id}else p.m.push(d.id)}
+ save();render()}
+document.addEventListener('pointerdown',e=>{const c=e.target.closest('.chip[data-id]');if(!c||e.button>0||e.target.closest('button'))return;
+ dg={id:c.dataset.id,src:c,x:e.clientX,y:e.clientY,touch:e.pointerType!='mouse'};if(dg.touch)dg.tm=setTimeout(()=>dg&&dgStart(),350)});
+document.addEventListener('pointermove',e=>{if(!dg)return;if(dg.on)return dgMove(e.clientX,e.clientY);
+ if(Math.hypot(e.clientX-dg.x,e.clientY-dg.y)>8){if(dg.touch)dgEnd();else dgStart()}});
+document.addEventListener('pointerup',()=>dgEnd(1));document.addEventListener('pointercancel',()=>dgEnd());
+document.addEventListener('touchmove',e=>{if(dg?.on)e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>{if(dg)e.preventDefault()});
 function demo(){fetch('examples/plongeurs-exemple.json').then(r=>r.json()).then(x=>{S=x;migrate();save();render()}).catch(()=>alert('Fichier d\'exemple introuvable : utilisez « Restaurer ».'))}
 if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
 render();
