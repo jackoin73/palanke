@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Sortie : « Partager » exporte la sortie et ses palanquées dans un fichier (menu de partage sur téléphone) ; « Importer » l'ajoute sur un autre appareil, en reconnaissant les plongeurs déjà connus.
 - Génération automatique : uniquement des palanquées conformes (un plongeur sans place légale — CACI expiré, encadrant ou enseignant manquant — reste « À placer ») ; s'il manque des guides, les plongeurs qui ont une aptitude PA plongent en autonomie, moins profond.
 - Palanquées : bouton « Compléter » qui place les plongeurs restants dans de nouvelles palanquées, sans modifier celles faites à la main.
 - Fiche de sécurité : barre d'actions réduite au bouton « Imprimer / PDF ».

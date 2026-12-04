@@ -24,7 +24,7 @@ function newOuting() {
   };
 }
 
-/** Onglets des plongées récentes (date · site · numéro) et bouton « + Nouvelle ». */
+/** Onglets des plongées récentes (date · site · numéro), boutons « + Nouvelle » et « Importer » (sortie partagée). */
 function renderOutingTabs() {
   const recent = state.sorties
     .slice()
@@ -34,7 +34,7 @@ function renderOutingTabs() {
     (outing) =>
       `<button data-outing-id="${outing.id}" class="${outing.id == state.cur ? 'active' : ''}">${formatDate(outing.date).slice(0, 5)} · ${escapeHtml(outing.site || '?')} · P${outing.n}</button>`,
   );
-  return `<div class="outing-tabs">${tabs.join('')}<button data-action="new-outing">+ Nouvelle</button></div>`;
+  return `<div class="outing-tabs">${tabs.join('')}<button data-action="new-outing">+ Nouvelle</button><button data-action="open-import" title="Ajouter une sortie reçue d'un autre appareil (fichier .json)">Importer</button></div>`;
 }
 
 /** Champs de la sortie. `data-outing-field` porte le nom du champ enregistré. */
@@ -95,6 +95,7 @@ ${renderParticipants(outing)}`;
   const actions =
     `<span class="muted">${count} participant(s)</span><span class="spacer"></span>` +
     `<button data-action="next-dive">Plongée suivante</button><button data-action="delete-outing">Supprimer</button>` +
+    `<button data-action="share-outing" title="Fichier de la sortie et de ses palanquées, à envoyer à un autre appareil">Partager</button>` +
     `<button class="primary" data-action="generate">Générer les palanquées →</button>`;
   return { content, actions };
 }
