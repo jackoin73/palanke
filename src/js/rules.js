@@ -1,6 +1,8 @@
 /* Palanké — référentiel réglementaire et contrôles (fonctions pures, testées dans tests/). */
 /* ===== Référentiel : Code du sport, art. A322-71 à A322-97 et annexes III-14 à III-17 (texte consolidé, arrêté du 17 octobre 2025) ===== */
 const LVL={DEB:'Débutant',N1:'N1',N2:'N2',N3:'N3',N4:'N4 / GP',N5:'N5'};
+// MF1 / MF2 remplacent le niveau de plongeur à l'affichage (ils sont au moins N4 / GP).
+const LVLX={...LVL,MF1:'MF1',MF2:'MF2'},MF=k=>k=='MF1'||k=='MF2',lvlK=d=>MF(d.enc)?d.enc:d.niv;
 const PE={DEB:6,N1:20,N2:40,N3:60,N4:60,N5:60},PA={DEB:0,N1:0,N2:20,N3:60,N4:60,N5:60};   // annexe III-14b
 const EXTRA={N1:['PA12','PA20','PE40'],N2:['PA40','PE60']};                                // qualifications complémentaires FFESSM
 const PEDA={'':'Aucune',INI:'Initiateur',MF1:'MF1',MF2:'MF2'};                             // annexe III-15b

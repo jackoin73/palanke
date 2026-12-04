@@ -17,6 +17,7 @@ const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 let tab=S.divers.length?'sortie':'divers',sel=null,q='',flt='';
 const D=id=>S.divers.find(x=>x.id==id),cur=()=>S.sorties.find(x=>x.id==S.cur),nm=d=>d?`${d.prenom} ${d.nom}`:'?';
 const eL=d=>C(d).e?'E'+C(d).e:'',aptS=d=>{const c=C(d);return `PE-${c.pe}${c.pa?' / PA-'+c.pa:''}${d.nx?' / '+d.nx:''}${c.e?' / E'+c.e:c.g?' / GP':''}`};
-const tag=d=>`<span class="lv">${LVL[d.niv]}</span>${d.enc?` <span class="lv e">${eL(d)} ${PEDA[d.enc]}</span>`:''} <small>${(d.ext||[]).join(' ')} ${d.nx=='PNC'?'Nitrox conf.':d.nx?'Nitrox':''}${age(d)!=null&&age(d)<18?' · '+age(d)+' ans':''}${d.form||d.fnx?' · → '+[d.form,d.fnx&&'Nitrox'].filter(Boolean).join(', '):''}</small>`;
+const badge=d=>MF(d.enc)?`<span class="lv e">${d.enc}</span>`:`<span class="lv">${LVL[d.niv]}</span>${d.enc?` <span class="lv e">${eL(d)} ${PEDA[d.enc]}</span>`:''}`;
+const tag=d=>`${badge(d)} <small>${(d.ext||[]).join(' ')} ${d.nx=='PNC'?'Nitrox conf.':d.nx?'Nitrox':''}${age(d)!=null&&age(d)<18?' · '+age(d)+' ans':''}${d.form||d.fnx?' · → '+[d.form,d.fnx&&'Nitrox'].filter(Boolean).join(', '):''}</small>`;
 function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==tab));const v={divers:vDivers,sortie:vSortie,pal:vPal,fiche:vFiche}[tab]();$('main').innerHTML=v[0];const b=$('.bar');b.hidden=!v[1];b.innerHTML=v[1]||''}
 
