@@ -368,7 +368,7 @@ test('fiche de sécurité en portrait : 7 palanquées par page, 6 lignes chacune
   assert.deepEqual(errors, []);
 });
 
-test('fiche de sécurité : sans colonnes Gaz ni Fonction, encadrant mis en évidence, nitrox dans « Prévu »', async t => {
+test('fiche de sécurité : sans colonnes Gaz ni Fonction, encadrant mis en évidence, mélange non indiqué', async t => {
   const { page, errors } = await open(t);
   await page.click('[data-action=generate]');
   await page.evaluate(() => { currentOuting().pals[0].gaz = 32; saveState(); });
@@ -385,7 +385,7 @@ test('fiche de sécurité : sans colonnes Gaz ni Fonction, encadrant mis en évi
       return [style(start.querySelector('td:not([rowspan])')), style(start.nextElementSibling.querySelector('td'))];
     });
     assert.notEqual(leaderStyle, memberStyle, 'ligne de l\'encadrant distincte des autres');
-    assert.match(await page.locator('#safety-sheet tr.group-start').first().innerText(), /Nx 32/, 'nitrox indiqué');
+    assert.doesNotMatch(await page.locator('#safety-sheet').innerText(), /Nx\s*32/, 'mélange non indiqué sur la fiche');
   }
   assert.deepEqual(errors, []);
 });

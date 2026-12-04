@@ -19,12 +19,8 @@ const LEADER_ROLES = { PE: 'Guide', ENS: 'Moniteur', BAP: 'Enseignant' };
  * qui renvoie la valeur saisie suivie de son unité, ou rien (pour écrire à la main).
  */
 const GROUP_CELLS = {
-  /** Profondeur et durée prévues, et le mélange s'il s'agit de nitrox (l'air n'est pas indiqué). */
-  planned: (group, value) => {
-    if (!group) return '';
-    const nitrox = +group.gaz > 21 ? `<br><b>Nx ${escapeHtml(group.gaz)}</b>` : '';
-    return `${value(group.pp, ' m')}<br>${value(group.dp, ' min')}${nitrox}`;
-  },
+  /** Profondeur et durée prévues (le mélange n'est pas indiqué sur la fiche). */
+  planned: (group, value) => (group ? `${value(group.pp, ' m')}<br>${value(group.dp, ' min')}` : ''),
   immersion: (group, value) => value(group?.hi),
   exit: (group, value) => value(group?.hs),
   realDepth: (group, value) => value(group?.pr, ' m'),
