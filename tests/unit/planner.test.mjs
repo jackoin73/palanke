@@ -146,3 +146,54 @@ test('Compléter : un moniteur n\'est jamais ajouté comme élève d\'une format
   const groups = R.completeGroups(s);
   assert.deepEqual([...groups[0].m], [id('ElN2')], 'Mf1 pas ajouté comme élève');
 });
+
+test('logique : un seul MF1 pour deux formations → il les forme ensemble ; l\'Initiateur fait le baptême', () => {
+  const s = outing(40, { Mf1: 'ENS', ElN2: 'ENS', ElN3: 'ENS', Ini: 'PE', Deb: 'PE' });
+  const groups = R.generateGroups(s);
+  assertLegal(groups, s);
+  assert.deepEqual(unplaced(groups, s), []);
+  const training = groups.find((g) => g.g === id('Mf1'));
+  assert.deepEqual([...training.m].map(name).sort(), ['ElN2', 'ElN3'], 'formations regroupées avec le MF1');
+  assert.equal(groups.find((g) => g.m.includes(id('Deb'))).g, id('Ini'), 'baptême avec l\'Initiateur');
+});
+
+test('logique : pas de formation sans intérêt (élève N3 à 6 m avec un Initiateur)', () => {
+  const s = outing(40, { Ini: 'ENS', ElN3: 'ENS', ...explore('N3a', 'N3b') });
+  const groups = R.generateGroups(s);
+  assertLegal(groups, s);
+  assert.ok(!groups.some((g) => g.t === 'ENS'), 'pas de formation');
+  assert.deepEqual(unplaced(groups, s), ['ElN3'], 'l\'élève reste à placer, au DP de décider');
+});
+
+test('logique : le guide est celui qui guide le plus profond (un GP plutôt qu\'un Initiateur)', () => {
+  const s = outing(20, explore('Ini', 'Gp', 'N1a', 'N1b'));
+  const groups = R.generateGroups(s);
+  assertLegal(groups, s);
+  const guided = groups.find((g) => g.m.includes(id('N1a')));
+  assert.equal(guided.g, id('Gp'));
+  assert.equal(guided.pp, 20, 'à la profondeur du site, pas à 6 m');
+});
+
+test('logique : élèves sans formation renseignée groupés par niveau', () => {
+  const s = outing(20, { Mf1: 'ENS', Mf2: 'ENS', N2a: 'ENS', Deb2: 'ENS' });
+  const groups = R.generateGroups(s);
+  assertLegal(groups, s);
+  assert.ok(!groups.some((g) => g.m.includes(id('N2a')) && g.m.includes(id('Deb2'))), 'pas de N2 avec un débutant');
+});
+
+test('sorties tirées au hasard : aucune formation moins profonde que ce que les élèves font déjà', () => {
+  let seed = 99;
+  const random = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  for (let run = 0; run < 300; run++) {
+    const participants = {};
+    for (const d of divers) if (random() < 0.6) participants[d.nom] = d.form || random() < 0.2 ? 'ENS' : 'PE';
+    const s = outing([6, 12, 20, 25, 40, 50, 60][Math.floor(random() * 7)], participants);
+    const site = Math.min(s.prof, 60);
+    for (const g of R.generateGroups(s).filter((g) => g.t === 'ENS')) {
+      for (const memberId of g.m) {
+        const pe = R.aptitudes(divers.find((d) => d.id === memberId)).pe;
+        assert.ok(g.pp >= Math.min(site, 40, pe), `${name(memberId)} (PE-${pe}) en formation à ${g.pp} m, site ${s.prof} m`);
+      }
+    }
+  }
+});

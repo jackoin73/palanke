@@ -64,6 +64,11 @@ PA-12 / PA-20 : 16 ans minimum · PA-40 : 17 ans · PA-60 : majeur. 2 à 3 plong
 - Une palanquée d'**exploration** avec un débutant est contrôlée comme un **baptême** (enseignant requis) ; sans guide, comme une **autonomie** si tous ses plongeurs ont une aptitude PA ; sinon comme une exploration encadrée, non conforme tant qu'il n'y a pas de guide.
 - Les messages de non-conformité affichés ne citent pas les articles ; les références sont dans ce document et dans les commentaires de `rules.js`.
 - Générateur : un plongeur est guidé si son aptitude en autonomie (et son âge) l'empêche d'aller aussi profond qu'encadré ; sinon il plonge en autonomie. S'il manque des guides, ceux qui ont une aptitude PA plongent en autonomie, moins profond.
+- Générateur, choix « logiques » (au-delà des règles) :
+  - formations les plus exigeantes servies d'abord, chacune par l'enseignant le moins qualifié qui suffit ; une formation n'est jamais moins profonde que ce que l'élève fait déjà en exploration encadrée (limité à 40 m) — sinon les élèves rejoignent une autre formation qui a de la place, ou restent à placer ;
+  - élèves sans formation renseignée groupés par niveau ;
+  - baptêmes confiés d'abord aux enseignants venus enseigner ;
+  - guides choisis selon la profondeur à laquelle ils peuvent guider (un GP avant un Initiateur).
 - Le générateur ne propose que des palanquées **conformes** : un plongeur qui ne peut pas être placé légalement (CACI expiré, encadrant ou enseignant manquant) reste « À placer », au DP de décider. « Compléter » applique la même logique aux seuls plongeurs non placés : ils rejoignent d'abord une palanquée existante qui a de la place (sans en changer la nature ni la profondeur, et en la gardant conforme), ou en redeviennent l'encadrant s'il lui manque ; sinon de nouvelles palanquées sont créées.
 
 - Nitrox dans l'espace 0-6 m (absent des tableaux) : traité comme 0-12 m.
