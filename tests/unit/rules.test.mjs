@@ -141,3 +141,31 @@ test('profondeur du site et durée de référence appliquées, plafonnées par l
   s.prof = 60; assert.equal(R.reachableDepth(at('N3a'), s), 60, 'site plus profond');
   s.prof = 12; assert.equal(R.reachableDepth(at('N1a'), s), 12, 'site moins profond');
 });
+
+test('sans encadrant : débutant → baptême sans enseignant, sans aptitude PA → guide requis, même sans profondeur', () => {
+  ko(R.errors('PE', null, ['Deb', 'N1a'], 0), /enseignant requis/, 'débutant et N1 seuls');
+  ko(R.errors('PE', null, ['Deb'], 6), /enseignant requis/, 'débutant seul');
+  ko(R.errors('PE', null, ['N1a', 'N1b'], 0), /guide ou moniteur requis/, 'N1 sans PA, profondeur non renseignée');
+  ko(R.errors('PE', null, ['N1a', 'N2a'], 20), /N1a : pas d'aptitude PA, guide ou moniteur requis/, 'un N1 sans PA avec un N2');
+  const k = m => R.groupKind({ t: 'PE', g: null, m: m.map(R.by) });
+  assert.equal(k(['Deb', 'N1a']), 'BAP', 'avec un débutant : baptême');
+  assert.equal(k(['N1a', 'N2a']), 'PE', 'un plongeur sans PA : exploration encadrée (guide manquant)');
+  assert.equal(k(['N1pa12', 'N2a']), 'PA', 'tous avec une aptitude PA : autonomie');
+});
+
+test('autonomie : 2 plongeurs minimum', () => {
+  ko(R.errors('PA', null, ['N2a'], 20), /2 plongeurs minimum/);
+  ko(R.errors('PA', null, ['N3a'], 0), /2 plongeurs minimum/, 'même sans profondeur');
+});
+
+test('messages de non-conformité sans citation d\'article', () => {
+  const s = R.sortie;
+  const messages = [
+    R.errors('PE', 'Mf2', ['N3a'], 65), R.errors('PA', null, ['N2a', 'N2b', 'N3a', 'N3b'], 20),
+    R.errors('PA', null, ['N2jeune', 'N3a'], 40), R.errors('PE', 'Mf2', ['Pn'], 40, 36), R.errors('PE', null, ['Deb'], 6),
+  ].flat();
+  s.dp = R.by('Gp'); s.parts = { [s.dp]: 'PE' }; s.pals = [{ t: 'ENS', g: null, m: [], gaz: 32 }];
+  messages.push(...R.checkOuting(s).map(f => f.message));
+  assert.ok(messages.length >= 8, `${messages.length} messages`);
+  for (const message of messages) assert.doesNotMatch(message, /\bart\.|annexe|A322|III-\d/, message);
+});
