@@ -60,7 +60,8 @@ test('fiche de sécurité : DP, palanquées, encadrants', async t => {
   assert.match(f, /Directeur de plongée : PETIT Julie – MF1/);
   const types = await page.locator('#fiche td.pn small').allInnerTexts();
   assert.equal(types.filter(Boolean).length, n, 'un bloc rempli par palanquée');
-  assert.equal(types.length, Math.ceil(n / 4) * 4, 'complété par des blocs vierges jusqu\'à un multiple de 4');
+  const np = 1 + Math.max(0, Math.ceil((n - 4) / 5));
+  assert.equal(types.length, 4 + (np - 1) * 5, 'complété par des blocs vierges : 4 en page 1, 5 sur les suivantes');
   for (const s of ['Formation', 'Baptême', 'Exploration autonome', 'Exploration encadrée', 'Guide', 'Moniteur']) assert.ok(f.includes(s), s);
   assert.deepEqual(errors, []);
 });
@@ -126,15 +127,17 @@ test('sortie : profondeur du site et durée de référence reportées sur les pa
   assert.deepEqual(errors, []);
 });
 
-test('fiche de sécurité : pages A4 fixes, 4 palanquées et 6 lignes chacune, rien ne dépasse', async t => {
+test('fiche de sécurité : pages A4 fixes, 4 palanquées en page 1 puis 5, 6 lignes chacune, rien ne dépasse', async t => {
   const { page, errors } = await open(t);
   await page.click('[data-act=gen]');
-  const n = await page.locator('.pal').count(), np = Math.ceil(n / 4);
+  const n = await page.locator('.pal').count(), np = 1 + Math.max(0, Math.ceil((n - 4) / 5));
   await page.click('[data-tab=fiche]');
   assert.equal(await page.locator('#fiche .page').count(), np, 'nombre de pages');
-  for (const pg of await page.locator('#fiche .page').all()) {
-    assert.equal(await pg.locator('.pt tr.top').count(), 4, '4 palanquées par page (vierges comprises)');
-    assert.equal(await pg.locator('.pt tr').count(), 1 + 4 * 6, '6 lignes par palanquée');
+  for (const [i, pg] of (await page.locator('#fiche .page').all()).entries()) {
+    const per = i ? 5 : 4;
+    assert.equal(await pg.locator('.pt tr.top').count(), per, `${per} palanquées en page ${i + 1} (vierges comprises)`);
+    assert.equal(await pg.locator('.pt tr').count(), 1 + per * 6, '6 lignes par palanquée');
+    assert.equal(await pg.locator('.fh').count(), i ? 0 : 1, 'en-tête seulement en page 1');
     assert.ok(await pg.evaluate(p => p.scrollHeight <= p.clientHeight + 1 && p.scrollWidth <= p.clientWidth + 1), 'contenu dans la page');
   }
   // impression avant la plongée : colonnes « effectué » vides
