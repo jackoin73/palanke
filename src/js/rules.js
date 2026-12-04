@@ -10,7 +10,7 @@ const PEDA={'':'Aucune',INI:'Initiateur',MF1:'MF1',MF2:'MF2'};                  
 const nxOk=(niv,nx)=>nx!='PNC'||!['DEB','N1'].includes(niv),fnxOk=d=>d.niv!='DEB'&&d.nx!='PNC'&&!(d.niv=='N1'&&d.nx=='PN');
 const encOk=(niv,e)=>!e||(e=='INI'?niv!='DEB'&&niv!='N1':['N4','N5'].includes(niv));
 const NEXT={DEB:['N1'],N1:['N2'],N2:['N3'],N3:['N4'],N4:[],N5:[]},FD={N1:20,N2:40,N3:60,N4:60,PA12:12,PA20:20,PE40:40,PA40:40,PE60:60};
-const ROLES={PE:'Explo',PA:'Autonome',ENS:'Formation',BAP:'Baptême',ENC:'Encadrant'};
+const ROLES={PE:'Explo',PA:'Autonome',ENS:'Formation',BAP:'Baptême',ENC:'Encadrant',SUR:'Surface'};   // SUR : présent sans plonger (DP, sécurité surface)
 const TYPES={PE:'Explo',PA:'Auto',ENS:'Ens.',BAP:'Bapt.'},TYPEL={PE:'Exploration encadrée',PA:'Exploration autonome',ENS:'Enseignement',BAP:'Baptême'};
 // e : niveau d'enseignant E1..E4 (Initiateur = E1, Initiateur + GP = E2, MF1 = E3, MF2 = E4) ; g : guide de palanquée (GP / P4)
 function C(d){const x=d.ext||[],g=['N4','N5'].includes(d.niv)?1:0;return{pe:Math.max(PE[d.niv]||6,x.includes('PE60')?60:x.includes('PE40')?40:0),pa:Math.max(PA[d.niv]||0,x.includes('PA40')?40:x.includes('PA20')?20:x.includes('PA12')?12:0),g,e:{INI:g?2:1,MF1:3,MF2:4}[d.enc]||0}}
@@ -18,7 +18,7 @@ const age=(d,dt)=>{if(!d.dn)return d.min?15:null;const a=new Date(dt||today()),b
 const ageAuto=z=>z<=20?16:z<=40?17:18;                                   // art. A322-73 et A322-89
 const canGuide=(d,z)=>{const c=C(d);return z<=6?c.e>=1||c.g:z<=20?c.e>=2||c.g:z<=40?c.e>=3||c.g:c.e>=4};   // annexes III-16b / III-17c
 const reqEns=(z,nx)=>Math.max(nx?2:1,z<=6?1:z<=20?2:z<=40?3:4);           // annexes III-16a / III-17b
-function roles(d){const c=C(d),r=['PE'],a=age(d);if(c.pa&&(a==null||a>=16))r.push('PA');if(d.form||d.fnx)r.push('ENS');if(d.niv=='DEB'&&!d.form)r.push('BAP');if(c.g||c.e)r.push('ENC');return r}
+function roles(d){const c=C(d),r=['PE'],a=age(d);if(c.pa&&(a==null||a>=16))r.push('PA');if(d.form||d.fnx)r.push('ENS');if(d.niv=='DEB'&&!d.form)r.push('BAP');if(c.g||c.e)r.push('ENC');r.push('SUR');return r}
 /* ===== Contrôle réglementaire ===== */
 function validate(p,s){const R=[],E=t=>R.push({e:1,t}),W=t=>R.push({e:0,t});
 const z=+p.pp||0,g=D(p.g),M=p.m.map(D).filter(Boolean),n=M.length,o2=+p.gaz||21,nx=o2>21,all=[g,...M].filter(Boolean);
@@ -45,9 +45,9 @@ if(!z)W('Profondeur prévue non renseignée');else if(z>(+s.prof||99))W(`Dépass
 if(p.hi&&!p.hs&&p.dp&&s.date==today()){const[h,m]=p.hi.split(':'),t=new Date(),late=t.getHours()*60+t.getMinutes()-(+h*60+ +m+ +p.dp);if(late>5)E(`Sortie prévue dépassée de ${late} min !`)}
 return R}
 function vSort(s){const R=[],dp=D(s.dp),E=t=>R.push({e:1,t});
-if(!dp)E('Aucun directeur de plongée');else{if(!(dp.niv=='N5'||C(dp).e>=3))E('DP : N5, MF1 ou MF2 requis (annexe III-15a)');
+if(!dp)E('Aucun directeur de plongée');else{if(!s.parts[dp.id])E(`DP ${nm(dp)} absent de la liste des participants`);if(!(dp.niv=='N5'||C(dp).e>=3))E('DP : N5, MF1 ou MF2 requis (annexe III-15a)');
  if(s.pals.some(p=>p.t=='ENS'||p.t=='BAP')&&C(dp).e<3)E('Enseignement / baptême : DP MF1 minimum (annexe III-15a)');
  if(s.pals.some(p=>+p.gaz>21)&&dp.nx!='PNC')E('Plongée nitrox : DP PN-C requis (art. A322-72)')}
-const used=new Set(s.pals.flatMap(p=>[p.g,...p.m]));const nf=Object.keys(s.parts).filter(id=>D(id)&&!used.has(id)).length;if(nf)R.push({e:0,t:`${nf} participant(s) non affecté(s)`});
+const used=new Set(s.pals.flatMap(p=>[p.g,...p.m]));const nf=Object.keys(s.parts).filter(id=>D(id)&&s.parts[id]!='SUR'&&!used.has(id)).length;if(nf)R.push({e:0,t:`${nf} participant(s) non affecté(s)`});
 return R}
 
