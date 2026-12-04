@@ -837,7 +837,7 @@ html.dev nav {
   background: #4a2c6b;
 }
 html.dev::after {
-  content: 'VERSION DE TEST';
+  content: 'VERSION DE TEST ' attr(data-version); /* ex. « VERSION DE TEST 1.0.0+dev.3 » (js/version.js) */
   position: fixed;
   top: 0;
   right: 0;

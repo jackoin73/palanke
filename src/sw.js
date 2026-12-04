@@ -19,6 +19,7 @@ const FILES = [
   'icon-192.png',
   'icon-512.png',
   'css/app.css',
+  'js/version.js',
   'js/utils.js',
   'js/dialog.js',
   'js/rules.js',
