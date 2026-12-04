@@ -389,3 +389,16 @@ test('fiche de sécurité : sans colonnes Gaz ni Fonction, encadrant mis en évi
   }
   assert.deepEqual(errors, []);
 });
+
+test('« Compléter » replace un plongeur retiré d\'une palanquée', async t => {
+  const { page, errors } = await open(t);
+  const pool = page.locator('[data-action=drop-in-pool]');
+  await page.click('[data-action=generate]');
+  await page.locator('.group-card .chip', { hasText: 'Léa Roux' }).click();
+  await pool.click({ position: { x: 20, y: 20 } });
+  assert.equal(await pool.locator('.chip', { hasText: 'Léa Roux' }).count(), 1, 'retirée dans « À placer »');
+  await page.click('[data-action=complete-groups]');
+  assert.deepEqual(await pool.locator('.chip .name').allInnerTexts(), ['Camille André'], 'replacée ; seul le CACI expiré reste');
+  assert.equal(await page.locator('.group-card.non-compliant').count(), 0);
+  assert.deepEqual(errors, []);
+});

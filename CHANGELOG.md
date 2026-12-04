@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Palanquées : « Compléter » replace aussi un plongeur retiré dans une palanquée existante qui a de la place (ou comme encadrant s'il lui en manque), au lieu de le laisser « À placer ».
 - Fiche de sécurité : colonnes « Gaz » et « Fonction » retirées ; la ligne de l'encadrant est grisée, en gras, avec sa fonction à côté du nom.
 - Fiche de sécurité : format au choix, paysage ou portrait (7 palanquées par page en portrait, colonnes « Immersion / sortie » et « Réalisé » regroupées).
 - Fiche de sécurité : impression correcte en portrait (téléphone) : chaque page est tournée d'un quart de tour au lieu de dépasser à droite.

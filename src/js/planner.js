@@ -151,16 +151,18 @@ function generateGroups(outing) {
 }
 
 /**
- * Garde les palanquées existantes telles quelles et en propose de nouvelles pour les participants
- * qui ne sont encore dans aucune (ex. : le DP compose à la main les palanquées qui lui tiennent à cœur,
- * puis complète avec les autres plongeurs).
- * @param {Outing} outing
- * @returns {Group[]} palanquées existantes suivies des nouvelles
+ * Place les participants qui ne sont encore dans aucune palanquée (ex. : le DP compose à la main les
+ * palanquées qui lui tiennent à cœur, ou retire un plongeur, puis complète avec les autres plongeurs).
+ * Les palanquées existantes sont gardées ; un plongeur restant peut y être ajouté si elle a de la place
+ * et reste conforme (voir joinExistingGroup), sinon de nouvelles palanquées sont créées.
+ * @param {Outing} outing non modifiée
+ * @returns {Group[]} palanquées existantes (éventuellement complétées) suivies des nouvelles
  */
 function completeGroups(outing) {
-  const placed = new Set(outing.pals.flatMap((group) => [group.g, ...group.m]));
+  const existing = JSON.parse(JSON.stringify(outing.pals));
+  const placed = new Set(existing.flatMap((group) => [group.g, ...group.m]));
   const remaining = placeableParticipants(outing).filter((diver) => !placed.has(diver.id));
-  return [...outing.pals, ...planGroups(outing, remaining)];
+  return [...existing, ...planGroups(outing, remaining, existing)];
 }
 
 /**
@@ -182,9 +184,11 @@ function completeGroups(outing) {
  *
  * @param {Outing} outing
  * @param {Diver[]} divers plongeurs à placer
- * @returns {Group[]}
+ * @param {Group[]} [existingGroups] palanquées déjà faites (Compléter), que les plongeurs restants
+ *   peuvent rejoindre (modifiées sur place)
+ * @returns {Group[]} nouvelles palanquées
  */
-function planGroups(outing, divers) {
+function planGroups(outing, divers, existingGroups = []) {
   const siteDepth = Math.min(+outing.prof || 60, 60);
   const groups = [];
   /** Plongeurs qui n'ont pas (encore) de place dans une palanquée conforme. */
@@ -300,8 +304,13 @@ function planGroups(outing, divers) {
   // 5. et 6.
   const legalGroups = groups.filter((group) => makeLegal(group, outing, leftovers));
   for (const diver of leftovers) {
-    const activity = outing.parts[diver.id] === 'ENS' && !isAvailableTeacher(diver) ? 'ENS' : 'PE';
-    joinExistingGroup(diver, activity, legalGroups, outing);
+    // Un élève rejoint une formation comme élève ; les autres une exploration ; un enseignant peut aussi
+    // redevenir le moniteur d'une formation qui n'en a plus.
+    const isStudent = outing.parts[diver.id] === 'ENS' && !isAvailableTeacher(diver);
+    const roles = isStudent
+      ? { asLeader: [], asMember: ['ENS'] }
+      : { asLeader: aptitudes(diver).teacherLevel ? ['ENS', 'PE'] : ['PE'], asMember: ['PE'] };
+    joinExistingGroup(diver, roles, [...legalGroups, ...existingGroups], outing);
   }
   return legalGroups;
 }
@@ -333,21 +342,42 @@ function makeLegal(group, outing, leftovers) {
 }
 
 /**
- * Place un plongeur restant dans la plus petite palanquée du bon type où il ne change ni la nature
- * (encadrée, autonome, formation…) ni la profondeur, et qui reste conforme.
+ * Place un plongeur restant dans une palanquée existante :
+ *  1. comme encadrant d'une palanquée non conforme faute d'encadrant, s'il la rend conforme ;
+ *  2. sinon comme plongeur, dans la plus petite palanquée où il ne change ni la nature (encadrée,
+ *     autonome, formation…) ni la profondeur prévue, et qui reste conforme ;
+ *     une palanquée réduite à son encadrant prend la nature et la profondeur que lui donne le plongeur
+ *     (ex. un débutant rejoint l'enseignant d'un baptême).
  * @param {Diver} diver
- * @param {'PE'|'ENS'} activity
+ * @param {{asLeader: Array<'PE'|'ENS'>, asMember: Array<'PE'|'ENS'>}} roles types de palanquée
+ *   (exploration, formation) où il peut être encadrant, et ceux où il peut être plongeur ou élève
  * @param {Group[]} groups palanquées candidates (modifiées sur place)
  * @param {Outing} outing
  * @returns {boolean} true si le plongeur a été placé
  */
-function joinExistingGroup(diver, activity, groups, outing) {
-  const candidates = groups.filter((group) => group.t === activity && groupKind(group) !== 'BAP').sort((a, b) => a.m.length - b.m.length);
-  for (const group of candidates) {
+function joinExistingGroup(diver, roles, groups, outing) {
+  const bySize = (a, b) => a.m.length - b.m.length;
+
+  // 1. Encadrant manquant.
+  for (const group of groups.filter((g) => roles.asLeader.includes(g.t) && !g.g && !isLegal(g, outing))) {
+    const withLeader = { ...group, g: diver.id };
+    if (reachableDepth(withLeader, outing) >= +group.pp && isLegal(withLeader, outing)) {
+      group.g = diver.id;
+      return true;
+    }
+  }
+
+  // 2. Plongeur supplémentaire.
+  for (const group of groups.filter((g) => roles.asMember.includes(g.t)).sort(bySize)) {
+    const isLeaderOnly = group.m.length === 0;
+    if (groupKind(group) === 'BAP' && !isLeaderOnly) continue; // un baptisé par enseignant
     const withDiver = { ...group, m: [...group.m, diver.id] };
-    withDiver.pp = reachableDepth(withDiver, outing);
-    if (groupKind(withDiver) === groupKind(group) && withDiver.pp >= group.pp && isLegal(withDiver, outing)) {
+    const depth = reachableDepth(withDiver, outing);
+    if (isLeaderOnly) withDiver.pp = depth;
+    const keepsKindAndDepth = isLeaderOnly || (groupKind(withDiver) === groupKind(group) && depth >= +group.pp);
+    if (keepsKindAndDepth && isLegal(withDiver, outing)) {
       group.m.push(diver.id);
+      group.pp = withDiver.pp;
       return true;
     }
   }
