@@ -1,0 +1,111 @@
+// Génération automatique : uniquement des palanquées conformes, et « Compléter » qui garde les palanquées existantes.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { load, P } from './load.mjs';
+
+const divers = [
+  P('Mf2', 'N4', { enc: 'MF2', nx: 'PNC' }), P('Mf1', 'N4', { enc: 'MF1' }), P('Ini', 'N3', { enc: 'INI' }),
+  P('Gp', 'N4'), P('Gp2', 'N4'), P('N3a', 'N3'), P('N3b', 'N3'), P('N3c', 'N3'),
+  P('N2a', 'N2'), P('N2b', 'N2'), P('N2c', 'N2'), P('N2d', 'N2'), P('N2jeune', 'N2', { dn: '2010-03-01' }),
+  P('N1a', 'N1'), P('N1b', 'N1'), P('N1c', 'N1'), P('N1d', 'N1'), P('N1e', 'N1'), P('N1f', 'N1'), P('N1pa12', 'N1', { ext: ['PA12'] }),
+  P('Deb', 'DEB'), P('Deb2', 'DEB'), P('ElN2', 'N1', { form: 'N2' }), P('ElN3', 'N2', { form: 'N3' }), P('ElN4', 'N3', { form: 'N4' }),
+  P('Caci', 'N2', { caci: '2026-01-01' }), P('SansNaissance', 'N3', { dn: '' }),
+];
+const R = load({ divers });
+const id = R.by;
+const name = (diverId) => divers.find((d) => d.id === diverId).nom;
+
+/** Prépare la sortie de test : profondeur du site et participants { nom: 'PE' | 'ENS' }. */
+function outing(prof, participants, pals = []) {
+  const s = R.sortie;
+  Object.assign(s, { prof, duree: 45, dp: '', dpS: false, pals });
+  s.parts = Object.fromEntries(Object.entries(participants).map(([n, activity]) => [id(n), activity]));
+  return s;
+}
+const explore = (...names) => Object.fromEntries(names.map((n) => [n, 'PE']));
+// Les tableaux venant du contexte isolé (vm) sont recopiés pour être comparables avec deepEqual.
+const blocking = (group, s) => [...R.checkGroup(group, s).filter((f) => f.isBlocking).map((f) => f.message)];
+
+/** Toutes les palanquées sont conformes et chaque participant est placé au plus une fois. */
+function assertLegal(groups, s) {
+  for (const group of groups) assert.deepEqual(blocking(group, s), [], `palanquée ${[group.g, ...group.m].filter(Boolean).map(name)}`);
+  const placed = groups.flatMap((g) => [g.g, ...g.m]).filter(Boolean);
+  assert.equal(new Set(placed).size, placed.length, 'personne dans deux palanquées');
+}
+/** Noms des participants restés à placer. */
+const unplaced = (groups, s) => [...R.unplacedParticipants({ ...s, pals: groups })].map(name).sort();
+
+test('manque de guides : les plongeurs qui ont une aptitude PA plongent en autonomie, moins profond', () => {
+  const s = outing(40, explore('Gp', 'N1a', 'N1b', 'N2a', 'N2b', 'N2c', 'N2d'));
+  const groups = R.generateGroups(s);
+  assertLegal(groups, s);
+  assert.deepEqual(unplaced(groups, s), [], 'tout le monde est placé');
+  const guided = groups.find((g) => g.g === id('Gp'));
+  assert.ok(guided.m.includes(id('N1a')) && guided.m.includes(id('N1b')), 'les N1 (sans PA) avec le guide');
+  assert.ok(groups.some((g) => !g.g && g.pp === 20), 'des N2 en autonomie à 20 m');
+});
+
+test('manque de guides : les plongeurs sans aptitude PA en surnombre restent à placer', () => {
+  const s = outing(20, explore('Gp', 'N1a', 'N1b', 'N1c', 'N1d', 'N1e', 'N1f'));
+  const groups = R.generateGroups(s);
+  assertLegal(groups, s);
+  assert.equal(groups.length, 1, 'une palanquée guidée');
+  assert.equal(groups[0].m.length, 4, '4 plongeurs avec le guide');
+  assert.equal(unplaced(groups, s).length, 2, '2 N1 sans guide');
+});
+
+test('formation ou baptême sans enseignant disponible : à placer, pas de palanquée illégale', () => {
+  const s = outing(40, { ...explore('N3a', 'N3b', 'Deb'), ElN2: 'ENS' });
+  const groups = R.generateGroups(s);
+  assertLegal(groups, s);
+  assert.deepEqual(unplaced(groups, s), ['Deb', 'ElN2']);
+  assert.equal(groups.length, 1, 'les N3 en autonomie');
+});
+
+test('CACI expiré : le plongeur reste à placer', () => {
+  const s = outing(40, explore('Caci', 'N3a', 'N3b', 'N2a'));
+  const groups = R.generateGroups(s);
+  assertLegal(groups, s);
+  assert.deepEqual(unplaced(groups, s), ['Caci']);
+});
+
+test('un autonome seul rejoint une palanquée guidée qui a de la place, sans en changer la profondeur', () => {
+  const s = outing(20, explore('Gp', 'N1a', 'N1b', 'N3a'));
+  const groups = R.generateGroups(s);
+  assertLegal(groups, s);
+  assert.equal(groups.length, 1);
+  assert.deepEqual(unplaced(groups, s), []);
+  assert.equal(groups[0].pp, 20);
+});
+
+test('Compléter : les palanquées existantes sont gardées telles quelles, les autres plongeurs placés', () => {
+  const mine = { id: 'perso', t: 'PE', g: id('Mf2'), m: [id('N3a')], pp: 55, dp: 50, gaz: 21, hi: '', hs: '', pr: '', dr: '', pl: '', der: false };
+  const s = outing(40, explore('Mf2', 'N3a', 'Gp', 'N1a', 'N2a', 'N2b', 'N3b', 'N3c'), [structuredClone(mine)]);
+  const groups = R.completeGroups(s);
+  assert.deepEqual(JSON.parse(JSON.stringify(groups[0])), mine, 'palanquée du DP inchangée');
+  assertLegal(groups.slice(1), s);
+  assert.deepEqual(unplaced(groups, s), [], 'tout le monde est placé');
+  assert.ok(!groups.slice(1).some((g) => [g.g, ...g.m].includes(id('Mf2'))), 'Mf2 reste dans sa palanquée');
+});
+
+test('Compléter sans palanquée existante : comme générer', () => {
+  const s = outing(40, explore('Gp', 'N1a', 'N3a', 'N3b'));
+  const groups = R.completeGroups(s);
+  assertLegal(groups, s);
+  assert.deepEqual(unplaced(groups, s), []);
+});
+
+test('sorties tirées au hasard : jamais de palanquée illégale, chacun placé une fois au plus', () => {
+  let seed = 42;
+  const random = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  for (let run = 0; run < 300; run++) {
+    const participants = {};
+    for (const d of divers) if (random() < 0.6) participants[d.nom] = random() < 0.3 ? 'ENS' : 'PE';
+    const s = outing([6, 12, 20, 25, 40, 50, 60][Math.floor(random() * 7)], participants);
+    const groups = R.generateGroups(s);
+    assertLegal(groups, s);
+    // Compléter après avoir retiré une palanquée : toujours conforme.
+    s.pals = groups.slice(1);
+    assertLegal(R.completeGroups(s).slice(s.pals.length), s);
+  }
+});

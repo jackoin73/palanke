@@ -125,29 +125,70 @@ function reachableDepth(group, outing) {
  * ========================================================================= */
 
 /**
- * Propose des palanquées pour tous les participants présents (sauf le DP resté en surface).
- *
- * Étapes :
- *  1. Formation : élèves groupés par formation visée (4 max), avec l'enseignant le moins qualifié
- *     qui convient ; au-delà de 40 m il faut un E4, à défaut un E3 forme jusqu'à 40 m.
- *  2. Baptêmes : chaque débutant inscrit en exploration avec un enseignant.
- *  3. Exploration : sont guidés ceux qui iraient moins profond en autonomie qu'encadrés
- *     (4 par guide, les meilleurs guides sur les palanquées les plus profondes) ;
- *     les autres plongent en autonomie par 2 ou 3.
- *  4. Chaque palanquée reçoit la profondeur atteignable et la durée de référence de la sortie.
- *
+ * CACI valide à la date de la sortie (un CACI non renseigné n'est qu'un avertissement ;
+ * les baptisés n'en ont pas besoin).
+ */
+const hasValidCertificate = (diver, date) => diver.niv === 'DEB' || !diver.caci || !date || diver.caci >= date;
+
+/** La palanquée n'a aucun point bloquant. */
+const isLegal = (group, outing) => !checkGroup(group, outing).some((finding) => finding.isBlocking);
+
+/** Participants présents à placer (le DP resté en surface n'est dans aucune palanquée). */
+const placeableParticipants = (outing) =>
+  Object.keys(outing.parts)
+    .filter((id) => findDiver(id) && !(outing.dpS && id === outing.dp))
+    .map(findDiver);
+
+/**
+ * Propose des palanquées pour tous les participants présents (remplace les palanquées existantes).
+ * Seules des palanquées conformes sont proposées : un plongeur qui ne peut pas être placé légalement
+ * (CACI expiré, pas assez d'encadrants ou d'enseignants) reste « À placer ».
  * @param {Outing} outing
  * @returns {Group[]}
  */
 function generateGroups(outing) {
+  return planGroups(outing, placeableParticipants(outing));
+}
+
+/**
+ * Garde les palanquées existantes telles quelles et en propose de nouvelles pour les participants
+ * qui ne sont encore dans aucune (ex. : le DP compose à la main les palanquées qui lui tiennent à cœur,
+ * puis complète avec les autres plongeurs).
+ * @param {Outing} outing
+ * @returns {Group[]} palanquées existantes suivies des nouvelles
+ */
+function completeGroups(outing) {
+  const placed = new Set(outing.pals.flatMap((group) => [group.g, ...group.m]));
+  const remaining = placeableParticipants(outing).filter((diver) => !placed.has(diver.id));
+  return [...outing.pals, ...planGroups(outing, remaining)];
+}
+
+/**
+ * Compose des palanquées conformes avec les plongeurs donnés.
+ *
+ * Étapes :
+ *  1. Formation : élèves groupés par formation visée (4 max), avec l'enseignant le moins qualifié
+ *     qui convient ; au-delà de 40 m il faut un E4, à défaut un E3 forme jusqu'à 40 m.
+ *     Sans enseignant disponible, les élèves restent à placer.
+ *  2. Baptêmes : chaque débutant inscrit en exploration avec un enseignant (sinon, à placer).
+ *  3. Exploration : sont guidés ceux qui iraient moins profond en autonomie qu'encadrés
+ *     (4 par guide, les meilleurs guides sur les palanquées les plus profondes) ; les autres plongent
+ *     en autonomie par 2 ou 3. S'il manque des guides, ceux qui ont une aptitude PA plongent en autonomie
+ *     (moins profond) ; ceux qui n'en ont pas restent à placer.
+ *  4. Chaque palanquée reçoit la profondeur atteignable et la durée de référence de la sortie.
+ *  5. Une palanquée encore non conforme perd les plongeurs qui la rendent illégale (ou est dissoute).
+ *  6. Les plongeurs restants rejoignent, si possible, une palanquée où ils ne changent ni la nature
+ *     ni la profondeur et qui reste conforme.
+ *
+ * @param {Outing} outing
+ * @param {Diver[]} divers plongeurs à placer
+ * @returns {Group[]}
+ */
+function planGroups(outing, divers) {
   const siteDepth = Math.min(+outing.prof || 60, 60);
   const groups = [];
-
-  /** Participants inscrits à une activité, hors DP resté en surface. */
-  const participants = (activity) =>
-    Object.keys(outing.parts)
-      .filter((id) => outing.parts[id] === activity && findDiver(id) && !(outing.dpS && id === outing.dp))
-      .map(findDiver);
+  /** Plongeurs qui n'ont pas (encore) de place dans une palanquée conforme. */
+  const leftovers = [];
 
   /** Classement des encadrants : le niveau d'enseignant prime, puis la qualification de guide. */
   const supervisionScore = (diver) => aptitudes(diver).teacherLevel * 10 + aptitudes(diver).isGuide;
@@ -170,9 +211,13 @@ function generateGroups(outing) {
     }
   }
 
-  const trainees = participants('ENS');
+  // Un CACI expiré interdit de plonger : ces plongeurs restent à placer.
+  const eligible = divers.filter((diver) => hasValidCertificate(diver, outing.date));
+  leftovers.push(...divers.filter((diver) => !eligible.includes(diver)));
+
+  const trainees = eligible.filter((diver) => outing.parts[diver.id] === 'ENS');
   const teachers = trainees.filter(isAvailableTeacher);
-  const explorers = participants('PE');
+  const explorers = eligible.filter((diver) => outing.parts[diver.id] === 'PE');
 
   // 1. Formation, élèves groupés par formation visée (dans l'ordre d'apparition).
   const studentsByTraining = new Map();
@@ -188,7 +233,8 @@ function generateGroups(outing) {
       const teacher =
         takeSupervisor(pools, (d) => aptitudes(d).teacherLevel >= requiredTeacherLevel(targetDepth)) ||
         takeSupervisor(pools, (d) => aptitudes(d).teacherLevel, true);
-      groups.push(newGroup('ENS', teacher, members, targetDepth));
+      if (teacher) groups.push(newGroup('ENS', teacher, members, targetDepth));
+      else leftovers.push(...members);
     }
   }
 
@@ -196,7 +242,8 @@ function generateGroups(outing) {
   for (const beginner of explorers.filter((d) => d.niv === 'DEB')) {
     explorers.splice(explorers.indexOf(beginner), 1);
     const teacher = takeSupervisor([explorers, teachers], (d) => aptitudes(d).teacherLevel);
-    groups.push(newGroup('PE', teacher, [beginner], Math.min(6, siteDepth)));
+    if (teacher) groups.push(newGroup('PE', teacher, [beginner], Math.min(6, siteDepth)));
+    else leftovers.push(beginner);
   }
 
   // Les enseignants non utilisés plongent en exploration.
@@ -206,39 +253,42 @@ function generateGroups(outing) {
   const needGuide = explorers
     .filter((d) => !canSupervise(d) && autonomousDepth(d) < Math.min(siteDepth, aptitudes(d).pe))
     .sort((a, b) => aptitudes(a).pe - aptitudes(b).pe);
-  const guideCount = Math.ceil(needGuide.length / 4);
-  const guides = explorers
+  const supervisors = explorers
     .filter((d) => !needGuide.includes(d) && canSupervise(d))
-    .sort((a, b) => supervisionScore(b) - supervisionScore(a))
-    .slice(0, guideCount);
-  let autonomous = explorers
-    .filter((d) => !needGuide.includes(d) && !guides.includes(d))
-    .sort((a, b) => autonomousDepth(b) - autonomousDepth(a));
+    .sort((a, b) => supervisionScore(b) - supervisionScore(a));
 
-  // Assez de guides : autant de palanquées que de guides ; sinon des palanquées de 4 (certaines sans guide).
-  const guidedTeams = (guides.length === guideCount ? splitInto(needGuide, guideCount) : splitEvenly(needGuide, 4))
-    .map((members) => ({ members, depth: Math.min(siteDepth, ...members.map((d) => aptitudes(d).pe)) }))
-    .sort((a, b) => b.depth - a.depth);
-  guidedTeams.forEach((team, index) => groups.push(newGroup('PE', guides[index], team.members, team.depth)));
-
-  // Un autonome isolé rejoint une palanquée guidée qui a de la place (hors baptême).
-  if (autonomous.length === 1) {
-    const roomy = groups.find(
-      (group) => group.t === 'PE' && group.g && group.m.length < 4 && !group.m.some((id) => findDiver(id).niv === 'DEB'),
-    );
-    if (roomy) {
-      roomy.m.push(autonomous[0].id);
-      autonomous = [];
-    }
+  // Pas assez de guides : ceux qui ont une aptitude PA plongent en autonomie (moins profond)
+  // plutôt que de rester à quai, en commençant par les plus autonomes (retirés de needGuide, ils
+  // font partie des autonomes ci-dessous).
+  while (Math.ceil(needGuide.length / 4) > supervisors.length) {
+    const mostAutonomous = needGuide.filter((d) => autonomousDepth(d) > 0).sort((a, b) => autonomousDepth(b) - autonomousDepth(a))[0];
+    if (!mostAutonomous) break;
+    needGuide.splice(needGuide.indexOf(mostAutonomous), 1);
   }
 
-  // Autonomes par 3, ou par 2 quand il en reste 4, 2 ou 1.
+  const guideCount = Math.min(Math.ceil(needGuide.length / 4), supervisors.length);
+  const guides = supervisors.slice(0, guideCount);
+  const guided = needGuide.slice(0, guideCount * 4);
+  leftovers.push(...needGuide.slice(guideCount * 4)); // toujours pas de guide pour eux
+
+  const autonomous = explorers.filter((d) => !needGuide.includes(d) && !guides.includes(d)).sort(
+    (a, b) => autonomousDepth(b) - autonomousDepth(a),
+  );
+
+  // Une palanquée par guide, les plus profondes pour les meilleurs guides.
+  splitInto(guided, guideCount)
+    .map((members) => ({ members, depth: Math.min(siteDepth, ...members.map((d) => aptitudes(d).pe)) }))
+    .sort((a, b) => b.depth - a.depth)
+    .forEach((team, index) => groups.push(newGroup('PE', guides[index], team.members, team.depth)));
+
+  // Autonomes par 3, ou par 2 quand il en reste 4 ou 2 ; un autonome seul est placé à l'étape 6.
   for (let remaining = autonomous.length, start = 0; remaining > 0; ) {
     const size = remaining === 4 || remaining === 2 || remaining === 1 ? Math.min(2, remaining) : 3;
     const members = autonomous.slice(start, start + size);
     start += size;
     remaining -= size;
-    groups.push(newGroup('PE', null, members, Math.min(siteDepth, ...members.map(autonomousDepth))));
+    if (members.length === 1) leftovers.push(members[0]);
+    else groups.push(newGroup('PE', null, members, Math.min(siteDepth, ...members.map(autonomousDepth))));
   }
 
   // 4. Profondeur atteignable et durée de référence.
@@ -246,5 +296,60 @@ function generateGroups(outing) {
     group.pp = reachableDepth(group, outing);
     group.dp = +outing.duree || 45;
   }
-  return groups;
+
+  // 5. et 6.
+  const legalGroups = groups.filter((group) => makeLegal(group, outing, leftovers));
+  for (const diver of leftovers) {
+    const activity = outing.parts[diver.id] === 'ENS' && !isAvailableTeacher(diver) ? 'ENS' : 'PE';
+    joinExistingGroup(diver, activity, legalGroups, outing);
+  }
+  return legalGroups;
+}
+
+/**
+ * Rend une palanquée conforme en retirant, un par un, les plongeurs qui la rendent illégale
+ * (ils sont ajoutés à `leftovers`). Si ce n'est pas possible, la palanquée est dissoute.
+ * @param {Group} group modifiée sur place
+ * @param {Outing} outing
+ * @param {Diver[]} leftovers reçoit les plongeurs retirés
+ * @returns {boolean} false si la palanquée est dissoute
+ */
+function makeLegal(group, outing, leftovers) {
+  while (!isLegal(group, outing)) {
+    const removable = group.m.find((id) => {
+      const without = { ...group, m: group.m.filter((other) => other !== id) };
+      without.pp = reachableDepth(without, outing);
+      return without.m.length && isLegal(without, outing);
+    });
+    if (!removable) {
+      leftovers.push(...[group.g, ...group.m].filter(Boolean).map(findDiver));
+      return false;
+    }
+    group.m = group.m.filter((id) => id !== removable);
+    group.pp = reachableDepth(group, outing);
+    leftovers.push(findDiver(removable));
+  }
+  return true;
+}
+
+/**
+ * Place un plongeur restant dans la plus petite palanquée du bon type où il ne change ni la nature
+ * (encadrée, autonome, formation…) ni la profondeur, et qui reste conforme.
+ * @param {Diver} diver
+ * @param {'PE'|'ENS'} activity
+ * @param {Group[]} groups palanquées candidates (modifiées sur place)
+ * @param {Outing} outing
+ * @returns {boolean} true si le plongeur a été placé
+ */
+function joinExistingGroup(diver, activity, groups, outing) {
+  const candidates = groups.filter((group) => group.t === activity && groupKind(group) !== 'BAP').sort((a, b) => a.m.length - b.m.length);
+  for (const group of candidates) {
+    const withDiver = { ...group, m: [...group.m, diver.id] };
+    withDiver.pp = reachableDepth(withDiver, outing);
+    if (groupKind(withDiver) === groupKind(group) && withDiver.pp >= group.pp && isLegal(withDiver, outing)) {
+      group.m.push(diver.id);
+      return true;
+    }
+  }
+  return false;
 }

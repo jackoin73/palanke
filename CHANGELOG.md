@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Non publié]
+- Génération automatique : uniquement des palanquées conformes (un plongeur sans place légale — CACI expiré, encadrant ou enseignant manquant — reste « À placer ») ; s'il manque des guides, les plongeurs qui ont une aptitude PA plongent en autonomie, moins profond.
+- Palanquées : bouton « Compléter » qui place les plongeurs restants dans de nouvelles palanquées, sans modifier celles faites à la main.
 - Fiche de sécurité : barre d'actions réduite au bouton « Imprimer / PDF ».
 - Confirmations et messages dans des boîtes de dialogue de l'appli (plus lisibles, avec le nom de ce qui est supprimé) à la place des fenêtres du navigateur.
 - Fiche de sécurité : case de signature du DP plus large et éloignée du bord de la page.

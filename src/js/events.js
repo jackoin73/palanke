@@ -66,6 +66,11 @@ const CLICK_ACTIONS = {
   },
 
   // Palanquées
+  'complete-groups': ({ outing }) => {
+    outing.pals = completeGroups(outing);
+    selectedDiverId = null;
+    return AFTER.SAVE;
+  },
   'add-group': ({ outing }) => {
     addEmptyGroup(outing);
     return AFTER.SAVE;

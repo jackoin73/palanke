@@ -190,7 +190,8 @@ function setReferenceValue(outing, field, value) {
 }
 
 /**
- * Remplace les palanquées par une proposition automatique (après confirmation s'il y en avait).
+ * Remplace les palanquées par une proposition automatique de palanquées conformes
+ * (après confirmation s'il y en avait). Voir generateGroups dans js/planner.js.
  * @returns {Promise<boolean>} false si l'utilisateur annule
  */
 async function regenerateGroups(outing) {

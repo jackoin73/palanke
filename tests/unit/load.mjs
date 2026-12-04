@@ -31,7 +31,7 @@ export function load({ divers, date = '2026-12-05', prof = 40, dp = '' }) {
   vm.runInContext(
     `globalThis.api = {
       aptitudes, isNitroxAllowed, canTrainNitrox, ageAt, canGuideAt, requiredTeacherLevel, activitiesFor,
-      checkGroup, checkOuting, generateGroups, groupKind, reachableDepth,
+      checkGroup, checkOuting, generateGroups, completeGroups, unplacedParticipants, groupKind, reachableDepth,
       setDivers: (divers) => { testDivers = divers; },
     }`,
     context,

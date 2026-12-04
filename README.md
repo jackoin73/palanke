@@ -14,7 +14,7 @@ Pour l'avoir comme une appli : menu du navigateur → « Installer l'application
 
 - **Plongeurs** : niveau, qualifications complémentaires, enseignant (Initiateur / MF1 / MF2), nitrox, formation en cours, date de naissance, CACI.
 - **Sortie** : site, directeur de plongée, rôle de chaque participant (seuls les rôles possibles sont proposés).
-- **Palanquées** : proposition automatique, ajustement en touchant / cliquant, contrôle réglementaire en direct, dérogation DP tracée, heures d'immersion et de sortie en un geste, alerte de retard.
+- **Palanquées** : proposition automatique de palanquées conformes, « Compléter » pour placer les plongeurs restants autour de palanquées faites à la main, ajustement en touchant / cliquant, contrôle réglementaire en direct, dérogation DP tracée, heures d'immersion et de sortie en un geste, alerte de retard.
 - **Fiche de sécurité** : A4 paysage, à imprimer ou enregistrer en PDF.
 
 Les règles appliquées et leurs sources sont détaillées dans [docs/REGLES.md](docs/REGLES.md).
