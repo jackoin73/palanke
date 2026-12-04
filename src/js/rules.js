@@ -44,7 +44,7 @@ if(nx){const mod=Math.floor((160/o2-1)*10);if(z>mod)E(`Nitrox ${o2} % : ${mod} m
  if(g&&g.nx!='PNC')E(`${nm(g)} : PN-C requis pour encadrer au nitrox`);
  M.forEach(d=>{if((t=='ENS'||t=='BAP')&&!C(d).g)return;if(!(d.nx=='PNC'||(d.nx=='PN'&&o2<=40)))E(`${nm(d)} : ${d.nx=='PN'?'PN limité à 40 % d\'O₂':'pas d\'aptitude nitrox'}`)})}
 all.forEach(d=>{if(t=='BAP'&&d!=g)return;if(!d.caci)W(`${nm(d)} : CACI non renseigné`);else if(s.date&&d.caci<s.date)E(`${nm(d)} : CACI expiré`)});
-if(!z)W('Profondeur prévue non renseignée');else if(z>(+s.prof||99))W(`Dépasse la profondeur max prévue (${s.prof} m)`);
+if(!z)W('Profondeur prévue non renseignée');else if(z>(+s.prof||99))W(`Dépasse la profondeur max du site (${s.prof} m)`);
 if(p.hi&&!p.hs&&p.dp&&s.date==today()){const[h,m]=p.hi.split(':'),t=new Date(),late=t.getHours()*60+t.getMinutes()-(+h*60+ +m+ +p.dp);if(late>5)E(`Sortie prévue dépassée de ${late} min !`)}
 return R}
 function vSort(s){const R=[],dp=D(s.dp),E=t=>R.push({e:1,t});
