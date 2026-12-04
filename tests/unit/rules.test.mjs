@@ -157,3 +157,15 @@ test('autonomie : 2 plongeurs minimum', () => {
   ko(R.errors('PA', null, ['N2a'], 20), /2 plongeurs minimum/);
   ko(R.errors('PA', null, ['N3a'], 0), /2 plongeurs minimum/, 'même sans profondeur');
 });
+
+test('messages de non-conformité sans citation d\'article', () => {
+  const s = R.sortie;
+  const messages = [
+    R.errors('PE', 'Mf2', ['N3a'], 65), R.errors('PA', null, ['N2a', 'N2b', 'N3a', 'N3b'], 20),
+    R.errors('PA', null, ['N2jeune', 'N3a'], 40), R.errors('PE', 'Mf2', ['Pn'], 40, 36), R.errors('PE', null, ['Deb'], 6),
+  ].flat();
+  s.dp = R.by('Gp'); s.parts = { [s.dp]: 'PE' }; s.pals = [{ t: 'ENS', g: null, m: [], gaz: 32 }];
+  messages.push(...R.checkOuting(s).map(f => f.message));
+  assert.ok(messages.length >= 8, `${messages.length} messages`);
+  for (const message of messages) assert.doesNotMatch(message, /\bart\.|annexe|A322|III-\d/, message);
+});

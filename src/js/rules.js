@@ -283,7 +283,7 @@ function checkGroup(group, outing) {
   ctx.isNitrox = ctx.oxygen > 21;
 
   if (!ctx.members.length) error('Aucun plongeur');
-  if (ctx.depth > 60) error('Air et nitrox : 60 m maximum (art. A322-76)');
+  if (ctx.depth > 60) error('Air et nitrox : 60 m maximum'); // art. A322-76
 
   if (ctx.kind === 'PE') checkSupervisedExploration(ctx, error);
   if (ctx.kind === 'PA') checkAutonomy(ctx, outing, error, warning);
@@ -349,7 +349,7 @@ function checkSupervisedExploration(ctx, error) {
 function checkAutonomy(ctx, outing, error, warning) {
   const { members, depth } = ctx;
   if (members.length === 1) error('Autonomie : 2 plongeurs minimum');
-  if (members.length > 3) error('Autonomie : 3 plongeurs maximum (annexe III-16b)');
+  if (members.length > 3) error('Autonomie : 3 plongeurs maximum'); // annexe III-16b
 
   for (const diver of members) {
     const { pa } = aptitudes(diver);
@@ -363,7 +363,7 @@ function checkAutonomy(ctx, outing, error, warning) {
       warning(`${displayName(diver)} : date de naissance inconnue (âge minimal en autonomie)`);
     } else if (age < minAge) {
       const required = minAge === 18 ? 'majeur' : `${minAge} ans`;
-      error(`${displayName(diver)} : ${age} ans, ${required} minimum en autonomie à ${depth} m (art. A322-73)`);
+      error(`${displayName(diver)} : ${age} ans, ${required} minimum en autonomie à ${depth} m`); // art. A322-73
     }
   }
 }
@@ -413,7 +413,7 @@ function checkBaptism(ctx, error, warning) {
 function checkNitrox(ctx, error) {
   const { oxygen, depth, leader, kind } = ctx;
   const maxDepth = Math.floor((160 / oxygen - 1) * 10);
-  if (depth > maxDepth) error(`Nitrox ${oxygen} % : ${maxDepth} m max (PpO₂ 1,6 bar, art. A322-92)`);
+  if (depth > maxDepth) error(`Nitrox ${oxygen} % : ${maxDepth} m max (PpO₂ 1,6 bar)`); // art. A322-92
   if (leader && leader.nx !== 'PNC') error(`${displayName(leader)} : PN-C requis pour encadrer au nitrox`);
 
   for (const diver of ctx.members) {
@@ -470,13 +470,13 @@ function checkOuting(outing) {
   } else {
     const { teacherLevel } = aptitudes(director);
     if (!outing.parts[director.id]) error(`DP ${displayName(director)} absent de la liste des participants`);
-    if (!(director.niv === 'N5' || teacherLevel >= 3)) error('DP : N5, MF1 ou MF2 requis (annexe III-15a)');
+    if (!(director.niv === 'N5' || teacherLevel >= 3)) error('DP : N5, MF1 ou MF2 requis'); // annexe III-15a
 
     const hasTeaching = outing.pals.some((group) => ['ENS', 'BAP'].includes(groupKind(group)));
-    if (hasTeaching && teacherLevel < 3) error('Enseignement / baptême : DP MF1 minimum (annexe III-15a)');
+    if (hasTeaching && teacherLevel < 3) error('Enseignement / baptême : DP MF1 minimum'); // annexe III-15a
 
     const hasNitrox = outing.pals.some((group) => +group.gaz > 21);
-    if (hasNitrox && director.nx !== 'PNC') error('Plongée nitrox : DP PN-C requis (art. A322-72)');
+    if (hasNitrox && director.nx !== 'PNC') error('Plongée nitrox : DP PN-C requis'); // art. A322-72
   }
 
   const unplaced = unplacedParticipants(outing).length;
