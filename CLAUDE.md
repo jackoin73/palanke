@@ -1,10 +1,33 @@
 # Palanké — notes pour Claude Code
 
-App web PWA hors-ligne pour directeur de plongée (FFESSM). Vanilla JS, **aucun build, aucune dépendance runtime** : garder ça.
+App web PWA hors-ligne pour directeur de plongée (FFESSM). Projet personnel, un seul développeur.
+Vanilla JS, **aucun build, aucune dépendance runtime** : garder ça.
 
-- Code : `src/` (scripts classiques chargés dans l'ordre rules → planner → core → app ; doit marcher en `file://`).
-- Règles réglementaires : uniquement dans `src/js/rules.js`, sourcées dans `docs/REGLES.md`, testées dans `tests/unit/rules.test.mjs`.
-- Toute l'interface est en français ; cible principale : tablette au soleil (gros boutons, pas de menus déroulants).
-- Avant de proposer un commit : `npm run check` (et `npm run test:e2e` si l'interface change).
-- Ajouter un fichier servi ? L'ajouter aussi à la liste `FILES` de `src/sw.js` (le lint vérifie).
-- Workflow : branche `feat/…` / `fix/…` / `regles/…` → PR vers `main` (voir CONTRIBUTING.md).
+## Code
+- `src/` est publié tel quel sur GitHub Pages (workflow `deploy.yml`). Scripts classiques chargés dans l'ordre rules → planner → core → app ; doit aussi marcher en `file://`.
+- Règles réglementaires : uniquement dans `src/js/rules.js`, chaque règle commentée avec son article/annexe, documentée dans `docs/REGLES.md`, testée dans `tests/unit/rules.test.mjs`.
+- Interface en français. Doit marcher sur **tout navigateur : ordinateur, tablette, smartphone** (responsive, cibles tactiles larges, lisible au soleil, pas de menus déroulants).
+- Ajouter un fichier servi ? L'ajouter à `FILES` dans `src/sw.js` (le lint vérifie).
+
+## Branches et environnements
+- `main` = **production** → https://jackoin73.github.io/palanke/ . On n'y touche que lors d'une release demandée par l'utilisateur.
+- `dev` = **intégration** → https://jackoin73.github.io/palanke/dev/ (bandeau « VERSION DE TEST », données locales séparées : clé `palq-dev`).
+- Les deux sont protégées par des rulesets (PR obligatoire + check « Lint et tests »). Ne jamais modifier rulesets ni réglages de sécurité : c'est à l'utilisateur.
+
+## Workflow quotidien
+1. `git switch dev && git pull`, puis branche `feat/…`, `fix/…`, `regles/…`, `docs/…`, `chore/…`.
+2. **Un commit par changement logique**, message court en français à l'impératif, terminé par la ligne Co-Authored-By.
+3. Avant chaque commit : `npm run check` ; si l'interface change : `npm run test:e2e`.
+4. Ajouter une ligne dans `CHANGELOG.md` sous « Non publié » si le changement est visible.
+5. Pousser, `gh pr create --base dev`, CI verte → `gh pr merge --squash --delete-branch`.
+6. Dire à l'utilisateur de tester sur /palanke/dev/.
+
+## Release (uniquement quand l'utilisateur le demande)
+1. Sur une branche `release/vX.Y.Z` depuis `dev` : version dans `package.json`, section « Non publié » du CHANGELOG renommée `[X.Y.Z] – date`. PR vers `dev`, fusion.
+2. `gh pr create --base main --head dev --title "Release vX.Y.Z"` ; CI verte → `gh pr merge --merge` (**merge commit**, pas squash, pour que main et dev gardent le même historique).
+3. `gh release create vX.Y.Z --target main --title vX.Y.Z --notes "<section du CHANGELOG>"`.
+4. Vérifier que le déploiement est vert et que la prod sert la nouvelle version.
+- Correctif urgent en prod : branche `hotfix/…` depuis `main`, PR vers `main`, puis PR `main` → `dev`.
+
+## Commandes
+`npm start` (http://localhost:8080) · `npm run check` · `npm run test:e2e`
