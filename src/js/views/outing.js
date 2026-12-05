@@ -5,14 +5,15 @@
 /** Nombre de plongées récentes affichées dans les onglets en haut de l'écran. */
 const RECENT_OUTINGS_SHOWN = 8;
 
-/** @returns {Outing} une nouvelle sortie vide, datée d'aujourd'hui */
+/** @returns {Outing} une nouvelle sortie vide, datée d'aujourd'hui (profondeur et durée : voir Paramètres) */
 function newOuting() {
+  const { prof, duree } = currentSettings();
   return {
     id: newId(),
     date: todayIso(),
     site: '',
-    prof: 40,
-    duree: DEFAULT_DURATION,
+    prof,
+    duree,
     n: 1,
     dp: '',
     bateau: '',
@@ -71,7 +72,7 @@ function renderOutingFields(outing) {
   return `<div class="fields">
 <div><label>Date</label><input type="date" data-outing-field="date" value="${escapeHtml(outing.date)}"></div>
 <div><label>Site</label><input data-outing-field="site" value="${escapeHtml(outing.site)}"></div><div><label>Plongée n°</label><input type="number" inputmode="numeric" min="1" max="${OUTING_NUMBER_FIELDS.n[1]}" data-outing-field="n" value="${escapeHtml(outing.n)}"></div>
-<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" min="0" max="${OUTING_NUMBER_FIELDS.prof[1]}" data-outing-field="prof" value="${escapeHtml(outing.prof)}"></div><div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" min="1" max="${OUTING_NUMBER_FIELDS.duree[1]}" data-outing-field="duree" value="${escapeHtml(outing.duree ?? DEFAULT_DURATION)}"></div><div><label>Bateau / lieu</label><input data-outing-field="bateau" value="${escapeHtml(outing.bateau)}"></div><div><label>Club (fiche de sécurité)</label><input data-setting="club" value="${escapeHtml(state.club)}"></div></div>`;
+<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" min="0" max="${OUTING_NUMBER_FIELDS.prof[1]}" data-outing-field="prof" value="${escapeHtml(outing.prof)}"></div><div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" min="1" max="${OUTING_NUMBER_FIELDS.duree[1]}" data-outing-field="duree" value="${escapeHtml(outing.duree ?? DEFAULT_DURATION)}"></div><div><label>Bateau / lieu</label><input data-outing-field="bateau" value="${escapeHtml(outing.bateau)}"></div></div>`;
 }
 
 /** Les champs de la sortie sont-ils ouverts sur téléphone ? (Par défaut : tant que le site ou le DP manque.) */

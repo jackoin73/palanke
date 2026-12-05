@@ -7,9 +7,9 @@
  * est documenté dans docs/REGLES.md et testé dans tests/unit/rules.test.mjs.
  *
  * Ce fichier ne touche ni au DOM ni au stockage : uniquement des données et des
- * fonctions pures. Il a besoin de trois fonctions définies ailleurs
+ * fonctions pures. Il a besoin de quatre fonctions définies ailleurs
  * (js/utils.js et js/state.js dans l'appli, tests/unit/load.mjs dans les tests) :
- * `todayIso()`, `displayName(diver)` et `findDiver(id)`.
+ * `todayIso()`, `displayName(diver)`, `findDiver(id)` et `currentSettings()` (paramètres du DP).
  */
 
 /* =========================================================================
@@ -72,6 +72,57 @@
  * @property {Object<string, 'PE'|'ENS'>} parts  Participants présents → activité (exploration ou formation).
  * @property {Group[]} pals      Palanquées.
  */
+
+/* =========================================================================
+ * Paramètres de sécurité choisis par le DP (écran Paramètres)
+ * Le DP peut être plus prudent que la réglementation, jamais moins.
+ * ========================================================================= */
+
+/** PpO₂ maximale au nitrox (bar) : 1,6 bar, maximum admis (art. A322-92 ; voir docs/REGLES.md). */
+const REGULATORY_MAX_PPO2 = 1.6;
+
+/** PpO₂ maximales proposées au DP (bar). */
+const PPO2_CHOICES = [1.2, 1.3, 1.4, 1.5, 1.6];
+
+/** Délai par défaut de l'alerte « Sortie prévue dépassée » (min après l'heure de sortie prévue). */
+const DEFAULT_OVERDUE_DELAY = 5;
+
+/** Délais d'alerte de retard proposés au DP (min). */
+const OVERDUE_DELAY_CHOICES = [0, 5, 10, 15];
+
+/**
+ * PpO₂ maximale retenue par le DP (bar), jamais au-dessus du maximum réglementaire.
+ * @returns {number}
+ */
+function maxOxygenPressure() {
+  const chosen = +currentSettings()?.ppo2;
+  return PPO2_CHOICES.includes(chosen) ? chosen : REGULATORY_MAX_PPO2;
+}
+
+/**
+ * Délai de l'alerte de retard choisi par le DP (min).
+ * @returns {number}
+ */
+function overdueDelay() {
+  const chosen = currentSettings()?.retard;
+  return OVERDUE_DELAY_CHOICES.includes(chosen) ? chosen : DEFAULT_OVERDUE_DELAY;
+}
+
+/**
+ * Profondeur maximale d'un nitrox pour une PpO₂ donnée (arrondie au mètre inférieur) :
+ * PpO₂ = (profondeur / 10 + 1) × part d'O₂, d'où profondeur = (PpO₂ / part d'O₂ − 1) × 10.
+ * Calcul en dixièmes de bar, pour éviter les erreurs d'arrondi (1,6 × 100 ≠ 160 en virgule flottante).
+ * @param {number} oxygen pourcentage d'O₂
+ * @param {number} ppo2 bar
+ * @returns {number} m
+ */
+function maxNitroxDepth(oxygen, ppo2) {
+  const tenthsOfBar = Math.round(ppo2 * 10);
+  return Math.floor((tenthsOfBar * 100) / oxygen - 10);
+}
+
+/** PpO₂ écrite à la française : 1.4 → « 1,4 ». */
+const formatPressure = (ppo2) => String(ppo2).replace('.', ',');
 
 /**
  * Résultat d'un contrôle réglementaire.
@@ -411,13 +462,15 @@ function checkBaptism(ctx, error, warning) {
 }
 
 /**
- * Nitrox (art. A322-92, A322-95, annexes III-17) : profondeur max pour une PpO₂ de 1,6 bar,
- * encadrant PN-C, aptitude nitrox des plongeurs (les élèves et baptisés en sont dispensés).
+ * Nitrox (art. A322-92, A322-95, annexes III-17) : profondeur max pour la PpO₂ maximale (1,6 bar, ou moins
+ * si le DP l'a choisi dans les paramètres), encadrant PN-C, aptitude nitrox des plongeurs (les élèves
+ * et baptisés en sont dispensés).
  */
 function checkNitrox(ctx, error) {
   const { oxygen, depth, leader, kind } = ctx;
-  const maxDepth = Math.floor((160 / oxygen - 1) * 10);
-  if (depth > maxDepth) error(`Nitrox ${oxygen} % : ${maxDepth} m max (PpO₂ 1,6 bar)`); // art. A322-92
+  const ppo2 = maxOxygenPressure();
+  const maxDepth = maxNitroxDepth(oxygen, ppo2);
+  if (depth > maxDepth) error(`Nitrox ${oxygen} % : ${maxDepth} m max (PpO₂ ${formatPressure(ppo2)} bar)`); // art. A322-92
   if (leader && leader.nx !== 'PNC') error(`${displayName(leader)} : PN-C requis pour encadrer au nitrox`);
 
   for (const diver of ctx.members) {
@@ -446,13 +499,16 @@ function checkPlannedDepth(ctx, outing, warning) {
   else if (ctx.depth > (+outing.prof || 99)) warning(`Dépasse la profondeur max du site (${outing.prof} m)`);
 }
 
-/** Palanquée immergée dont l'heure de sortie prévue est dépassée de plus de 5 minutes (le jour même). */
+/**
+ * Palanquée immergée dont l'heure de sortie prévue est dépassée de plus du délai choisi par le DP
+ * (5 minutes par défaut ; le jour même).
+ */
 function checkOverdue(group, outing, error) {
   if (!group.hi || group.hs || !group.dp || outing.date !== todayIso()) return;
   const [hours, minutes] = group.hi.split(':');
   const now = new Date();
   const lateBy = now.getHours() * 60 + now.getMinutes() - (+hours * 60 + +minutes + +group.dp);
-  if (lateBy > 5) error(`Sortie prévue dépassée de ${lateBy} min !`);
+  if (lateBy > overdueDelay()) error(`Sortie prévue dépassée de ${lateBy} min !`);
 }
 
 /* =========================================================================

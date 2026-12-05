@@ -9,11 +9,16 @@ const SCREENS = {
   sortie: renderOutingScreen,
   palanquees: renderGroupsScreen,
   fiche: renderSheetScreen,
+  parametres: renderSettingsScreen, // pas d'onglet : ouvert depuis le menu
 };
 
 /** Redessine l'écran courant et sa barre d'actions (masquée si l'écran n'en a pas). */
 function render() {
-  document.querySelectorAll('nav button').forEach((button) => button.classList.toggle('active', button.dataset.screen === currentScreen));
+  // Onglet de l'écran affiché en évidence ; « Menu » pour les Paramètres, qu'on ouvre depuis le menu.
+  document.querySelectorAll('nav button').forEach((button) => {
+    const screen = button.dataset.screen ?? (button.dataset.action === 'open-menu' ? 'parametres' : null);
+    button.classList.toggle('active', screen === currentScreen);
+  });
   const { content, actions } = SCREENS[currentScreen]();
   $('main').innerHTML = content;
   const actionBar = $('.action-bar');

@@ -125,3 +125,13 @@ test('remarque d\'une palanquée : texte gardé (raccourci), absente si vide ou 
   assert.ok(!('rq' in blank), 'remarque vide : champ absent');
   assert.ok(!('rq' in invalid), 'remarque invalide : champ absent');
 });
+
+test('paramètres du DP : valeurs par défaut si absents (anciennes sauvegardes), valeurs invalides écartées', () => {
+  const defaults = { ppo2: 1.6, retard: 5, age: 'mineurs', nitrox: true, formation: true, prof: 40, duree: 45 };
+  assert.deepEqual(plain(cleanAppState({ divers: [] }).reglages), defaults, 'sauvegarde sans paramètres');
+  const chosen = { ppo2: 1.4, retard: 10, age: 'tous', nitrox: false, formation: false, prof: 25, duree: 50 };
+  assert.deepEqual(plain(cleanAppState({ divers: [], reglages: chosen }).reglages), chosen, 'paramètres valides gardés');
+  const invalid = { ppo2: 1.8, retard: 7, age: '<b>', nitrox: 'oui', formation: 1, prof: 500, duree: -3 };
+  assert.deepEqual(plain(cleanAppState({ divers: [], reglages: invalid }).reglages), defaults, 'PpO₂ au-delà de 1,6 bar et valeurs inconnues refusées');
+  assert.deepEqual(plain(cleanAppState({ divers: [], reglages: 'texte' }).reglages), defaults);
+});

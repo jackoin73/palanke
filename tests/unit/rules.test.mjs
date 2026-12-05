@@ -186,3 +186,16 @@ test('âge : le jour de l\'anniversaire, quel que soit le fuseau horaire (métro
     else process.env.TZ = previousZone;
   }
 });
+
+test('PpO₂ maximale choisie par le DP : profondeur max au nitrox plus faible, jamais au-delà de 1,6 bar', () => {
+  try {
+    R.setSettings({ ppo2: 1.4 });
+    ko(R.errors('PE', 'Mf2', ['Pn'], 34, 32), /Nitrox 32 % : 33 m max \(PpO₂ 1,4 bar\)/, '1,4 bar : 33 m au nitrox 32 %');
+    ok(R.errors('PE', 'Mf2', ['Pn'], 33, 32), '33 m au nitrox 32 % sous 1,4 bar');
+    R.setSettings({ ppo2: 2 });
+    ok(R.errors('PE', 'Mf2', ['Pn'], 40, 32), 'valeur hors choix : 1,6 bar (40 m au nitrox 32 %)');
+    ko(R.errors('PE', 'Mf2', ['Pn'], 41, 32), /40 m max \(PpO₂ 1,6 bar\)/, 'jamais au-delà de 1,6 bar');
+  } finally {
+    R.setSettings({});
+  }
+});

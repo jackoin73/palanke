@@ -36,17 +36,32 @@ function levelBadge(diver) {
 }
 
 /**
- * Étiquettes complètes : niveau, qualifications, nitrox, âge des mineurs, formation en cours.
+ * Âge affiché à côté du plongeur selon les paramètres : « 15 ans » (mineurs seulement, par défaut),
+ * l'âge de tous ceux dont on connaît la date de naissance, ou jamais.
+ * @param {Diver} diver
+ * @returns {string} '' si l'âge n'est pas affiché
+ */
+function ageTag(diver) {
+  const age = ageAt(diver);
+  const { age: shown } = currentSettings();
+  if (age == null || shown === 'jamais' || (shown === 'mineurs' && age >= 18)) return '';
+  return age + ' ans';
+}
+
+/**
+ * Étiquettes complètes : niveau, qualifications, nitrox, âge, formation en cours (nitrox, âge et formation
+ * selon les paramètres d'affichage).
  * @param {Diver} diver
  */
 function diverTags(diver) {
-  const age = ageAt(diver);
+  const settings = currentSettings();
   const trainings = [diver.form, diver.fnx && 'Nitrox'].filter(Boolean).join(', ');
+  const nitrox = diver.nx === 'PNC' ? 'Nitrox conf.' : diver.nx ? 'Nitrox' : '';
   const details = [
     (diver.ext || []).join(' '),
-    diver.nx === 'PNC' ? 'Nitrox conf.' : diver.nx ? 'Nitrox' : '',
-    age != null && age < 18 ? age + ' ans' : '',
-    trainings ? '→ ' + trainings : '',
+    settings.nitrox ? nitrox : '',
+    ageTag(diver),
+    trainings && settings.formation ? '→ ' + trainings : '',
   ]
     .filter(Boolean)
     .join(' · ');

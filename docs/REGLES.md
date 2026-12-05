@@ -49,7 +49,9 @@ PA-12 / PA-20 : 16 ans minimum · PA-40 : 17 ans · PA-60 : majeur. 2 à 3 plong
 
 - PN : mélanges ≤ 40 % d'O₂ ; au-delà : PN-C.
 - L'encadrant doit être PN-C ; enseignement et baptême au nitrox : **E2 + PN-C** minimum.
-- PpO₂ max 1,6 bar ; 60 m max.
+- PpO₂ max 1,6 bar ; 60 m max. Le DP peut choisir une PpO₂ maximale plus prudente dans les **Paramètres**
+  (1,2 à 1,6 bar, jamais au-delà) : la profondeur max contrôlée est alors `⌊(PpO₂ / part d'O₂ − 1) × 10⌋`
+  (ex. nitrox 32 % : 40 m à 1,6 bar, 33 m à 1,4 bar).
 - PN accessible dès le N1 ; **PN-C** (et sa formation) **à partir du N2** (conditions d'accès FFESSM).
 
 ## Directeur de plongée (art. A322-72, annexe III-15a)
@@ -74,3 +76,6 @@ PA-12 / PA-20 : 16 ans minimum · PA-40 : 17 ans · PA-60 : majeur. 2 à 3 plong
 - Nitrox dans l'espace 0-6 m (absent des tableaux) : traité comme 0-12 m.
 - Initiateur ouvert à partir du N2 (règle d'accès FFESSM, absente du Code du sport).
 - Le DP peut toujours passer outre une règle bloquante (« dérogation DP ») : elle est inscrite sur la fiche.
+- Alerte « Sortie prévue dépassée » (choix de l'appli, pas une règle du Code du sport) : palanquée encore à l'eau
+  après son heure d'immersion + sa durée prévue, plus un délai choisi par le DP dans les Paramètres
+  (0, 5, 10 ou 15 min ; 5 par défaut).

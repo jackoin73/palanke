@@ -324,11 +324,60 @@ function cleanOutings(raw, knownIds) {
 }
 
 /* =========================================================================
+ * Paramètres du DP (écran Paramètres)
+ * ========================================================================= */
+
+/**
+ * Préférences du DP, enregistrées avec les données (et donc dans les sauvegardes).
+ * @typedef {Object} Settings
+ * @property {number} ppo2       PpO₂ maximale au nitrox (bar, voir PPO2_CHOICES dans js/rules.js).
+ * @property {number} retard     Délai de l'alerte « Sortie prévue dépassée » (min, voir OVERDUE_DELAY_CHOICES).
+ * @property {'mineurs'|'tous'|'jamais'} age  Âge affiché à côté des plongeurs : mineurs seulement, tous, jamais.
+ * @property {boolean} nitrox    Étiquette « Nitrox » / « Nitrox conf. » affichée à côté des plongeurs.
+ * @property {boolean} formation Formation en cours (« → N3 ») affichée à côté des plongeurs.
+ * @property {number} prof       Profondeur max du site d'une nouvelle sortie (m).
+ * @property {number} duree      Durée de référence d'une nouvelle sortie (min).
+ */
+
+/** Choix possibles de l'âge affiché. */
+const AGE_DISPLAY_CHOICES = ['mineurs', 'tous', 'jamais'];
+
+/** @returns {Settings} paramètres par défaut (ceux de l'appli avant l'écran Paramètres) */
+const defaultSettings = () => ({
+  ppo2: REGULATORY_MAX_PPO2,
+  retard: DEFAULT_OVERDUE_DELAY,
+  age: 'mineurs',
+  nitrox: true,
+  formation: true,
+  prof: 40,
+  duree: DEFAULT_DURATION,
+});
+
+/**
+ * Paramètres lus d'un fichier : chaque valeur inconnue ou invalide est remplacée par sa valeur par défaut.
+ * @param {*} raw
+ * @returns {Settings}
+ */
+function cleanSettings(raw) {
+  const settings = defaultSettings();
+  if (!isPlainObject(raw)) return settings;
+  if (PPO2_CHOICES.includes(raw.ppo2)) settings.ppo2 = raw.ppo2;
+  if (OVERDUE_DELAY_CHOICES.includes(raw.retard)) settings.retard = raw.retard;
+  settings.age = cleanChoice(raw.age, AGE_DISPLAY_CHOICES, settings.age);
+  if (typeof raw.nitrox === 'boolean') settings.nitrox = raw.nitrox;
+  if (typeof raw.formation === 'boolean') settings.formation = raw.formation;
+  settings.prof = +cleanNumber(raw.prof, ...OUTING_NUMBER_FIELDS.prof.slice(0, 2), settings.prof);
+  settings.duree = +cleanNumber(raw.duree, ...OUTING_NUMBER_FIELDS.duree.slice(0, 2), settings.duree);
+  return settings;
+}
+
+/* =========================================================================
  * Fichiers complets
  * ========================================================================= */
 
 /**
- * Données de l'appli (stockage du navigateur, sauvegarde, données d'exemple), nettoyées.
+ * Données de l'appli (stockage du navigateur, sauvegarde, données d'exemple), nettoyées. Une sauvegarde
+ * sans paramètres (versions précédentes) reçoit les paramètres par défaut.
  * @param {*} raw objet lu (JSON.parse)
  * @returns {AppState}
  * @throws {Error} si ce ne sont pas des données Palanké (pas de liste de plongeurs)
@@ -342,6 +391,7 @@ function cleanAppState(raw) {
     divers,
     sorties,
     cur: sorties.some((outing) => outing.id === raw.cur) ? raw.cur : sorties.at(-1)?.id || null,
+    reglages: cleanSettings(raw.reglages),
   };
   if (raw.sheetOrientation === 'portrait' || raw.sheetOrientation === 'paysage') data.sheetOrientation = raw.sheetOrientation;
   return data;
