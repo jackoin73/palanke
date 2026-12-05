@@ -60,7 +60,7 @@ const deepCopy = (data) => JSON.parse(JSON.stringify(data));
  * Rangée de boutons à choix unique (remplace les listes déroulantes, plus pratiques au doigt).
  * Chaque bouton porte l'attribut `attribute="clé"` : c'est lui que lit le gestionnaire de clics.
  *
- * @param {Object<string, string>} options  clé → libellé (le libellé peut contenir du HTML déjà échappé)
+ * @param {Object<string, string>} options  clé (échappée ici) → libellé (HTML : à échapper par l'appelant)
  * @param {?string} selected                clé du bouton actif (undefined/null valent '')
  * @param {string} attribute                nom de l'attribut data-* porté par chaque bouton
  * @param {(key: string) => boolean} [isDisabled]  boutons grisés
@@ -71,7 +71,7 @@ function segmentedButtons(options, selected, attribute, isDisabled = () => false
   const buttons = Object.entries(options).map(([key, label]) => {
     const active = key == (selected ?? '') ? 'active' : '';
     const disabled = isDisabled(key) ? 'disabled' : '';
-    return `<button type="button" ${extraAttributes} ${attribute}="${key}" class="${active}" ${disabled}>${label}</button>`;
+    return `<button type="button" ${extraAttributes} ${attribute}="${escapeHtml(key)}" class="${active}" ${disabled}>${label}</button>`;
   });
   return `<div class="segmented">${buttons.join('')}</div>`;
 }

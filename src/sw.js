@@ -24,6 +24,7 @@ const FILES = [
   'js/dialog.js',
   'js/rules.js',
   'js/planner.js',
+  'js/data.js',
   'js/state.js',
   'js/views/divers.js',
   'js/views/outing.js',

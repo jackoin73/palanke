@@ -3,7 +3,7 @@
  *
  * Toutes les données (plongeurs, sorties, palanquées) vivent dans l'objet `state`,
  * enregistré en JSON dans le localStorage du navigateur : rien ne quitte l'appareil.
- * Dépend de js/rules.js (pour la mise à niveau des anciennes données).
+ * Dépend de js/data.js (vérification et mise à niveau des données lues).
  */
 
 /* =========================================================================
@@ -31,89 +31,24 @@ if (ENVIRONMENT === 'dev') document.documentElement.classList.add('dev');
  * @property {'paysage'|'portrait'} [sheetOrientation] Format de la fiche de sécurité (paysage par défaut).
  */
 
-/** @type {AppState} */
-let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || { club: '', divers: [], sorties: [], cur: null };
+/**
+ * Données de l'appli, lues dans le navigateur puis vérifiées et mises à niveau (voir js/data.js).
+ * @type {AppState}
+ */
+let state = cleanAppState(JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || { club: '', divers: [] });
 
 /** Enregistre l'état dans le navigateur. À appeler après chaque modification. */
 const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 
 /**
- * Remplace toutes les données (restauration d'une sauvegarde, données d'exemple).
- * @param {AppState} data
+ * Remplace toutes les données (restauration d'une sauvegarde, données d'exemple), après vérification.
+ * @param {*} data données lues dans un fichier
+ * @throws {Error} si ce ne sont pas des données Palanké
  */
 function replaceState(data) {
-  state = data;
-  migrateState();
+  state = cleanAppState(data);
   saveState();
 }
-
-/**
- * Met à niveau les données enregistrées par les anciennes versions de l'appli.
- * Chaque étape est sans effet sur des données déjà à jour.
- */
-function migrateState() {
-  state.divers.forEach(migrateDiver);
-  state.sorties.forEach(migrateOuting);
-}
-
-/** @param {Diver} diver */
-function migrateDiver(diver) {
-  // Anciennes versions : E2 / E3 / E4 étaient des niveaux de plongeur.
-  if (['E2', 'E3', 'E4'].includes(diver.niv)) {
-    diver.enc = diver.niv;
-    diver.niv = 'N4';
-  }
-
-  // Anciennes versions : liste « apt » mêlant aptitudes et qualifications.
-  const oldAptitudes = diver.apt || [];
-  delete diver.apt;
-  if (oldAptitudes.includes('E1') && !diver.enc) diver.enc = 'E1';
-
-  // Qualification d'enseignant : E1..E4 → INI / MF1 / MF2, puis cohérence avec le niveau.
-  diver.enc = { E1: 'INI', E2: 'INI', E3: 'MF1', E4: 'MF2' }[diver.enc] || diver.enc || '';
-  if (!isTeachingAllowed(diver.niv, diver.enc)) diver.enc = '';
-
-  diver.nx = { NX: 'PN', NXC: 'PNC' }[diver.nx] || diver.nx || '';
-  diver.ext ??= oldAptitudes.filter((code) => (EXTRA_QUALIFICATIONS[diver.niv] || []).includes(code));
-  diver.dn ??= '';
-
-  // Formation : l'ancien champ texte pouvait contenir le nitrox.
-  if (diver.form === 'Nitrox conf.') diver.form = '';
-  if (diver.form === 'Nitrox') {
-    diver.fnx = true;
-    diver.form = '';
-  }
-  if (diver.form && !NEXT_LEVEL[diver.niv]?.includes(diver.form) && !TRAINING_DEPTH[diver.form]) diver.form = '';
-
-  // Nitrox confirmé et sa formation réservés aux N2 et plus.
-  if (!isNitroxAllowed(diver.niv, diver.nx)) diver.nx = 'PN';
-  if (!canTrainNitrox(diver)) diver.fnx = false;
-}
-
-/** @param {Outing} outing */
-function migrateOuting(outing) {
-  // Anciennes activités : ENC (encadrant), PA, BAP → exploration ; SUR (surface) → interrupteur du DP.
-  for (const id in outing.parts) {
-    const activity = outing.parts[id];
-    if (activity === 'SUR') {
-      if (id === outing.dp) {
-        outing.dpS = true;
-        outing.parts[id] = 'PE';
-      } else {
-        delete outing.parts[id];
-      }
-    } else if (activity !== 'ENS') {
-      outing.parts[id] = 'PE';
-    }
-  }
-  outing.duree ??= 45;
-  // Anciens types de palanquée PA / BAP : désormais déduits de la composition.
-  (outing.pals || []).forEach((group) => {
-    if (group.t !== 'ENS') group.t = 'PE';
-  });
-}
-
-migrateState();
 
 /* =========================================================================
  * Accès aux données

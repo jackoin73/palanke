@@ -82,7 +82,7 @@ const groupsOnPage = (page, layout) => (page ? layout.groupsOnOtherPages : layou
 function sheetDiverCells(diver, leaderRole) {
   if (!diver) return '<td></td><td></td>';
   const role = leaderRole ? ` <span class="leader-role">· ${leaderRole}</span>` : '';
-  return `<td><b>${escapeHtml(diver.nom.toUpperCase())}</b> ${escapeHtml(diver.prenom)}${role}</td><td>${DISPLAY_LEVEL_LABELS[displayLevel(diver)]} · ${aptitudeSummary(diver)}</td>`;
+  return `<td><b>${escapeHtml(diver.nom.toUpperCase())}</b> ${escapeHtml(diver.prenom)}${role}</td><td>${escapeHtml(`${DISPLAY_LEVEL_LABELS[displayLevel(diver)]} · ${aptitudeSummary(diver)}`)}</td>`;
 }
 
 /**
@@ -124,10 +124,10 @@ function renderSheetGroup(group, number, layout) {
 function renderSheetHeader(outing, pageCount) {
   const director = findDiver(outing.dp);
   const directorText = director
-    ? `${escapeHtml(director.nom.toUpperCase() + ' ' + director.prenom)} – ${DISPLAY_LEVEL_LABELS[displayLevel(director)]}${outing.dpS ? ' (surface)' : ''}`
+    ? `${escapeHtml(director.nom.toUpperCase() + ' ' + director.prenom)} – ${escapeHtml(DISPLAY_LEVEL_LABELS[displayLevel(director)])}${outing.dpS ? ' (surface)' : ''}`
     : '';
   return `<div class="sheet-header"><b class="sheet-title">Fiche de sécurité — ${escapeHtml(state.club || 'Club')}</b><span>Page 1/${pageCount}</span></div>
-<table class="sheet-info"><tr><td><b>Date :</b> ${formatDate(outing.date)}</td><td><b>Site :</b> ${escapeHtml(outing.site)}</td><td><b>Plongée n° :</b> ${escapeHtml(outing.n)}</td><td><b>Prof. max du site :</b> ${escapeHtml(outing.prof)} m</td><td><b>Durée de référence :</b> ${escapeHtml(outing.duree ?? DEFAULT_DURATION)} min</td></tr>
+<table class="sheet-info"><tr><td><b>Date :</b> ${escapeHtml(formatDate(outing.date))}</td><td><b>Site :</b> ${escapeHtml(outing.site)}</td><td><b>Plongée n° :</b> ${escapeHtml(outing.n)}</td><td><b>Prof. max du site :</b> ${escapeHtml(outing.prof)} m</td><td><b>Durée de référence :</b> ${escapeHtml(outing.duree ?? DEFAULT_DURATION)} min</td></tr>
 <tr><td colspan="2"><b>Directeur de plongée :</b> ${directorText}</td><td colspan="3"><b>Bateau / lieu :</b> ${escapeHtml(outing.bateau)}</td></tr></table>`;
 }
 
@@ -155,7 +155,7 @@ function renderSheetFooter(outing, page, pageCount) {
       `<span><b>Total plongeurs :</b> ${divers} · <b>Palanquées :</b> ${outing.pals.length}${pageNumber}</span>` +
       (derogations.length ? `<span class="derogations"><b>Dérogations du DP :</b> ${derogations.join(' · ')}</span>` : '');
   } else {
-    left = `<span>Fiche de sécurité — ${formatDate(outing.date)} · ${escapeHtml(outing.site)} — page ${page + 1}/${pageCount}</span>`;
+    left = `<span>Fiche de sécurité — ${escapeHtml(formatDate(outing.date))} · ${escapeHtml(outing.site)} — page ${page + 1}/${pageCount}</span>`;
   }
   return `<div class="sheet-footer">${left}<span class="sheet-signature"><b>Signature du DP :</b></span></div>`;
 }

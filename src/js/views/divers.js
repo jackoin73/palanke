@@ -30,9 +30,9 @@ function aptitudeSummary(diver) {
  * @param {Diver} diver
  */
 function levelBadge(diver) {
-  if (isMonitorLevel(diver.enc)) return `<span class="badge dark">${diver.enc}</span>`;
+  if (isMonitorLevel(diver.enc)) return `<span class="badge dark">${escapeHtml(diver.enc)}</span>`;
   const teaching = diver.enc ? ` <span class="badge dark">${teacherLabel(diver)} ${TEACHING_LABELS[diver.enc]}</span>` : '';
-  return `<span class="badge">${LEVEL_LABELS[diver.niv]}</span>${teaching}`;
+  return `<span class="badge">${escapeHtml(LEVEL_LABELS[diver.niv])}</span>${teaching}`;
 }
 
 /**
@@ -46,7 +46,7 @@ function diverTags(diver) {
   const minor = age != null && age < 18 ? ' · ' + age + ' ans' : '';
   const trainings = [diver.form, diver.fnx && 'Nitrox'].filter(Boolean).join(', ');
   const training = diver.form || diver.fnx ? ' · → ' + trainings : '';
-  return `${levelBadge(diver)} <small>${extras} ${nitrox}${minor}${training}</small>`;
+  return `${levelBadge(diver)} <small>${escapeHtml(`${extras} ${nitrox}${minor}${training}`)}</small>`;
 }
 
 /* =========================================================================
@@ -67,7 +67,7 @@ function matchesDiverFilters(diver) {
 function caciLabel(diver) {
   if (!diver.caci) return '<small>CACI ?</small>';
   const expiredStyle = diver.caci < todayIso() ? 'color:var(--error);font-weight:700' : '';
-  return `<small style="${expiredStyle}">CACI ${formatDate(diver.caci)}</small>`;
+  return `<small style="${expiredStyle}">CACI ${escapeHtml(formatDate(diver.caci))}</small>`;
 }
 
 /** @returns {{content: string, actions: string}} */
@@ -76,7 +76,7 @@ function renderDiversScreen() {
 
   const rows = divers.map(
     (diver) =>
-      `<div class="list-row" data-action="edit-diver" data-diver-id="${diver.id}" style="cursor:pointer">` +
+      `<div class="list-row" data-action="edit-diver" data-diver-id="${escapeHtml(diver.id)}" style="cursor:pointer">` +
       `<span class="name">${escapeHtml(diver.nom.toUpperCase())} ${escapeHtml(diver.prenom)}</span>${diverTags(diver)}` +
       `<span class="spacer"></span>${caciLabel(diver)}</div>`,
   );
@@ -170,8 +170,8 @@ ${teachingField}
 ${nitroxField}
 ${trainingField}
 ${nitroxTrainingField}
-<div class="fields"><div><label>CACI valide jusqu'au</label><input type="date" data-diver-field="caci" value="${diver.caci || ''}"></div><div><label>Téléphone</label><input type="tel" data-diver-field="tel" value="${escapeHtml(diver.tel)}"></div></div>
-<div class="fields"><div><label>Date de naissance</label><input type="date" data-diver-field="dn" value="${diver.dn || ''}"></div></div>
+<div class="fields"><div><label>CACI valide jusqu'au</label><input type="date" data-diver-field="caci" value="${escapeHtml(diver.caci)}"></div><div><label>Téléphone</label><input type="tel" data-diver-field="tel" value="${escapeHtml(diver.tel)}"></div></div>
+<div class="fields"><div><label>Date de naissance</label><input type="date" data-diver-field="dn" value="${escapeHtml(diver.dn)}"></div></div>
 <div class="row" style="margin-top:18px">${deleteButton}<span class="spacer"></span><button data-action="close-editor">Annuler</button><button class="dark" data-action="save-diver">Enregistrer</button></div></div>`;
 }
 

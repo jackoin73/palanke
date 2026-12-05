@@ -2,6 +2,9 @@
 
 ## [Non publié]
 
+### Corrections
+- **Sécurité** : une sauvegarde ou une sortie reçue d'un autre appareil est vérifiée avant d'être utilisée ; un fichier piégé ne peut plus exécuter de code dans l'appli ni la bloquer (valeurs invalides écartées, références à des plongeurs inconnus retirées).
+
 ## [1.0.0] – 2026-12-04
 
 ### Palanquées

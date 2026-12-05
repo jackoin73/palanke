@@ -32,7 +32,7 @@ function renderOutingTabs() {
     .slice(-RECENT_OUTINGS_SHOWN);
   const tabs = recent.map(
     (outing) =>
-      `<button data-outing-id="${outing.id}" class="${outing.id == state.cur ? 'active' : ''}">${formatDate(outing.date).slice(0, 5)} · ${escapeHtml(outing.site || '?')} · P${outing.n}</button>`,
+      `<button data-outing-id="${escapeHtml(outing.id)}" class="${outing.id == state.cur ? 'active' : ''}">${escapeHtml(formatDate(outing.date).slice(0, 5))} · ${escapeHtml(outing.site || '?')} · P${escapeHtml(outing.n)}</button>`,
   );
   return `<div class="outing-tabs">${tabs.join('')}<button data-action="new-outing">+ Nouvelle</button><button data-action="open-import" title="Ajouter une sortie reçue d'un autre appareil (fichier .json)">Importer</button></div>`;
 }
@@ -40,9 +40,9 @@ function renderOutingTabs() {
 /** Champs de la sortie. `data-outing-field` porte le nom du champ enregistré. */
 function renderOutingFields(outing) {
   return `<div class="fields">
-<div><label>Club</label><input data-setting="club" value="${escapeHtml(state.club)}"></div><div><label>Date</label><input type="date" data-outing-field="date" value="${outing.date}"></div>
-<div><label>Site</label><input data-outing-field="site" value="${escapeHtml(outing.site)}"></div><div><label>Plongée n°</label><input type="number" data-outing-field="n" value="${outing.n}"></div>
-<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" data-outing-field="prof" value="${outing.prof}"></div><div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" data-outing-field="duree" value="${outing.duree ?? DEFAULT_DURATION}"></div><div><label>Bateau / lieu</label><input data-outing-field="bateau" value="${escapeHtml(outing.bateau)}"></div></div>`;
+<div><label>Club</label><input data-setting="club" value="${escapeHtml(state.club)}"></div><div><label>Date</label><input type="date" data-outing-field="date" value="${escapeHtml(outing.date)}"></div>
+<div><label>Site</label><input data-outing-field="site" value="${escapeHtml(outing.site)}"></div><div><label>Plongée n°</label><input type="number" data-outing-field="n" value="${escapeHtml(outing.n)}"></div>
+<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" data-outing-field="prof" value="${escapeHtml(outing.prof)}"></div><div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" data-outing-field="duree" value="${escapeHtml(outing.duree ?? DEFAULT_DURATION)}"></div><div><label>Bateau / lieu</label><input data-outing-field="bateau" value="${escapeHtml(outing.bateau)}"></div></div>`;
 }
 
 /**
@@ -74,7 +74,7 @@ function renderParticipants(outing) {
 
   const rows = divers.map((diver) => {
     const options = { '': '—', ...Object.fromEntries(activitiesFor(diver).map((activity) => [activity, ACTIVITY_LABELS[activity]])) };
-    const choice = segmentedButtons(options, outing.parts[diver.id], 'data-activity', undefined, `data-diver-id="${diver.id}"`);
+    const choice = segmentedButtons(options, outing.parts[diver.id], 'data-activity', undefined, `data-diver-id="${escapeHtml(diver.id)}"`);
     return `<div class="list-row participant-row ${outing.parts[diver.id] ? '' : 'absent'}"><span class="name">${escapeHtml(displayName(diver))}</span>${diverTags(diver)}<span class="spacer"></span>${choice}</div>`;
   });
   return `<div class="list">${rows.join('')}</div>`;

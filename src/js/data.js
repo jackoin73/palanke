@@ -1,0 +1,329 @@
+/**
+ * Palanké — données lues : vérification, nettoyage et mise à niveau.
+ *
+ * Toute donnée qui entre dans l'appli passe par ici : stockage du navigateur, sauvegarde restaurée,
+ * fichier de sortie reçu d'un autre appareil, données d'exemple. Un fichier peut venir de n'importe qui :
+ * on n'en garde que des valeurs du bon type et du bon format (identifiants, dates, heures, nombres,
+ * niveaux connus…), et les références à des plongeurs inconnus sont retirées. L'affichage échappe en plus
+ * chaque valeur (escapeHtml) : un fichier piégé ne peut ni exécuter de code ni casser l'écran.
+ *
+ * Les anciens formats enregistrés par les versions précédentes sont convertis au passage (migrateDiver,
+ * migrateOuting). Dépend de js/utils.js (newId) et de js/rules.js (niveaux, qualifications) ;
+ * SHARED_OUTING_TYPE est défini dans js/backup.js.
+ */
+
+/* =========================================================================
+ * Valeurs élémentaires
+ * ========================================================================= */
+
+/** Identifiant : lettres, chiffres, - et _ (les identifiants créés par l'appli en sont un cas particulier). */
+const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;
+/** Date AAAA-MM-JJ. */
+const DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+/** Heure HH:MM. */
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Longueur maximale d'un texte libre (nom, site, paliers…). */
+const MAX_TEXT_LENGTH = 200;
+
+/**
+ * Identifiant valide ? (Les noms des propriétés des objets JavaScript, comme « constructor »,
+ * sont refusés : ils serviraient de clés dans `parts`.)
+ * @param {*} value
+ */
+const isValidId = (value) => typeof value === 'string' && ID_PATTERN.test(value) && !(value in Object.prototype);
+
+/**
+ * Texte libre : une chaîne (ou un nombre), raccourcie ; sinon ''.
+ * @param {*} value
+ * @returns {string}
+ */
+function cleanText(value, maxLength = MAX_TEXT_LENGTH) {
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return typeof value === 'string' ? value.slice(0, maxLength) : '';
+}
+
+/**
+ * Date AAAA-MM-JJ, ou '' si la valeur n'en est pas une.
+ * @param {*} value
+ * @returns {string}
+ */
+const cleanDate = (value) => (typeof value === 'string' && DATE_PATTERN.test(value) ? value : '');
+
+/**
+ * Heure HH:MM, ou ''.
+ * @param {*} value
+ * @returns {string}
+ */
+const cleanTime = (value) => (typeof value === 'string' && TIME_PATTERN.test(value) ? value : '');
+
+/**
+ * Nombre saisi (profondeur, durée…) : gardé tel quel (nombre, ou texte d'un champ de saisie) s'il est
+ * compris entre `min` et `max` ; sinon `fallback`.
+ * @param {*} value
+ * @param {number} min
+ * @param {number} max
+ * @param {number|''} [fallback='']
+ * @returns {number|string}
+ */
+function cleanNumber(value, min, max, fallback = '') {
+  if (value === '' || value == null) return fallback;
+  const isNumeric = typeof value === 'number' || (typeof value === 'string' && /^\s*\d+([.,]\d+)?\s*$/.test(value));
+  const number = typeof value === 'string' ? Number(value.replace(',', '.')) : value;
+  return isNumeric && Number.isFinite(number) && number >= min && number <= max ? value : fallback;
+}
+
+/**
+ * Valeur parmi les clés autorisées, sinon `fallback`.
+ * @param {*} value
+ * @param {string[]} allowed
+ * @param {string} fallback
+ */
+const cleanChoice = (value, allowed, fallback) => (typeof value === 'string' && allowed.includes(value) ? value : fallback);
+
+/** Objet simple (ni tableau, ni null) ? */
+const isPlainObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/* =========================================================================
+ * Plongeurs
+ * ========================================================================= */
+
+/**
+ * Plongeur lu d'un fichier : champs de base au bon type, puis anciens formats convertis
+ * et valeurs impossibles (niveau inconnu, qualification incohérente…) corrigées.
+ * @param {*} raw
+ * @returns {?Diver} null si ce n'est pas un plongeur
+ */
+function cleanDiver(raw) {
+  if (!isPlainObject(raw)) return null;
+  const diver = {
+    id: isValidId(raw.id) ? raw.id : newId(),
+    nom: cleanText(raw.nom),
+    prenom: cleanText(raw.prenom),
+    niv: cleanText(raw.niv, 10),
+    enc: cleanText(raw.enc, 10),
+    ext: Array.isArray(raw.ext) ? raw.ext.map((code) => cleanText(code, 10)) : undefined,
+    nx: cleanText(raw.nx, 10),
+    form: cleanText(raw.form, 20),
+    fnx: raw.fnx === true,
+    dn: cleanDate(raw.dn),
+    caci: cleanDate(raw.caci),
+    tel: cleanText(raw.tel, 40),
+  };
+  if (diver.ext === undefined) delete diver.ext; // reconstruit par migrateDiver depuis l'ancien champ « apt »
+  if (Array.isArray(raw.apt)) diver.apt = raw.apt.map((code) => cleanText(code, 10));
+  if (raw.min === true) diver.min = true;
+
+  migrateDiver(diver);
+
+  // Valeurs connues uniquement (après conversion des anciens formats).
+  diver.niv = cleanChoice(diver.niv, Object.keys(LEVEL_LABELS), 'N1');
+  diver.enc = cleanChoice(diver.enc, Object.keys(TEACHING_LABELS), '');
+  if (!isTeachingAllowed(diver.niv, diver.enc)) diver.enc = '';
+  diver.nx = cleanChoice(diver.nx, ['', 'PN', 'PNC'], '');
+  if (!isNitroxAllowed(diver.niv, diver.nx)) diver.nx = 'PN';
+  const allowedExtras = EXTRA_QUALIFICATIONS[diver.niv] || [];
+  diver.ext = [...new Set(diver.ext.filter((code) => allowedExtras.includes(code)))];
+  diver.form = cleanChoice(diver.form, Object.keys(TRAINING_DEPTH), ''); // brevet ou qualification connu
+  if (!canTrainNitrox(diver)) diver.fnx = false;
+  return diver;
+}
+
+/**
+ * Met à niveau un plongeur enregistré par une ancienne version de l'appli (sans effet sur une fiche à jour).
+ * @param {Diver} diver modifié sur place
+ */
+function migrateDiver(diver) {
+  // Anciennes versions : E2 / E3 / E4 étaient des niveaux de plongeur.
+  if (['E2', 'E3', 'E4'].includes(diver.niv)) {
+    diver.enc = diver.niv;
+    diver.niv = 'N4';
+  }
+
+  // Anciennes versions : liste « apt » mêlant aptitudes et qualifications.
+  const oldAptitudes = diver.apt || [];
+  delete diver.apt;
+  if (oldAptitudes.includes('E1') && !diver.enc) diver.enc = 'E1';
+
+  // Qualification d'enseignant : E1..E4 → INI / MF1 / MF2, puis cohérence avec le niveau.
+  diver.enc = { E1: 'INI', E2: 'INI', E3: 'MF1', E4: 'MF2' }[diver.enc] || diver.enc || '';
+  if (!isTeachingAllowed(diver.niv, diver.enc)) diver.enc = '';
+
+  diver.nx = { NX: 'PN', NXC: 'PNC' }[diver.nx] || diver.nx || '';
+  diver.ext ??= oldAptitudes.filter((code) => (EXTRA_QUALIFICATIONS[diver.niv] || []).includes(code));
+  diver.dn ??= '';
+
+  // Formation : l'ancien champ texte pouvait contenir le nitrox.
+  if (diver.form === 'Nitrox conf.') diver.form = '';
+  if (diver.form === 'Nitrox') {
+    diver.fnx = true;
+    diver.form = '';
+  }
+
+  // Nitrox confirmé et sa formation réservés aux N2 et plus.
+  if (!isNitroxAllowed(diver.niv, diver.nx)) diver.nx = 'PN';
+  if (!canTrainNitrox(diver)) diver.fnx = false;
+}
+
+/**
+ * Liste de plongeurs lue d'un fichier : plongeurs valides, identifiants uniques
+ * (un identifiant en double est remplacé : ses références éventuelles sont alors perdues).
+ * @param {*} raw
+ * @returns {Diver[]}
+ */
+function cleanDivers(raw) {
+  const seen = new Set();
+  return (Array.isArray(raw) ? raw : []).map(cleanDiver).filter(Boolean).map((diver) => {
+    if (seen.has(diver.id)) diver.id = newId();
+    seen.add(diver.id);
+    return diver;
+  });
+}
+
+/* =========================================================================
+ * Sorties et palanquées
+ * ========================================================================= */
+
+/**
+ * Palanquée lue d'un fichier. Seuls les plongeurs connus et pas encore placés dans la sortie sont gardés.
+ * @param {*} raw
+ * @param {Set<string>} knownIds identifiants des plongeurs du fichier
+ * @param {Set<string>} placedIds plongeurs déjà placés dans une palanquée de la sortie (complété ici)
+ * @returns {?Group}
+ */
+function cleanGroup(raw, knownIds, placedIds) {
+  if (!isPlainObject(raw)) return null;
+  const takeDiver = (id) => {
+    if (!knownIds.has(id) || placedIds.has(id)) return false;
+    placedIds.add(id);
+    return true;
+  };
+  const leader = takeDiver(raw.g) ? raw.g : null;
+  return {
+    id: isValidId(raw.id) ? raw.id : newId(),
+    t: raw.t === 'ENS' ? 'ENS' : 'PE', // anciens types PA / BAP : désormais déduits de la composition
+    g: leader,
+    m: (Array.isArray(raw.m) ? raw.m : []).filter(takeDiver),
+    pp: cleanNumber(raw.pp, 0, 200),
+    dp: cleanNumber(raw.dp, 0, 999),
+    gaz: cleanNumber(raw.gaz, 21, 100, 21),
+    hi: cleanTime(raw.hi),
+    hs: cleanTime(raw.hs),
+    pr: cleanNumber(raw.pr, 0, 200),
+    dr: cleanNumber(raw.dr, 0, 999),
+    pl: cleanText(raw.pl),
+    der: raw.der === true,
+  };
+}
+
+/**
+ * Sortie lue d'un fichier : champs au bon format, participants et palanquées limités aux plongeurs connus,
+ * anciens formats convertis.
+ * @param {*} raw
+ * @param {Set<string>} knownIds identifiants des plongeurs du fichier
+ * @returns {?Outing}
+ */
+function cleanOuting(raw, knownIds) {
+  if (!isPlainObject(raw)) return null;
+  const parts = {};
+  for (const [id, activity] of Object.entries(isPlainObject(raw.parts) ? raw.parts : {})) {
+    if (knownIds.has(id) && typeof activity === 'string') parts[id] = activity;
+  }
+  const placedIds = new Set();
+  const outing = {
+    id: isValidId(raw.id) ? raw.id : newId(),
+    date: cleanDate(raw.date),
+    site: cleanText(raw.site),
+    n: cleanNumber(raw.n, 1, 99, 1),
+    prof: cleanNumber(raw.prof, 0, 200),
+    duree: cleanNumber(raw.duree, 1, 999, 45),
+    dp: knownIds.has(raw.dp) ? raw.dp : '',
+    dpS: raw.dpS === true,
+    bateau: cleanText(raw.bateau),
+    parts,
+    pals: (Array.isArray(raw.pals) ? raw.pals : []).map((group) => cleanGroup(group, knownIds, placedIds)).filter(Boolean),
+  };
+  if (typeof raw.secours === 'string') outing.secours = cleanText(raw.secours); // ancien champ, plus affiché
+  migrateOuting(outing);
+  return outing;
+}
+
+/**
+ * Met à niveau une sortie enregistrée par une ancienne version de l'appli.
+ * @param {Outing} outing modifiée sur place
+ */
+function migrateOuting(outing) {
+  // Anciennes activités : ENC (encadrant), PA, BAP → exploration ; SUR (surface) → interrupteur du DP.
+  for (const id in outing.parts) {
+    const activity = outing.parts[id];
+    if (activity === 'SUR') {
+      if (id === outing.dp) {
+        outing.dpS = true;
+        outing.parts[id] = 'PE';
+      } else {
+        delete outing.parts[id];
+      }
+    } else if (activity !== 'ENS') {
+      outing.parts[id] = 'PE';
+    }
+  }
+}
+
+/**
+ * Liste de sorties : sorties valides, identifiants uniques.
+ * @param {*} raw
+ * @param {Set<string>} knownIds
+ * @returns {Outing[]}
+ */
+function cleanOutings(raw, knownIds) {
+  const seen = new Set();
+  return (Array.isArray(raw) ? raw : []).map((outing) => cleanOuting(outing, knownIds)).filter(Boolean).map((outing) => {
+    if (seen.has(outing.id)) outing.id = newId();
+    seen.add(outing.id);
+    return outing;
+  });
+}
+
+/* =========================================================================
+ * Fichiers complets
+ * ========================================================================= */
+
+/**
+ * Données de l'appli (stockage du navigateur, sauvegarde, données d'exemple), nettoyées.
+ * @param {*} raw objet lu (JSON.parse)
+ * @returns {AppState}
+ * @throws {Error} si ce ne sont pas des données Palanké (pas de liste de plongeurs)
+ */
+function cleanAppState(raw) {
+  if (!isPlainObject(raw) || !Array.isArray(raw.divers)) throw new Error('pas des données Palanké');
+  const divers = cleanDivers(raw.divers);
+  const sorties = cleanOutings(raw.sorties, new Set(divers.map((diver) => diver.id)));
+  const data = {
+    club: cleanText(raw.club),
+    divers,
+    sorties,
+    cur: sorties.some((outing) => outing.id === raw.cur) ? raw.cur : sorties.at(-1)?.id || null,
+  };
+  if (raw.sheetOrientation === 'portrait' || raw.sheetOrientation === 'paysage') data.sheetOrientation = raw.sheetOrientation;
+  return data;
+}
+
+/**
+ * Fichier de sortie partagée (voir buildSharedOuting dans js/backup.js), nettoyé : la sortie ne fait
+ * référence qu'aux plongeurs du fichier.
+ * @param {*} raw objet lu (JSON.parse)
+ * @returns {{palanke: string, version: number, club: string, sortie: Outing, divers: Diver[]}}
+ * @throws {Error} si ce n'est pas un fichier de sortie partagée
+ */
+function cleanSharedOuting(raw) {
+  if (!isPlainObject(raw) || raw.palanke !== SHARED_OUTING_TYPE || !Array.isArray(raw.divers) || !isPlainObject(raw.sortie)) {
+    throw new Error('pas une sortie Palanké');
+  }
+  const divers = cleanDivers(raw.divers);
+  return {
+    palanke: SHARED_OUTING_TYPE,
+    version: 1,
+    club: cleanText(raw.club),
+    sortie: cleanOuting(raw.sortie, new Set(divers.map((diver) => diver.id))),
+    divers,
+  };
+}
