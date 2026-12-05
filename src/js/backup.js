@@ -48,15 +48,18 @@ function loadDemoData() {
 function importFile(file) {
   const reader = new FileReader();
   reader.onload = async () => {
+    // Le contenu est vérifié et nettoyé avant tout usage (voir js/data.js) : le fichier peut venir de n'importe qui.
     let data;
+    let isSharedOuting;
     try {
-      data = JSON.parse(reader.result);
-      if (!data.divers) throw new Error('pas un fichier Palanké');
+      const raw = JSON.parse(reader.result);
+      isSharedOuting = raw?.palanke === SHARED_OUTING_TYPE;
+      data = isSharedOuting ? cleanSharedOuting(raw) : cleanAppState(raw);
     } catch {
       showMessage("Ce fichier n'est pas une sauvegarde Palanké.");
       return;
     }
-    if (data.palanke === SHARED_OUTING_TYPE) {
+    if (isSharedOuting) {
       await importSharedOuting(data);
       return;
     }
@@ -169,7 +172,10 @@ async function shareOuting(outing) {
   downloadJson(data, fileName);
 }
 
-/** Ajoute (ou remplace) une sortie partagée, après confirmation, et affiche ses palanquées. */
+/**
+ * Ajoute (ou remplace) une sortie partagée, après confirmation, et affiche ses palanquées.
+ * @param {object} shared fichier de partage déjà vérifié (cleanSharedOuting)
+ */
 async function importSharedOuting(shared) {
   const { outing, newDivers, existingOuting } = mergeSharedOuting(state, shared);
   const added = newDivers.length ? ` ${newDivers.length} plongeur(s) inconnu(s) seront ajoutés au fichier des plongeurs.` : '';
@@ -182,7 +188,6 @@ async function importSharedOuting(shared) {
   state.sorties = state.sorties.filter((other) => other !== existingOuting);
   state.sorties.push(outing);
   state.cur = outing.id;
-  migrateState();
   saveState();
   currentScreen = 'palanquees';
   selectedDiverId = null;

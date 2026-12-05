@@ -15,7 +15,8 @@ dans cet ordre ; ils partagent la même portée globale, chacun peut utiliser ce
 | `js/dialog.js` | Boîtes de dialogue de l'appli (confirmation, message). |
 | `js/rules.js` | **Règles réglementaires** (Code du sport, FFESSM) : aptitudes, contrôles d'une palanquée et d'une sortie. Chaque règle cite son article ; voir [REGLES.md](REGLES.md). |
 | `js/planner.js` | Génération automatique des palanquées et profondeur atteignable par une palanquée. |
-| `js/state.js` | Données enregistrées (`localStorage`), conversion des anciens formats, état de l'interface (écran, sélection…). |
+| `js/data.js` | **Données lues** (stockage, sauvegarde, sortie reçue, exemple) : vérification, nettoyage, conversion des anciens formats. |
+| `js/state.js` | Données enregistrées (`localStorage`), état de l'interface (écran, sélection…). |
 | `js/views/divers.js` | Écran « Plongeurs » : liste, filtres et fiche d'édition. |
 | `js/views/outing.js` | Écran « Sortie » : paramètres, DP, participants. |
 | `js/views/groups.js` | Écran « Palanquées » : cartes, déplacement des plongeurs, contrôles affichés. |
@@ -34,6 +35,8 @@ dans cet ordre ; ils partagent la même portée globale, chacun peut utiliser ce
 - **Événements** : les éléments portent des attributs `data-*` (`data-action="generate"`, `data-level="N2"`,
   `data-outing-field="site"`…) et `events.js` retrouve l'action correspondante (table `CLICK_ACTIONS`).
 - **Données** : objet `state` enregistré dans `localStorage` (clé `palq`, `palq-dev` pour la version de test).
+  Toute donnée lue (stockage, fichier) passe par `cleanAppState` / `cleanSharedOuting` (`data.js`) : seules des
+  valeurs du bon format sont gardées. L'affichage échappe en plus toute valeur insérée dans le HTML (`escapeHtml`).
   Les noms de champs enregistrés sont courts et en français (`niv`, `enc`, `pals`…) : ne pas les renommer,
   les sauvegardes existantes ne se reliraient plus. Leur description est dans les `@typedef` de `rules.js`.
 
@@ -46,5 +49,5 @@ dans cet ordre ; ils partagent la même portée globale, chacun peut utiliser ce
 
 ## Tests
 
-- `tests/unit/` : règles (`rules.test.mjs`), génération (`planner.test.mjs`), conversion des anciennes données (`migrate.test.mjs`), partage d'une sortie (`backup.test.mjs`).
+- `tests/unit/` : règles (`rules.test.mjs`), génération (`planner.test.mjs`), conversion des anciennes données (`migrate.test.mjs`), vérification des données lues (`data.test.mjs`), partage d'une sortie (`backup.test.mjs`).
 - `tests/e2e/` : parcours dans Chromium (Playwright) sur ordinateur, smartphone et tactile.
