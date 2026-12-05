@@ -31,3 +31,24 @@ test('alerte de retard affichée d\'elle-même quand l\'heure de sortie prévue 
   assert.equal(await page.inputValue('.group-card >> nth=0 >> [data-group-field=pl]'), '3 min');
   assert.deepEqual(errors, []);
 });
+
+test('mise à jour des alertes : le focus clavier reste sur le bouton où il était', async (t) => {
+  const { ctx, errors } = await open(t);
+  const page = await ctx.newPage();
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.clock.install({ time: new Date('2026-12-05T10:00:00') });
+  await page.goto(url);
+  await page.click('[data-action=generate]');
+  await page.evaluate(() => {
+    Object.assign(currentOuting().pals[0], { hi: '10:00', dp: 45 });
+    saveState();
+    render();
+  });
+  const groupId = await page.evaluate(() => currentOuting().pals[1].id);
+  await page.focus(`[data-group-id="${groupId}"] [data-action=delete-group]`);
+  await page.clock.runFor(52 * 60_000); // plusieurs redessins de l'écran
+  assert.equal(await page.locator('.finding', { hasText: 'Sortie prévue dépassée' }).count(), 1, 'écran bien redessiné');
+  const focused = await page.evaluate(() => [document.activeElement.dataset.action, document.activeElement.closest('[data-group-id]')?.dataset.groupId]);
+  assert.deepEqual(focused, ['delete-group', groupId]);
+  assert.deepEqual(errors, []);
+});

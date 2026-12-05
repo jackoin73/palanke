@@ -22,6 +22,32 @@ function render() {
 }
 
 /**
+ * Sélecteur qui retrouve, après un redessin, l'élément qui a le focus (bouton, case…) d'après ses attributs
+ * data-* et sa palanquée. null s'il n'est pas dans l'écran ou n'a aucun attribut data-*.
+ * @returns {?string}
+ */
+function focusedElementSelector() {
+  const element = document.activeElement;
+  const area = element?.closest('main, .action-bar');
+  const attributes = element?.getAttributeNames().filter((name) => name.startsWith('data-')) ?? [];
+  if (!area || !attributes.length) return null;
+  const own = element.localName + attributes.map((name) => `[${name}="${CSS.escape(element.getAttribute(name))}"]`).join('');
+  const group = element.parentElement.closest('[data-group-id]');
+  const inGroup = group ? `[data-group-id="${CSS.escape(group.dataset.groupId)}"] ` : '';
+  return `${area.matches('main') ? 'main' : '.action-bar'} ${inGroup}${own}`;
+}
+
+/**
+ * Redessine sans faire perdre le focus clavier : pour les redessins qui ne suivent pas une action
+ * (minuterie des alertes de retard, modification faite dans un autre onglet).
+ */
+function renderKeepingFocus() {
+  const selector = focusedElementSelector();
+  render();
+  if (selector) document.querySelector(selector)?.focus({ preventScroll: true });
+}
+
+/**
  * Affiche un autre écran (la sélection et la recherche sont réinitialisées).
  * @param {keyof SCREENS} screen
  */
@@ -69,7 +95,7 @@ addEventListener('storage', (event) => {
   } catch {
     return; // données illisibles : on garde celles de cet onglet
   }
-  render();
+  renderKeepingFocus();
 });
 
 /* =========================================================================
@@ -88,7 +114,7 @@ function refreshOverdueAlerts() {
   if (currentScreen !== 'palanquees' || document.hidden) return;
   const hasGroupUnderwater = currentOuting()?.pals.some((group) => group.hi && !group.hs);
   const isBusy = drag || $('.dialog-backdrop, .modal') || document.activeElement?.matches('input, textarea');
-  if (hasGroupUnderwater && !isBusy) render();
+  if (hasGroupUnderwater && !isBusy) renderKeepingFocus();
 }
 setInterval(refreshOverdueAlerts, OVERDUE_REFRESH_INTERVAL);
 // Téléphone rallumé, ou retour sur l'onglet : alertes à jour tout de suite.
