@@ -11,15 +11,17 @@ const SOURCE = new URL('../../src/', import.meta.url);
 
 /**
  * Petit serveur : src/ publié à la fois sous /palanke/ (production) et /palanke/dev/ (version de test).
- * `delay` (ms) ralentit toutes les réponses (réseau faible).
+ * `delay` (ms) ralentit toutes les réponses (réseau faible) ; `version` remplace les numéros de version
+ * de sw.js et js/version.js, comme au déploiement.
  */
 async function startServer(t) {
-  const options = { delay: 0 };
+  const options = { delay: 0, version: 'v1' };
   const server = createServer(async (request, response) => {
     const path = new URL(request.url, 'http://x').pathname.replace(/^\/palanke\/(dev\/)?/, '') || 'index.html';
     await new Promise((resolve) => setTimeout(resolve, options.delay));
     try {
-      const body = await readFile(new URL(path.endsWith('/') ? path + 'index.html' : path, SOURCE));
+      let body = await readFile(new URL(path.endsWith('/') ? path + 'index.html' : path, SOURCE));
+      if (/(^|\/)(sw|version)\.js$/.test(path)) body = String(body).replace(/__(APP_)?VERSION__/g, options.version);
       response.writeHead(200, { 'content-type': TYPES[extname(path)] || 'text/html' }).end(body);
     } catch {
       response.writeHead(404).end('introuvable');
@@ -84,4 +86,24 @@ test('hors-ligne : une page d\'erreur du serveur ne remplace pas le fichier en c
   const status = await page.evaluate(async () => (await fetch('absent.js')).status);
   assert.equal(status, 404);
   assert.equal(await page.evaluate(async () => !!(await caches.match('absent.js'))), false);
+});
+
+test('mise à jour : la nouvelle version s\'installe en arrière-plan puis l\'appli se recharge d\'elle-même', { timeout: 60_000 }, async (t) => {
+  const { base, options } = await startServer(t);
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  t.after(() => browser.close());
+  const context = await browser.newContext();
+  const page = await openControlled(context, base);
+  assert.equal(await page.evaluate(() => appVersion()), 'v1');
+
+  options.version = 'v2'; // déploiement d'une nouvelle version
+  await page.reload(); // encore la v1 (cache), mais le navigateur découvre la v2 et l'installe
+  await page.waitForURL(base); // rechargement automatique
+  const deadline = Date.now() + 20_000;
+  let version;
+  while (version !== 'v2' && Date.now() < deadline) {
+    version = await page.evaluate(() => appVersion()).catch(() => null); // page en cours de rechargement
+    await page.waitForTimeout(200);
+  }
+  assert.equal(version, 'v2', 'nouvelle version utilisée sans action du DP');
 });
