@@ -1,0 +1,97 @@
+// Écran Palanquées : fiches compactes sur téléphone, boutons « Mise à l'eau » / « Sortie de l'eau ».
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { devices } from 'playwright';
+import { open, url } from './browser.mjs';
+
+/** Ouvre l'appli sur l'écran Palanquées, palanquées générées. */
+async function openGroups(t, options) {
+  const opened = await open(t, options);
+  await opened.page.click('[data-screen=palanquees]');
+  await opened.page.click('[data-action=generate]');
+  return opened;
+}
+
+test('smartphone : paramètres prévus résumés, « Modifier » les affiche', async (t) => {
+  const { page, errors } = await openGroups(t, { ...devices['iPhone 13'] });
+  const card = page.locator('.group-card').first();
+  const depth = card.locator('[data-group-field=pp]');
+  assert.ok(!(await depth.isVisible()), 'champs repliés');
+  assert.match(await card.locator('.group-plan-summary').innerText(), /Prévu : \d+ m · \d+ min · air/);
+
+  await card.locator('[data-action=toggle-group-plan]').click();
+  await page.locator('.group-card').first().locator('[data-group-field=gaz]').fill('32');
+  await page.locator('.group-card').first().locator('[data-group-field=gaz]').blur();
+  assert.ok(await page.locator('.group-card').first().locator('[data-group-field=pp]').isVisible(), 'reste ouvert pendant la saisie');
+  await page.locator('.group-card').first().locator('[data-action=toggle-group-plan]').click();
+  assert.ok(!(await page.locator('.group-card').first().locator('[data-group-field=pp]').isVisible()));
+  assert.match(await page.locator('.group-card').first().locator('.group-plan-summary').innerText(), /nitrox 32 %/);
+
+  // Palanquée ajoutée sans durée : champs ouverts pour la renseigner, et pas refermés en la saisissant.
+  await page.evaluate(() => {
+    currentOuting().pals.push(newGroup('PE', null, [], '', ''));
+    saveState();
+    render();
+  });
+  const last = () => page.locator('.group-card').last();
+  assert.ok(await last().locator('[data-group-field=pp]').isVisible(), 'à renseigner : champs ouverts');
+  await last().locator('[data-group-field=pp]').fill('20');
+  await last().locator('[data-group-field=pp]').blur();
+  await last().locator('[data-group-field=dp]').fill('40');
+  await last().locator('[data-group-field=dp]').blur();
+  assert.ok(await last().locator('[data-group-field=dp]').isVisible(), 'tout renseigné : toujours ouverts');
+  assert.deepEqual(errors, []);
+});
+
+test('« ⏱ Mise à l\'eau » puis « ⏱ Sortie de l\'eau » ; réalisé affiché une fois à l\'eau (téléphone)', async (t) => {
+  const { ctx, errors } = await open(t, { ...devices['iPhone 13'] });
+  const page = await ctx.newPage();
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.clock.install({ time: new Date('2026-12-05T10:12:00') });
+  await page.goto(url);
+  await page.click('[data-screen=palanquees]');
+  await page.click('[data-action=generate]');
+  const card = () => page.locator('.group-card').first();
+
+  assert.equal(await card().locator('[data-group-field=hi]').count(), 0, 'pas encore de champ heure');
+  assert.ok(!(await card().locator('[data-group-field=pr]').isVisible()), 'réalisé masqué avant la plongée');
+  await card().locator('[data-time-field=hi]').click();
+  assert.equal(await card().locator('[data-group-field=hi]').inputValue(), '10:12');
+  assert.ok(await card().locator('[data-group-field=pr]').isVisible(), 'à l\'eau : réalisé affiché');
+
+  await page.clock.runFor(40 * 60_000);
+  await card().locator('[data-time-field=hs]').click();
+  assert.equal(await card().locator('[data-group-field=hs]').inputValue(), '10:52');
+  assert.equal(await card().locator('.time-button').count(), 0);
+
+  // Heure d'immersion mise par erreur : l'effacer fait revenir le bouton.
+  await page.evaluate(() => {
+    Object.assign(currentOuting().pals[0], { hs: '', pr: '', dr: '', pl: '' });
+    saveState();
+    render();
+  });
+  await card().locator('[data-group-field=hi]').fill(''); // champ heure : enregistré tout de suite
+  assert.equal(await card().locator('[data-time-field=hi]').count(), 1);
+  assert.deepEqual(errors, []);
+});
+
+test('« À placer » : tout le monde placé, c\'est dit', async (t) => {
+  const { page, errors } = await openGroups(t);
+  const pool = page.locator('[data-action=drop-in-pool]');
+  assert.match(await pool.innerText(), /Touchez un plongeur puis sa palanquée/);
+  await page.evaluate(() => {
+    delete currentOuting().parts[unplacedParticipants(currentOuting())[0]];
+    saveState();
+    render();
+  });
+  assert.match(await pool.innerText(), /Tout le monde est placé/);
+  assert.deepEqual(errors, []);
+});
+
+test('ordinateur : paramètres prévus et réalisés toujours affichés, pas de résumé', async (t) => {
+  const { page, errors } = await openGroups(t);
+  const card = page.locator('.group-card').first();
+  for (const field of ['pp', 'dp', 'gaz', 'pr', 'dr', 'pl']) assert.ok(await card.locator(`[data-group-field=${field}]`).isVisible(), field);
+  assert.ok(!(await card.locator('.group-plan-summary').isVisible()));
+  assert.deepEqual(errors, []);
+});

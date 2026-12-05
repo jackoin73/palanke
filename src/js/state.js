@@ -152,6 +152,14 @@ let outingHistoryOpenedOn = null;
  */
 let outingFormChoice = null;
 
+/**
+ * Paramètres prévus des palanquées sur téléphone (ailleurs ils sont toujours affichés) : choix fait avec
+ * « Modifier » / « Fermer » (ou en les remplissant), par identifiant de palanquée. Sans choix, ils sont
+ * ouverts tant que la profondeur ou la durée prévue manque (voir isGroupPlanShown).
+ * @type {Map<string, boolean>}
+ */
+const groupPlanChoices = new Map();
+
 /** Filtre de la liste des participants : '' (tous), 'present' ou 'absent'. */
 let participantFilter = '';
 

@@ -615,27 +615,47 @@ button.danger {
   font-size: 14px;
 }
 
-/* Paramètres de la palanquée : 3 colonnes. */
-.group-params {
+/* Paramètres de la palanquée : 3 colonnes (prévus), 2 colonnes (heures, réalisés). */
+.group-params,
+.group-times {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0 10px;
 }
+.group-times,
+.group-done .group-params {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .group-params > *,
-.time-field > * {
+.group-times > * {
   min-width: 0;
 }
-.group-params label {
+.group-params label,
+.group-times label {
   margin-top: 6px;
 }
-.time-field {
-  display: flex;
+/* Heure : sans l'icône d'horloge du navigateur, qui cachait une partie de l'heure sur téléphone. */
+input[type='time']::-webkit-calendar-picker-indicator {
+  display: none;
 }
-.time-field button {
-  min-height: 42px;
-  padding: 0 10px;
-  border-width: 0 0 2px;
-  border-color: var(--line);
+/* « ⏱ Mise à l'eau », « ⏱ Sortie de l'eau » : grands boutons, faciles à toucher au bord de l'eau. */
+.time-button {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 10px;
+  font-weight: 700;
+}
+.group-times .time-button {
+  margin-top: 0;
+}
+/* Résumé des paramètres prévus et « Modifier » : téléphone seulement (voir la section Smartphone). */
+.group-plan-summary {
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.group-plan-summary > span {
+  flex: 1;
 }
 
 /* Résultats des contrôles réglementaires. */
@@ -874,6 +894,11 @@ body.dragging {
   }
   /* Informations secondaires masquées pour garder la barre d'actions sur une ligne. */
   .hide-on-phone {
+    display: none;
+  }
+  /* Palanquées : paramètres prévus repliés derrière leur résumé ; réalisés seulement une fois à l'eau. */
+  .group-plan:not(.open),
+  .group-card.before-dive .group-done {
     display: none;
   }
   /* Sortie : résumé à la place des champs, repliés tant qu'on ne touche pas « Modifier ». */

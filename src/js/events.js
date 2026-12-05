@@ -111,6 +111,10 @@ const CLICK_ACTIONS = {
     selectedDiverId = null;
     return AFTER.SAVE;
   },
+  'toggle-group-plan': ({ group }) => {
+    groupPlanChoices.set(group.id, !isGroupPlanShown(group));
+    return AFTER.RENDER;
+  },
   'set-time': ({ group, data }) => {
     group[data.timeField] = currentTime();
     return AFTER.SAVE;
@@ -247,7 +251,9 @@ document.addEventListener('change', (event) => {
     keepOutingFormAsShown(outing);
     refusal = setOutingField(outing, data.outingField, field.value);
   } else if (data.groupField) {
-    refusal = setGroupField(findGroup(outing, field.closest('[data-group-id]').dataset.groupId), data.groupField, value);
+    const group = findGroup(outing, field.closest('[data-group-id]').dataset.groupId);
+    if (['pp', 'dp', 'gaz'].includes(data.groupField)) keepGroupPlanAsShown(group);
+    refusal = setGroupField(group, data.groupField, value);
   } else {
     return;
   }

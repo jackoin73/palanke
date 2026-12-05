@@ -6,6 +6,7 @@
 - Sortie : bouton **« Toutes »** pour retrouver n'importe quelle sortie (seules les 8 plus récentes étaient accessibles, les anciennes fiches de sécurité ne l'étaient plus).
 - Sortie sur téléphone : résumé de la sortie (date, site, profondeur, durée, DP) avec « Modifier » à la place des champs, pour voir tout de suite les participants ; le club passe en fin de formulaire.
 - Participants : filtre **Tous / Présents / Absents**, boutons **« Tous présents »** et **« Tous absents »**.
+- Palanquées : grands boutons **« ⏱ Mise à l'eau »** puis **« ⏱ Sortie de l'eau »** (l'heure reste modifiable ; l'heure n'est plus coupée sur téléphone). Sur téléphone, fiches plus courtes : paramètres prévus résumés (« Prévu : 40 m · 45 min · air ») avec « Modifier », paramètres réalisés affichés une fois la palanquée à l'eau. « À placer » indique quand tout le monde est placé.
 - Recherche d'un plongeur sans tenir compte des accents ni des majuscules, prénom et nom dans n'importe quel ordre.
 - Étiquettes des plongeurs sans séparateur « · » en trop.
 
