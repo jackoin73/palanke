@@ -30,6 +30,7 @@ function showScreen(screen) {
   selectedDiverId = null;
   searchQuery = '';
   render();
+if (startupWarning) showMessage(startupWarning);
 }
 
 /* =========================================================================
@@ -42,4 +43,19 @@ if (ENVIRONMENT === 'dev') document.documentElement.dataset.version = appVersion
 // Hors-ligne : le service worker n'est disponible qu'en https (pas en file://).
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 
+/**
+ * Palanké ouvert dans un autre onglet ou une autre fenêtre : ses modifications enregistrées sont reprises ici,
+ * pour qu'un onglet resté ouvert n'écrase pas les données plus récentes de l'autre au prochain enregistrement.
+ */
+addEventListener('storage', (event) => {
+  if (event.key !== STORAGE_KEY || event.newValue == null) return;
+  try {
+    state = cleanAppState(JSON.parse(event.newValue));
+  } catch {
+    return; // données illisibles : on garde celles de cet onglet
+  }
+  render();
+});
+
 render();
+if (startupWarning) showMessage(startupWarning);
