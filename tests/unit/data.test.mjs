@@ -161,3 +161,8 @@ test('paramètres du DP : alerte de retard désactivée gardée', () => {
   assert.equal(cleanAppState({ divers: [], reglages: { retard: 'off' } }).reglages.retard, 'off');
   assert.equal(cleanAppState({ divers: [], reglages: { retard: 'non' } }).reglages.retard, 5, 'valeur inconnue : 5 min');
 });
+
+test('paramètres du DP : profondeur et durée saisies avec une virgule converties en nombre', () => {
+  const settings = cleanAppState({ divers: [], reglages: { prof: '25,5', duree: '50' } }).reglages;
+  assert.deepEqual([settings.prof, settings.duree], [25.5, 50]);
+});
