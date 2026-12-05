@@ -4,6 +4,8 @@
 
 ### Corrections
 - **Sécurité** : une sauvegarde ou une sortie reçue d'un autre appareil est vérifiée avant d'être utilisée ; un fichier piégé ne peut plus exécuter de code dans l'appli ni la bloquer (valeurs invalides écartées, références à des plongeurs inconnus retirées).
+- Données enregistrées illisibles ou enregistrement impossible (mémoire pleine, navigation privée) : l'appli démarre quand même et prévient, au lieu de rester bloquée ou de perdre les modifications sans rien dire ; une copie des données illisibles est gardée.
+- Palanké ouvert dans deux onglets : les modifications faites dans l'un apparaissent dans l'autre, qui ne les écrase plus.
 
 ## [1.0.0] – 2026-12-04
 

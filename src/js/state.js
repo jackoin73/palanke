@@ -31,14 +31,64 @@ if (ENVIRONMENT === 'dev') document.documentElement.classList.add('dev');
  * @property {'paysage'|'portrait'} [sheetOrientation] Format de la fiche de sécurité (paysage par défaut).
  */
 
-/**
- * Données de l'appli, lues dans le navigateur puis vérifiées et mises à niveau (voir js/data.js).
- * @type {AppState}
- */
-let state = cleanAppState(JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || { club: '', divers: [] });
+/** Clé où est gardée une copie des données enregistrées devenues illisibles (pour ne pas les perdre). */
+const UNREADABLE_DATA_KEY = STORAGE_KEY + '-illisible';
 
-/** Enregistre l'état dans le navigateur. À appeler après chaque modification. */
-const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+/** Message à afficher au démarrage (données illisibles, stockage indisponible), '' sinon. Voir js/app.js. */
+let startupWarning = '';
+
+/** @returns {AppState} données vides (premier lancement) */
+const emptyState = () => ({ club: '', divers: [], sorties: [], cur: null });
+
+/**
+ * Lit les données enregistrées dans le navigateur, vérifiées et mises à niveau (voir js/data.js).
+ * Si elles sont illisibles, l'appli démarre vide plutôt que de rester bloquée, et une copie
+ * des données est gardée sous UNREADABLE_DATA_KEY (elles ne sont jamais effacées sans copie).
+ * @returns {AppState}
+ */
+function loadState() {
+  let stored;
+  try {
+    stored = localStorage.getItem(STORAGE_KEY);
+  } catch {
+    startupWarning = "Ce navigateur ne permet pas d'enregistrer les données (navigation privée ?) : elles seront perdues en fermant la page. Pensez à « Sauvegarder » dans un fichier (onglet Plongeurs).";
+    return emptyState();
+  }
+  if (stored == null) return emptyState();
+  try {
+    return cleanAppState(JSON.parse(stored));
+  } catch {
+    try {
+      localStorage.setItem(UNREADABLE_DATA_KEY, stored);
+    } catch {
+      // pas de place pour la copie : les données d'origine restent en place jusqu'au prochain enregistrement
+    }
+    startupWarning = 'Les données enregistrées dans ce navigateur sont illisibles : Palanké démarre sans données. Restaurez votre dernière sauvegarde (onglet Plongeurs → Restaurer).';
+    return emptyState();
+  }
+}
+
+/** @type {AppState} */
+let state = loadState();
+
+/** Vrai après un échec d'enregistrement (le message n'est affiché qu'une fois, jusqu'au prochain succès). */
+let lastSaveFailed = false;
+
+/**
+ * Enregistre l'état dans le navigateur. À appeler après chaque modification.
+ * En cas d'échec (mémoire pleine, enregistrement bloqué), le DP est prévenu au lieu de croire ses données à l'abri.
+ */
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    lastSaveFailed = false;
+  } catch {
+    if (!lastSaveFailed) {
+      showMessage("Attention : les modifications n'ont pas pu être enregistrées dans ce navigateur (mémoire pleine ou enregistrement bloqué). Pensez à « Sauvegarder » dans un fichier (onglet Plongeurs).");
+    }
+    lastSaveFailed = true;
+  }
+}
 
 /**
  * Remplace toutes les données (restauration d'une sauvegarde, données d'exemple), après vérification.
