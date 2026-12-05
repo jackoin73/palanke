@@ -81,9 +81,9 @@ function renderDiverChip(diverId, group, isLeader) {
   const classes = ['chip', isLeader ? 'leader' : '', selectedDiverId == diverId ? 'selected' : ''].join(' ');
   const leaderButton =
     group && !isLeader
-      ? `<button data-action="make-leader" data-diver-id="${diverId}" title="Désigner ${group.t === 'ENS' ? 'moniteur' : 'guide'}">★</button>`
+      ? `<button data-action="make-leader" data-diver-id="${escapeHtml(diverId)}" title="Désigner ${group.t === 'ENS' ? 'moniteur' : 'guide'}">★</button>`
       : '';
-  return `<div class="${classes}" data-action="select-diver" data-diver-id="${diverId}"><span class="name">${isLeader ? '★ ' : ''}${escapeHtml(displayName(diver))}</span>${diverTags(diver)}${leaderButton}</div>`;
+  return `<div class="${classes}" data-action="select-diver" data-diver-id="${escapeHtml(diverId)}"><span class="name">${isLeader ? '★ ' : ''}${escapeHtml(displayName(diver))}</span>${diverTags(diver)}${leaderButton}</div>`;
 }
 
 /**
@@ -121,7 +121,7 @@ function renderGroupsScreen() {
 
   const compliant = blocking ? '' : `<div class="finding" style="color:var(--ok)">✔ Conforme</div>`;
 
-  const content = `<h2>Palanquées <small>${formatDate(outing.date)} · ${escapeHtml(outing.site)} · plongée ${outing.n}</small></h2><div class="board"><div>
+  const content = `<h2>Palanquées <small>${escapeHtml(formatDate(outing.date))} · ${escapeHtml(outing.site)} · plongée ${escapeHtml(outing.n)}</small></h2><div class="board"><div>
 <div class="panel ${selectedDiverId ? 'drop-hint' : ''}" data-action="drop-in-pool"><h3>À placer <small>(${unplaced.length})</small></h3><small>${hint}</small>${pool}</div>
 <div class="panel"><h3>Sortie</h3>${renderFindings(outingFindings)}${compliant}</div></div>
 <div class="group-grid">${outing.pals.map((group, index) => renderGroupCard(group, index, outing)).join('')}</div></div>`;
@@ -145,7 +145,7 @@ function groupInput(group, field, label, type = 'number') {
 
 /** Champ heure d'une palanquée, avec un bouton ⏱ pour mettre l'heure actuelle. */
 function groupTimeInput(group, field, label) {
-  return `<div><label>${label}</label><div class="time-field"><input type="time" data-group-field="${field}" value="${group[field]}"><button data-action="set-time" data-time-field="${field}" title="Maintenant">⏱</button></div></div>`;
+  return `<div><label>${label}</label><div class="time-field"><input type="time" data-group-field="${field}" value="${escapeHtml(group[field])}"><button data-action="set-time" data-time-field="${field}" title="Maintenant">⏱</button></div></div>`;
 }
 
 /**
@@ -175,7 +175,7 @@ function renderGroupCard(group, index, outing) {
   const stampColor = status === 'non-compliant' ? 'var(--error)' : status ? 'var(--warning)' : 'var(--ok)';
   const stampText = status === 'non-compliant' ? 'NON CONFORME' : status ? 'DÉROGATION' : 'CONFORME';
 
-  return `<div class="group-card ${status} ${selectedDiverId ? 'drop-hint' : ''}" style="--kind-color:var(--kind-${kind})" data-action="drop-in-group" data-group-id="${group.id}">
+  return `<div class="group-card ${status} ${selectedDiverId ? 'drop-hint' : ''}" style="--kind-color:var(--kind-${kind})" data-action="drop-in-group" data-group-id="${escapeHtml(group.id)}">
 <header><span class="group-number">P${index + 1}</span>${segmentedButtons(GROUP_TYPE_LABELS, group.t === 'ENS' ? 'ENS' : 'PE', 'data-group-type')}<small class="group-kind">${GROUP_KIND_SHORT_LABELS[kind]}</small><span class="spacer"></span><button class="icon" data-action="delete-group" title="Supprimer">✕</button></header><div class="group-body">
 <div data-leader-slot><label>${leaderLabel}</label>${group.g ? renderDiverChip(group.g, group, true) : noLeader}</div>
 <label>${membersLabel}</label>${members}
