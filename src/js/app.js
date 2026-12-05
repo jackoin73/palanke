@@ -29,7 +29,21 @@ function showScreen(screen) {
   currentScreen = screen;
   selectedDiverId = null;
   searchQuery = '';
+  /**
+ * Palanké ouvert dans un autre onglet ou une autre fenêtre : ses modifications enregistrées sont reprises ici,
+ * pour qu'un onglet resté ouvert n'écrase pas les données plus récentes de l'autre au prochain enregistrement.
+ */
+addEventListener('storage', (event) => {
+  if (event.key !== STORAGE_KEY || event.newValue == null) return;
+  try {
+    state = cleanAppState(JSON.parse(event.newValue));
+  } catch {
+    return; // données illisibles : on garde celles de cet onglet
+  }
   render();
+});
+
+render();
 if (startupWarning) showMessage(startupWarning);
 }
 
