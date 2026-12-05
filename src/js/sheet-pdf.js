@@ -4,7 +4,8 @@
  * Le PDF est dessiné ici (js/pdf.js), pas imprimé par le navigateur : il est toujours au bon format
  * (A4 paysage ou portrait, comme choisi), sans l'adresse de la page ni la date ajoutées par l'impression,
  * et identique sur ordinateur, tablette et téléphone. Mise en page : la même que la fiche à l'écran
- * (colonnes, palanquées par page, texte des cases : voir js/views/sheet.js).
+ * (colonnes, palanquées par page, texte des cases : voir js/views/sheet.js). Une fiche vierge, à remplir
+ * à la main, est aussi proposée dans le menu de l'écran Fiche sécu.
  */
 
 /** Marges de la page (mm) : la zone imprimée fait 281 × 194 mm en paysage, 194 × 281 mm en portrait. */
@@ -27,6 +28,15 @@ const PDF_SHEET_TEXT_SIZES = {
 
 /** Gris (0 noir, 1 blanc) : traits fins des cases, fond de l'en-tête du tableau, fond de la ligne de l'encadrant. */
 const PDF_SHEET_GRAYS = { cellBorder: 0.47, headFill: 0.93, leaderFill: 0.9 };
+
+/** Pages d'une fiche vierge : 9 palanquées en paysage (4 + 5), 14 en portrait (7 + 7). */
+const BLANK_SHEET_PAGES = 2;
+
+/**
+ * Sortie vide pour la fiche vierge : tous les renseignements restent à écrire à la main.
+ * @returns {Outing}
+ */
+const blankSheetOuting = () => ({ id: '', date: '', site: '', n: '', prof: '', duree: '', dp: '', bateau: '', parts: {}, pals: [] });
 
 /** Hauteur d'une ligne de texte (mm) pour une taille en points. */
 const pdfLineHeight = (size) => (size / PT_PER_MM) * 1.2;
@@ -175,7 +185,7 @@ function drawPdfSheetGroup(page, group, number, columns, left, top, sizes) {
  * Pied de page : sur la dernière, totaux et dérogations ; sur les autres, rappel de la sortie. Toujours la
  * case de signature du DP.
  */
-function drawPdfSheetFooter(page, outing, area, sizes, pageIndex, pageCount, tableBottom) {
+function drawPdfSheetFooter(page, outing, area, sizes, pageIndex, pageCount, tableBottom, isBlank) {
   const { left, width } = area;
   const bottom = area.top + area.height;
   const textWidth = width - PDF_SHEET_SIGNATURE_WIDTH - 6;
@@ -184,7 +194,8 @@ function drawPdfSheetFooter(page, outing, area, sizes, pageIndex, pageCount, tab
   /** Lignes du pied : morceaux de texte et taille (les dérogations en plus petit, comme à l'écran). */
   const lines = [];
   if (pageIndex === pageCount - 1) {
-    const { divers, groups } = sheetTotals(outing);
+    // Fiche vierge : totaux laissés en blanc, à écrire à la main.
+    const { divers, groups } = isBlank ? { divers: '        ', groups: '        ' } : sheetTotals(outing);
     const totals = [['Total plongeurs : ', 'bold'], [`${divers} · `, 'regular'], ['Palanquées : ', 'bold'], [`${groups}${pageIndex ? ` — ${pageNumber}` : ''}`, 'regular']];
     lines.push({ segments: totals, size: sizes.body });
     const derogations = sheetDerogations(outing);
@@ -196,7 +207,9 @@ function drawPdfSheetFooter(page, outing, area, sizes, pageIndex, pageCount, tab
       });
     }
   } else {
-    lines.push({ segments: [[`Fiche de sécurité — ${formatDate(outing.date)} · ${outing.site} — ${pageNumber}`, 'regular']], size: sizes.body });
+    const outingRecall = [formatDate(outing.date), outing.site].filter(Boolean).join(' · ');
+    const recall = ['Fiche de sécurité', outingRecall, pageNumber].filter(Boolean).join(' — ');
+    lines.push({ segments: [[recall, 'regular']], size: sizes.body });
   }
 
   // Le pied commence à 12 mm du bas, ou plus haut si les dérogations sont nombreuses (sans chevaucher le tableau) ;
@@ -216,20 +229,22 @@ function drawPdfSheetFooter(page, outing, area, sizes, pageIndex, pageCount, tab
 }
 
 /**
- * Dessine la fiche de sécurité d'une sortie.
- * @param {Outing} outing
+ * Dessine la fiche de sécurité d'une sortie, ou une fiche vierge à remplir à la main.
+ * @param {?Outing} outing null : fiche vierge (seul le club est écrit ; BLANK_SHEET_PAGES pages de palanquées vierges)
  * @returns {PdfDocument}
  */
 function buildSafetySheetPdf(outing) {
+  const isBlank = !outing;
+  if (isBlank) outing = blankSheetOuting();
   const layout = currentSheetLayout();
   const isPortrait = layout === SHEET_LAYOUTS.portrait;
   const sizes = PDF_SHEET_TEXT_SIZES[isPortrait ? 'portrait' : 'paysage'];
   const [pageWidth, pageHeight] = isPortrait ? [210, 297] : [297, 210];
   const area = { left: PDF_SHEET_MARGIN, top: PDF_SHEET_MARGIN, width: pageWidth - 2 * PDF_SHEET_MARGIN, height: pageHeight - 2 * PDF_SHEET_MARGIN };
   const columns = sheetColumns(layout, outing.pals);
-  const groupsByPage = paginateGroups(outing.pals, layout);
+  const groupsByPage = paginateGroups(outing.pals, layout, isBlank ? BLANK_SHEET_PAGES : 1);
 
-  const pdf = new PdfDocument({ title: `Fiche de sécurité ${outingDescription(outing)}` });
+  const pdf = new PdfDocument({ title: isBlank ? 'Fiche de sécurité vierge' : `Fiche de sécurité ${outingDescription(outing)}` });
   groupsByPage.forEach((pageGroups, pageIndex) => {
     const page = pdf.addPage(pageWidth, pageHeight);
     let top = pageIndex ? area.top : drawPdfSheetHeader(page, outing, area, sizes, groupsByPage.length);
@@ -237,7 +252,7 @@ function buildSafetySheetPdf(outing) {
     pageGroups.forEach(({ group, number }) => {
       top = drawPdfSheetGroup(page, group, number, columns, area.left, top, sizes);
     });
-    drawPdfSheetFooter(page, outing, area, sizes, pageIndex, groupsByPage.length, top);
+    drawPdfSheetFooter(page, outing, area, sizes, pageIndex, groupsByPage.length, top, isBlank);
   });
   return pdf;
 }
@@ -251,4 +266,12 @@ function exportSafetySheetPdf(outing) {
   const bytes = buildSafetySheetPdf(outing).toBytes();
   const fileName = `fiche-securite-${outing.date}-${fileNamePart(outing.site || 'sortie')}-p${outing.n}.pdf`;
   shareOrDownloadFile(new File([bytes], fileName, { type: 'application/pdf' }), `Fiche de sécurité ${outingDescription(outing)}`);
+}
+
+/**
+ * Crée une fiche de sécurité vierge (au format choisi, avec le nom du club), pour la remplir à la main.
+ */
+function exportBlankSafetySheetPdf() {
+  const bytes = buildSafetySheetPdf(null).toBytes();
+  shareOrDownloadFile(new File([bytes], 'fiche-securite-vierge.pdf', { type: 'application/pdf' }), 'Fiche de sécurité vierge');
 }

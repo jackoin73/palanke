@@ -46,3 +46,26 @@ test('menu de la fiche : PDF et impression par le navigateur', async (t) => {
   assert.match(download.suggestedFilename(), /\.pdf$/);
   assert.deepEqual(errors, []);
 });
+
+test('fiche de sécurité vierge (menu) : 2 pages à remplir à la main, même sans sortie', async (t) => {
+  const { page, errors } = await open(t);
+  const names = await page.evaluate(() => state.divers.map((diver) => diver.nom.toUpperCase()));
+  await page.evaluate(() => {
+    state.sorties = [];
+    state.cur = null;
+    state.sheetOrientation = 'portrait';
+    saveState();
+  });
+  await page.click('nav [data-screen=fiche]');
+  await page.click('nav [data-action=open-menu]');
+  assert.equal(await page.locator('.action-menu [data-action=pdf]').count(), 0, 'sans sortie : pas de fiche remplie');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('.action-menu [data-action=blank-pdf]')]);
+  assert.equal(download.suggestedFilename(), 'fiche-securite-vierge.pdf');
+  const pdf = readFileSync(await download.path()).toString('latin1');
+  assert.equal((pdf.match(/\/Type \/Page /g) || []).length, 2, '2 pages');
+  assert.equal((pdf.match(/\/MediaBox \[0 0 595\.28 841\.89\]/g) || []).length, 2, 'format choisi (portrait)');
+  assert.ok(pdf.includes('(P14) Tj'), '14 palanquées vierges en portrait');
+  assert.ok(pdf.includes('Club Subaquatique Exemple'), 'nom du club en tête');
+  for (const name of names) assert.ok(!pdf.includes(`(${name}) Tj`), `${name} absent`);
+  assert.deepEqual(errors, []);
+});

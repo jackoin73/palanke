@@ -106,9 +106,10 @@ const groupRowCount = (group) => Math.max(ROWS_PER_GROUP, (group.g ? 1 : 0) + gr
  * à la suivante ; la dernière page est complétée par des emplacements vierges (palanquée absente).
  * @param {Group[]} groups
  * @param {object} layout mise en page (SHEET_LAYOUTS)
+ * @param {number} [minimumPages] nombre de pages au moins (complétées par des emplacements vierges)
  * @returns {Array<Array<{group: (Group|undefined), number: number}>>} par page, les palanquées et leur numéro
  */
-function paginateGroups(groups, layout) {
+function paginateGroups(groups, layout, minimumPages = 1) {
   const pages = [];
   let page = [];
   let freeRows = rowsOnPage(0, layout);
@@ -122,11 +123,20 @@ function paginateGroups(groups, layout) {
     page.push({ group, number: index + 1 });
     freeRows -= rows;
   });
-  for (let number = groups.length + 1; freeRows >= ROWS_PER_GROUP; number++) {
+  let number = groups.length + 1;
+  for (; freeRows >= ROWS_PER_GROUP; number++) {
     page.push({ group: undefined, number });
     freeRows -= ROWS_PER_GROUP;
   }
   pages.push(page);
+  // Pages entières d'emplacements vierges, jusqu'au nombre de pages demandé (fiche vierge).
+  while (pages.length < minimumPages) {
+    const blankPage = [];
+    for (let rows = rowsOnPage(pages.length, layout); rows >= ROWS_PER_GROUP; rows -= ROWS_PER_GROUP) {
+      blankPage.push({ group: undefined, number: number++ });
+    }
+    pages.push(blankPage);
+  }
   return pages;
 }
 
@@ -221,8 +231,8 @@ function sheetOutingInfo(outing) {
     ['Date', formatDate(outing.date)],
     ['Site', outing.site],
     ['Plongée n°', String(outing.n)],
-    ['Prof. max du site', `${outing.prof} m`],
-    ['Durée de référence', `${outing.duree ?? DEFAULT_DURATION} min`],
+    ['Prof. max du site', valueWithUnit(outing.prof, ' m')],
+    ['Durée de référence', valueWithUnit(outing.duree ?? DEFAULT_DURATION, ' min')],
     ['Directeur de plongée', sheetDirectorText(outing)],
     ['Bateau / lieu', outing.bateau],
   ];

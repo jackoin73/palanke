@@ -153,6 +153,10 @@ const CLICK_ACTIONS = {
     exportSafetySheetPdf(outing);
     return AFTER.NOTHING;
   },
+  'blank-pdf': () => {
+    exportBlankSafetySheetPdf();
+    return AFTER.NOTHING;
+  },
   print: () => {
     window.print();
     return AFTER.NOTHING;
