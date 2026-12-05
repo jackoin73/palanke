@@ -97,10 +97,47 @@ function renderOutingSummary(outing) {
   );
 }
 
+/**
+ * Outils de la liste des participants : filtre (tous, présents, absents) et inscription de tout le fichier
+ * des plongeurs d'un coup (« Tous présents », « Tous absents »).
+ */
+function renderParticipantTools(outing) {
+  const present = Object.keys(outing.parts).length;
+  const absent = state.divers.length - present;
+  const filters = { '': `Tous (${state.divers.length})`, present: `Présents (${present})`, absent: `Absents (${absent})` };
+  return (
+    `<div class="row participant-tools">${segmentedButtons(filters, participantFilter, 'data-participant-filter')}<span class="spacer"></span>` +
+    `<button data-action="mark-all-present" ${absent ? '' : 'disabled'}>Tous présents</button>` +
+    `<button data-action="mark-all-absent" ${present ? '' : 'disabled'}>Tous absents</button></div>`
+  );
+}
+
+/**
+ * Choix du directeur de plongée parmi les participants présents qualifiés (N5, MF1, MF2),
+ * puis interrupteur « plonge / reste en surface ».
+ */
+function renderDirectorChoice(outing) {
+  const candidates = state.divers.filter(
+    (diver) => outing.parts[diver.id] && (diver.niv === 'N5' || aptitudes(diver).teacherLevel >= 3),
+  );
+  if (!candidates.length) return '<small>Aucun N5, MF1 ou MF2 parmi les participants.</small>';
+
+  const options = Object.fromEntries(
+    candidates.map((diver) => [diver.id, escapeHtml(displayName(diver)) + ' · ' + (isMonitorLevel(diver.enc) ? diver.enc : 'N5')]),
+  );
+  const modeChoice = outing.dp
+    ? '<div style="margin-top:8px">' +
+      segmentedButtons({ P: 'Le DP plonge', S: 'Le DP reste en surface' }, outing.dpS ? 'S' : 'P', 'data-director-mode') +
+      '</div>'
+    : '';
+  return segmentedButtons(options, outing.dp, 'data-director') + modeChoice;
+}
+
 /** Liste de tous les plongeurs (présents en premier) avec le choix absent / exploration / formation. */
 function renderParticipants(outing) {
   const divers = state.divers
     .filter((diver) => diverMatchesSearch(diver, searchQuery))
+    .filter((diver) => !participantFilter || (participantFilter === 'present') === !!outing.parts[diver.id])
     .sort((a, b) => !!outing.parts[b.id] - !!outing.parts[a.id] || a.nom.localeCompare(b.nom));
 
   const rows = divers.map((diver) => {
@@ -123,7 +160,7 @@ function renderOutingScreen() {
   const content = `<h2>Sortie</h2>${tabs}${renderOutingSummary(outing)}<div class="panel outing-form ${formClass}">${renderOutingFields(outing)}
 <label>Directeur de plongée</label>${renderDirectorChoice(outing)}</div>
 <div class="row"><h3 class="spacer">Participants <small>(${count})</small></h3><input id="search" placeholder="Rechercher…" value="${escapeHtml(searchQuery)}" style="max-width:260px"></div>
-${renderParticipants(outing)}`;
+${renderParticipantTools(outing)}${renderParticipants(outing)}`;
 
   const actions =
     `<span class="muted hide-on-phone">${count} participant(s)</span><span class="spacer"></span>` +
@@ -145,6 +182,23 @@ function createOuting() {
   state.sorties.push(outing);
   state.cur = outing.id;
   isOutingFormOpen = null;
+}
+
+/** Inscrit en exploration tous les plongeurs du fichier qui ne participent pas encore. */
+function markAllPresent(outing) {
+  state.divers.filter((diver) => !outing.parts[diver.id]).forEach((diver) => setParticipation(outing, diver.id, 'PE'));
+}
+
+/**
+ * Marque tous les participants absents, après confirmation : ils sont retirés des palanquées et du poste de DP.
+ * @returns {Promise<boolean>} false si l'utilisateur annule
+ */
+async function markAllAbsent(outing) {
+  const count = Object.keys(outing.parts).length;
+  const question = `Marquer les ${count} participant(s) absents ? Ils seront retirés des palanquées${outing.dp ? ' et du poste de DP' : ''}.`;
+  if (!(await askConfirmation(question, 'Tous absents'))) return false;
+  Object.keys(outing.parts).forEach((diverId) => setParticipation(outing, diverId, ''));
+  return true;
 }
 
 /**

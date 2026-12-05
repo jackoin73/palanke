@@ -151,6 +151,9 @@ let outingHistoryOpenedOn = null;
  */
 let isOutingFormOpen = null;
 
+/** Filtre de la liste des participants : '' (tous), 'present' ou 'absent'. */
+let participantFilter = '';
+
 /** Texte de recherche des listes de plongeurs. */
 let searchQuery = '';
 

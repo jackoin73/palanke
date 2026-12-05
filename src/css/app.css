@@ -458,6 +458,11 @@ button.danger {
   font-weight: 700;
 }
 
+/* Outils des participants : filtre et « Tous présents / Tous absents ». */
+.participant-tools {
+  margin-bottom: 8px;
+}
+
 /* Liste de toutes les sorties (bouton « Toutes ») : une ligne par sortie, toute la largeur au doigt. */
 .outing-history {
   padding: 8px 14px;
@@ -877,6 +882,21 @@ body.dragging {
     display: flex;
   }
   .outing-form:not(.open) {
+    display: none;
+  }
+  /* Outils des participants : filtre pleine largeur, puis les deux boutons côte à côte. */
+  .participant-tools .segmented {
+    width: 100%;
+  }
+  .participant-tools .segmented button {
+    flex: 1;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .participant-tools > button {
+    flex: 1;
+  }
+  .participant-tools .spacer {
     display: none;
   }
   /* Recherche pleine largeur (le style en ligne la limite sur grand écran). */

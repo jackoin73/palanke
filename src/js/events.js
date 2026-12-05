@@ -61,6 +61,11 @@ const CLICK_ACTIONS = {
     isOutingFormOpen = !isOutingFormShown(outing);
     return AFTER.RENDER;
   },
+  'mark-all-present': ({ outing }) => {
+    markAllPresent(outing);
+    return AFTER.SAVE;
+  },
+  'mark-all-absent': async ({ outing }) => ((await markAllAbsent(outing)) ? AFTER.SAVE : AFTER.NOTHING),
   'new-outing': () => {
     createOuting();
     return AFTER.SAVE;
@@ -150,6 +155,10 @@ function handleChoiceClick(data, outing, element) {
   if (data.sheetOrientation) {
     state.sheetOrientation = data.sheetOrientation;
     return AFTER.SAVE;
+  }
+  if ('participantFilter' in data) {
+    participantFilter = data.participantFilter;
+    return AFTER.RENDER;
   }
   if ('levelFilter' in data) {
     levelFilter = data.levelFilter;
