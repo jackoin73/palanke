@@ -179,11 +179,13 @@ function aptitudes(diver) {
  */
 function ageAt(diver, date) {
   if (!diver.dn) return diver.min ? 15 : null;
-  const on = new Date(date || todayIso());
-  const birth = new Date(diver.dn);
-  const birthdayNotYetPassed =
-    on.getMonth() * 100 + on.getDate() < birth.getMonth() * 100 + birth.getDate();
-  return on.getFullYear() - birth.getFullYear() - (birthdayNotYetPassed ? 1 : 0);
+  // Calcul sur les chiffres de la date (et non avec Date, qui lit « AAAA-MM-JJ » en heure UTC :
+  // aux Antilles ou en Polynésie, la date de naissance reculerait d'un jour).
+  const [year, month, day] = (date || todayIso()).split('-').map(Number);
+  const [birthYear, birthMonth, birthDay] = diver.dn.split('-').map(Number);
+  if (!year || !birthYear) return null;
+  const birthdayNotYetPassed = month * 100 + day < birthMonth * 100 + birthDay;
+  return year - birthYear - (birthdayNotYetPassed ? 1 : 0);
 }
 
 /**

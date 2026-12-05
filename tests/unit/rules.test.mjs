@@ -169,3 +169,20 @@ test('messages de non-conformité sans citation d\'article', () => {
   assert.ok(messages.length >= 8, `${messages.length} messages`);
   for (const message of messages) assert.doesNotMatch(message, /\bart\.|annexe|A322|III-\d/, message);
 });
+
+test('âge : le jour de l\'anniversaire, quel que soit le fuseau horaire (métropole, Antilles, Polynésie, Nouvelle-Calédonie)', () => {
+  const { ageAt } = load({ divers: [] });
+  const previousZone = process.env.TZ;
+  try {
+    for (const zone of ['Europe/Paris', 'America/Martinique', 'Pacific/Tahiti', 'Pacific/Noumea']) {
+      process.env.TZ = zone;
+      const diver = P('Majeur', 'N3', { dn: '2008-03-01' });
+      assert.equal(ageAt(diver, '2026-03-01'), 18, `${zone} : 18 ans le jour de ses 18 ans`);
+      assert.equal(ageAt(diver, '2026-02-28'), 17, `${zone} : 17 ans la veille`);
+      assert.equal(ageAt(P('Ado', 'N2', { dn: '2010-12-06' }), '2026-12-05'), 15, `${zone} : veille de ses 16 ans`);
+    }
+  } finally {
+    if (previousZone === undefined) delete process.env.TZ;
+    else process.env.TZ = previousZone;
+  }
+});
