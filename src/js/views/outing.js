@@ -192,9 +192,16 @@ function createOuting() {
   state.cur = outing.id;
 }
 
-/** Inscrit en exploration tous les plongeurs du fichier qui ne participent pas encore. */
-function markAllPresent(outing) {
-  state.divers.filter((diver) => !outing.parts[diver.id]).forEach((diver) => setParticipation(outing, diver.id, 'PE'));
+/**
+ * Inscrit en exploration, après confirmation, tous les plongeurs du fichier qui ne participent pas encore.
+ * @returns {Promise<boolean>} false si l'utilisateur annule
+ */
+async function markAllPresent(outing) {
+  const absentDivers = state.divers.filter((diver) => !outing.parts[diver.id]);
+  const question = `Inscrire les ${absentDivers.length} plongeur(s) absents à la sortie, en exploration ?`;
+  if (!(await askConfirmation(question, 'Tous présents'))) return false;
+  absentDivers.forEach((diver) => setParticipation(outing, diver.id, 'PE'));
+  return true;
 }
 
 /**

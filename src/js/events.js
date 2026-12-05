@@ -61,10 +61,7 @@ const CLICK_ACTIONS = {
     outingFormChoice = { outingId: outing.id, isOpen: !isOutingFormShown(outing) };
     return AFTER.RENDER;
   },
-  'mark-all-present': ({ outing }) => {
-    markAllPresent(outing);
-    return AFTER.SAVE;
-  },
+  'mark-all-present': async ({ outing }) => ((await markAllPresent(outing)) ? AFTER.SAVE : AFTER.NOTHING),
   'mark-all-absent': async ({ outing }) => ((await markAllAbsent(outing)) ? AFTER.SAVE : AFTER.NOTHING),
   'new-outing': () => {
     createOuting();

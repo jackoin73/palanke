@@ -25,6 +25,11 @@ test('« Tous absents » (après confirmation) puis « Tous présents »', async
   assert.ok(await page.locator('[data-action=mark-all-absent]').isDisabled());
 
   await page.click('[data-action=mark-all-present]');
+  assert.match(await page.locator('.dialog').innerText(), /Inscrire les 29 plongeur\(s\)/);
+  await page.click('.dialog [data-dialog=cancel]');
+  assert.equal(await presentCount(page), 0, 'annulé : rien ne change');
+  await page.click('[data-action=mark-all-present]');
+  await page.click('.dialog [data-dialog=confirm]');
   assert.equal(await presentCount(page), 29);
   assert.deepEqual(await page.evaluate(() => [...new Set(Object.values(currentOuting().parts))]), ['PE'], 'inscrits en exploration');
   assert.deepEqual(errors, []);
