@@ -7,6 +7,7 @@
 - Données enregistrées illisibles ou enregistrement impossible (mémoire pleine, navigation privée) : l'appli démarre quand même et prévient, au lieu de rester bloquée ou de perdre les modifications sans rien dire ; une copie des données illisibles est gardée.
 - Palanké ouvert dans deux onglets : les modifications faites dans l'un apparaissent dans l'autre, qui ne les écrase plus.
 - **Hors-ligne** : ouvrir la version de test n'efface plus le cache hors-ligne de la production ; avec un réseau très faible (en mer), l'appli s'ouvre depuis son cache au bout de 4 s au lieu d'attendre ; une page d'erreur du serveur ne remplace plus un fichier gardé pour le hors-ligne.
+- Âge des plongeurs juste aux Antilles et en Polynésie : il était compté un an de moins le jour de l'anniversaire (âge minimal en autonomie refusé à tort).
 
 ## [1.0.0] – 2026-12-04
 
