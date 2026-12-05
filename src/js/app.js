@@ -67,10 +67,51 @@ function showScreen(screen) {
 if (ENVIRONMENT === 'dev') document.documentElement.dataset.version = appVersion();
 
 /**
+ * L'utilisateur est-il en train de faire quelque chose qu'un redessin ou un rechargement interromprait ?
+ * (glisser-déposer, boîte de dialogue ou fiche d'un plongeur ouverte, saisie dans un champ)
+ */
+function isUserBusy() {
+  return !!(drag || $('.dialog-backdrop, .modal') || document.activeElement?.matches('input, textarea'));
+}
+
+/** Délai avant de réessayer de recharger pour une mise à jour quand l'utilisateur est occupé (ms). */
+const UPDATE_RETRY_INTERVAL = 2_000;
+
+/** Écran à rouvrir après le rechargement d'une mise à jour (sessionStorage : propre à cet onglet). */
+const SCREEN_AFTER_UPDATE_KEY = 'palanke-ecran-apres-mise-a-jour';
+
+/**
+ * Recharge l'appli pour utiliser la nouvelle version, dès que l'utilisateur n'est plus occupé (une saisie
+ * en cours serait perdue), en rouvrant le même écran.
+ */
+function reloadForUpdate() {
+  if (isUserBusy()) {
+    setTimeout(reloadForUpdate, UPDATE_RETRY_INTERVAL);
+    return;
+  }
+  try {
+    sessionStorage.setItem(SCREEN_AFTER_UPDATE_KEY, currentScreen);
+  } catch {
+    // stockage indisponible : l'appli rouvrira l'écran Sortie
+  }
+  location.reload();
+}
+
+/** Après le rechargement d'une mise à jour : rouvre l'écran où était l'utilisateur. */
+function restoreScreenAfterUpdate() {
+  try {
+    const screen = sessionStorage.getItem(SCREEN_AFTER_UPDATE_KEY);
+    sessionStorage.removeItem(SCREEN_AFTER_UPDATE_KEY);
+    if (Object.keys(SCREENS).includes(screen)) currentScreen = screen;
+  } catch {
+    // stockage indisponible : écran par défaut
+  }
+}
+
+/**
  * Hors-ligne : le service worker (sw.js) sert l'appli depuis son cache. Il n'est disponible que sur un site
  * sûr (https, ou localhost), pas en file://.
- * Quand une nouvelle version vient de s'installer, l'appli se recharge pour l'utiliser (sauf si une boîte de
- * dialogue ou la fiche d'un plongeur est ouverte : elle sera utilisée à la prochaine ouverture).
+ * Quand une nouvelle version vient de s'installer, l'appli se recharge pour l'utiliser (voir reloadForUpdate).
  */
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
@@ -78,7 +119,7 @@ function registerServiceWorker() {
   // installation, ou page servie par celui de la production, dont le dossier contient celui de la version de test.)
   const isUpdate = navigator.serviceWorker.controller?.scriptURL === new URL('sw.js', location.href).href;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (isUpdate && !$('.dialog-backdrop, .modal')) location.reload();
+    if (isUpdate) reloadForUpdate();
   });
   navigator.serviceWorker.register('sw.js');
 }
@@ -113,12 +154,12 @@ const OVERDUE_REFRESH_INTERVAL = 30_000;
 function refreshOverdueAlerts() {
   if (currentScreen !== 'palanquees' || document.hidden) return;
   const hasGroupUnderwater = currentOuting()?.pals.some((group) => group.hi && !group.hs);
-  const isBusy = drag || $('.dialog-backdrop, .modal') || document.activeElement?.matches('input, textarea');
-  if (hasGroupUnderwater && !isBusy) renderKeepingFocus();
+  if (hasGroupUnderwater && !isUserBusy()) renderKeepingFocus();
 }
 setInterval(refreshOverdueAlerts, OVERDUE_REFRESH_INTERVAL);
 // Téléphone rallumé, ou retour sur l'onglet : alertes à jour tout de suite.
 document.addEventListener('visibilitychange', refreshOverdueAlerts);
 
+restoreScreenAfterUpdate();
 render();
 if (startupWarning) showMessage(startupWarning);

@@ -108,6 +108,37 @@ test('mise à jour : la nouvelle version s\'installe en arrière-plan puis l\'ap
   assert.equal(version, 'v2', 'nouvelle version utilisée sans action du DP');
 });
 
+test('mise à jour pendant une saisie : rechargement reporté à la fin de la saisie, même écran rouvert', { timeout: 60_000 }, async (t) => {
+  const { base, options } = await startServer(t);
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  t.after(() => browser.close());
+  const context = await browser.newContext();
+  const page = await openControlled(context, base);
+  await page.click('[data-action=load-demo]');
+  await page.waitForFunction(() => state.divers.length);
+  await page.click('nav [data-screen=palanquees]');
+  await page.click('[data-action=generate]');
+  const steps = '.group-card >> nth=0 >> [data-group-field=pl]';
+  await page.click(steps);
+  await page.keyboard.type('3 min à 3 m');
+
+  await page.evaluate(() => {
+    window.pageBeforeUpdate = true; // disparaît si la page se recharge
+    navigator.serviceWorker.addEventListener('controllerchange', () => (window.updateInstalled = true));
+  });
+  options.version = 'v2';
+  await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+  await page.waitForFunction(() => window.updateInstalled, null, { timeout: 20_000 });
+  await page.waitForTimeout(3_000);
+  assert.ok(await page.evaluate(() => window.pageBeforeUpdate), 'pas de rechargement pendant la saisie');
+  assert.equal(await page.inputValue(steps), '3 min à 3 m');
+
+  await page.locator(steps).blur(); // fin de la saisie : enregistrée, puis rechargement
+  await page.waitForFunction(() => !window.pageBeforeUpdate && typeof appVersion === 'function' && appVersion() === 'v2', null, { timeout: 20_000 });
+  await page.waitForSelector('nav [data-screen=palanquees].active');
+  assert.equal(await page.inputValue(steps), '3 min à 3 m', 'saisie enregistrée avant le rechargement');
+});
+
 test('hors-ligne : un lien avec des paramètres (ajoutés par une messagerie) s\'ouvre aussi', { timeout: 60_000 }, async (t) => {
   const { base } = await startServer(t);
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
