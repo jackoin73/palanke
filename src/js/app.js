@@ -43,6 +43,28 @@ addEventListener('storage', (event) => {
   render();
 });
 
+/* =========================================================================
+ * Alertes de retard
+ * ========================================================================= */
+
+/** Intervalle de mise à jour des alertes de retard (ms). */
+const OVERDUE_REFRESH_INTERVAL = 30_000;
+
+/**
+ * L'alerte « Sortie prévue dépassée » dépend de l'heure (voir checkOverdue dans js/rules.js) : l'écran
+ * Palanquées est redessiné régulièrement tant qu'une palanquée est à l'eau, pour que le DP la voie sans
+ * toucher l'écran. Pas pendant une saisie, un glisser-déposer ou une boîte de dialogue, pour ne pas le gêner.
+ */
+function refreshOverdueAlerts() {
+  if (currentScreen !== 'palanquees' || document.hidden) return;
+  const hasGroupUnderwater = currentOuting()?.pals.some((group) => group.hi && !group.hs);
+  const isBusy = drag || $('.dialog-backdrop, .modal') || document.activeElement?.matches('input, textarea');
+  if (hasGroupUnderwater && !isBusy) render();
+}
+setInterval(refreshOverdueAlerts, OVERDUE_REFRESH_INTERVAL);
+// Téléphone rallumé, ou retour sur l'onglet : alertes à jour tout de suite.
+document.addEventListener('visibilitychange', refreshOverdueAlerts);
+
 render();
 if (startupWarning) showMessage(startupWarning);
 }
@@ -70,6 +92,28 @@ addEventListener('storage', (event) => {
   }
   render();
 });
+
+/* =========================================================================
+ * Alertes de retard
+ * ========================================================================= */
+
+/** Intervalle de mise à jour des alertes de retard (ms). */
+const OVERDUE_REFRESH_INTERVAL = 30_000;
+
+/**
+ * L'alerte « Sortie prévue dépassée » dépend de l'heure (voir checkOverdue dans js/rules.js) : l'écran
+ * Palanquées est redessiné régulièrement tant qu'une palanquée est à l'eau, pour que le DP la voie sans
+ * toucher l'écran. Pas pendant une saisie, un glisser-déposer ou une boîte de dialogue, pour ne pas le gêner.
+ */
+function refreshOverdueAlerts() {
+  if (currentScreen !== 'palanquees' || document.hidden) return;
+  const hasGroupUnderwater = currentOuting()?.pals.some((group) => group.hi && !group.hs);
+  const isBusy = drag || $('.dialog-backdrop, .modal') || document.activeElement?.matches('input, textarea');
+  if (hasGroupUnderwater && !isBusy) render();
+}
+setInterval(refreshOverdueAlerts, OVERDUE_REFRESH_INTERVAL);
+// Téléphone rallumé, ou retour sur l'onglet : alertes à jour tout de suite.
+document.addEventListener('visibilitychange', refreshOverdueAlerts);
 
 render();
 if (startupWarning) showMessage(startupWarning);
