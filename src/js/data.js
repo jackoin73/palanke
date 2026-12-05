@@ -183,6 +183,15 @@ function cleanDivers(raw) {
  * Sorties et palanquées
  * ========================================================================= */
 
+/** Durée de référence par défaut des palanquées (min). */
+const DEFAULT_DURATION = 45;
+
+/**
+ * Valeurs permises des champs numériques d'une sortie : [minimum, maximum, valeur si invalide].
+ * Profondeur en m, durée en min.
+ */
+const OUTING_NUMBER_FIELDS = { n: [1, 99, 1], prof: [0, 200, ''], duree: [1, 999, DEFAULT_DURATION] };
+
 /**
  * Valeurs permises des champs numériques d'une palanquée : [minimum, maximum, valeur si invalide].
  * Profondeurs en m, durées en min, oxygène en % (21 = air).
@@ -195,6 +204,18 @@ const GROUP_NUMBER_FIELDS = { pp: [0, 200, ''], dp: [0, 999, ''], gaz: [21, 100,
  * @param {*} value
  */
 const cleanGroupNumber = (field, value) => cleanNumber(value, ...GROUP_NUMBER_FIELDS[field]);
+
+/**
+ * Nombre saisi au-delà du maximum de son champ : presque toujours une faute de frappe (255 pour 25).
+ * Il est refusé, la valeur précédente est gardée ; renvoie le message qui l'explique, ou null si la valeur
+ * ne dépasse pas.
+ * @param {string} value valeur saisie
+ * @param {number} max
+ * @returns {?string}
+ */
+function tooLargeNumberMessage(value, max) {
+  return Number(String(value).replace(',', '.')) > max ? `« ${value} » : ${max} au maximum. La valeur précédente est gardée.` : null;
+}
 
 /**
  * Palanquée lue d'un fichier. Seuls les plongeurs connus et pas encore placés dans la sortie sont gardés.
@@ -246,9 +267,9 @@ function cleanOuting(raw, knownIds) {
     id: isValidId(raw.id) ? raw.id : newId(),
     date: cleanDate(raw.date),
     site: cleanText(raw.site),
-    n: cleanNumber(raw.n, 1, 99, 1),
-    prof: cleanNumber(raw.prof, 0, 200),
-    duree: cleanNumber(raw.duree, 1, 999, 45),
+    n: cleanNumber(raw.n, ...OUTING_NUMBER_FIELDS.n),
+    prof: cleanNumber(raw.prof, ...OUTING_NUMBER_FIELDS.prof),
+    duree: cleanNumber(raw.duree, ...OUTING_NUMBER_FIELDS.duree),
     dp: knownIds.has(raw.dp) ? raw.dp : '',
     dpS: raw.dpS === true,
     bateau: cleanText(raw.bateau),

@@ -239,17 +239,20 @@ document.addEventListener('change', (event) => {
   }
   if (data.extra) return toggleEditedExtra(data.extra, field.checked);
 
+  /** Message si la valeur saisie est refusée (nombre trop grand) : l'ancienne valeur revient à l'écran. */
+  let refusal = null;
   if (data.setting) {
     state[data.setting] = field.value;
   } else if (data.outingField) {
     keepOutingFormAsShown(outing);
-    setOutingField(outing, data.outingField, field.value);
+    refusal = setOutingField(outing, data.outingField, field.value);
   } else if (data.groupField) {
-    setGroupField(findGroup(outing, field.closest('[data-group-id]').dataset.groupId), data.groupField, value);
+    refusal = setGroupField(findGroup(outing, field.closest('[data-group-id]').dataset.groupId), data.groupField, value);
   } else {
     return;
   }
   after(AFTER.SAVE);
+  if (refusal) showMessage(refusal);
 });
 
 // Recherche : filtre en direct, en gardant le curseur dans le champ redessiné.
