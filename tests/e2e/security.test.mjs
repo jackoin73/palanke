@@ -64,3 +64,16 @@ test('fichier qui n\'est pas une sauvegarde Palanké : message, données intacte
   assert.equal(await page.evaluate(() => state.divers.length), 29);
   assert.deepEqual(errors, []);
 });
+
+test('politique de sécurité : un attribut onerror inséré dans la page ne s\'exécute pas', async (t) => {
+  const { page, errors } = await open(t);
+  const violations = [];
+  page.on('console', (message) => /Content Security Policy/.test(message.text()) && violations.push(message.text()));
+  await page.evaluate(() => {
+    document.querySelector('main').insertAdjacentHTML('beforeend', '<img src="x" onerror="window.__pirate=1">');
+  });
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => window.__pirate), undefined);
+  assert.ok(violations.length, 'bloqué par la politique de sécurité');
+  assert.deepEqual(errors, []);
+});
