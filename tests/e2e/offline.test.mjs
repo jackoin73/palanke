@@ -1,0 +1,87 @@
+// Hors-ligne (service worker) : production et version de test servies par le même site, comme sur GitHub Pages.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname } from 'node:path';
+import { chromium } from 'playwright';
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+const SOURCE = new URL('../../src/', import.meta.url);
+
+/**
+ * Petit serveur : src/ publié à la fois sous /palanke/ (production) et /palanke/dev/ (version de test).
+ * `delay` (ms) ralentit toutes les réponses (réseau faible).
+ */
+async function startServer(t) {
+  const options = { delay: 0 };
+  const server = createServer(async (request, response) => {
+    const path = new URL(request.url, 'http://x').pathname.replace(/^\/palanke\/(dev\/)?/, '') || 'index.html';
+    await new Promise((resolve) => setTimeout(resolve, options.delay));
+    try {
+      const body = await readFile(new URL(path.endsWith('/') ? path + 'index.html' : path, SOURCE));
+      response.writeHead(200, { 'content-type': TYPES[extname(path)] || 'text/html' }).end(body);
+    } catch {
+      response.writeHead(404).end('introuvable');
+    }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  return { base: `http://127.0.0.1:${server.address().port}/palanke/`, options };
+}
+
+/** Ouvre une page et attend qu'elle soit contrôlée par son service worker (fichiers en cache). */
+async function openControlled(context, address) {
+  const page = await context.newPage();
+  await page.goto(address);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  return page;
+}
+
+test('hors-ligne : la production reste disponible après avoir ouvert la version de test', { timeout: 60_000 }, async (t) => {
+  const { base } = await startServer(t);
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  t.after(() => browser.close());
+  const context = await browser.newContext();
+  const errors = [];
+  context.on('weberror', (error) => errors.push(error.error().message));
+
+  const prod = await openControlled(context, base);
+  await openControlled(context, base + 'dev/');
+  const names = await prod.evaluate(() => caches.keys());
+  assert.equal(names.length, 2, `un cache pour chaque version (${names})`);
+
+  await context.setOffline(true);
+  await prod.reload();
+  await prod.waitForSelector('nav [data-screen=plongeurs].active');
+  assert.ok(await prod.evaluate(() => typeof cleanAppState === 'function'), 'appli complète servie sans réseau');
+  assert.deepEqual(errors, []);
+});
+
+test('hors-ligne : réseau très lent, la copie en cache est servie sans attendre', { timeout: 60_000 }, async (t) => {
+  const { base, options } = await startServer(t);
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  t.after(() => browser.close());
+  const context = await browser.newContext();
+  const page = await openControlled(context, base);
+
+  options.delay = 60_000;
+  const start = Date.now();
+  await page.reload();
+  await page.waitForSelector('nav [data-screen=plongeurs].active');
+  assert.ok(Date.now() - start < 15_000, `ouverte en ${Date.now() - start} ms`);
+  options.delay = 0;
+});
+
+test('hors-ligne : une page d\'erreur du serveur ne remplace pas le fichier en cache', { timeout: 60_000 }, async (t) => {
+  const { base } = await startServer(t);
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  t.after(() => browser.close());
+  const context = await browser.newContext();
+  const page = await openControlled(context, base);
+  const status = await page.evaluate(async () => (await fetch('absent.js')).status);
+  assert.equal(status, 404);
+  assert.equal(await page.evaluate(async () => !!(await caches.match('absent.js'))), false);
+});
