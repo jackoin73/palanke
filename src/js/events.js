@@ -57,6 +57,12 @@ const CLICK_ACTIONS = {
     outingHistoryOpenedOn = isOutingHistoryShown() ? null : state.cur;
     return AFTER.RENDER;
   },
+  'toggle-outing-form': ({ outing }) => {
+    outingFormChoice = { outingId: outing.id, isOpen: !isOutingFormShown(outing) };
+    return AFTER.RENDER;
+  },
+  'mark-all-present': async ({ outing }) => ((await markAllPresent(outing)) ? AFTER.SAVE : AFTER.NOTHING),
+  'mark-all-absent': async ({ outing }) => ((await markAllAbsent(outing)) ? AFTER.SAVE : AFTER.NOTHING),
   'new-outing': () => {
     createOuting();
     return AFTER.SAVE;
@@ -147,6 +153,10 @@ function handleChoiceClick(data, outing, element) {
     state.sheetOrientation = data.sheetOrientation;
     return AFTER.SAVE;
   }
+  if ('participantFilter' in data) {
+    participantFilter = data.participantFilter;
+    return AFTER.RENDER;
+  }
   if ('levelFilter' in data) {
     levelFilter = data.levelFilter;
     return AFTER.RENDER;
@@ -159,6 +169,7 @@ function handleChoiceClick(data, outing, element) {
     return AFTER.SAVE;
   }
   if (data.director) {
+    keepOutingFormAsShown(outing);
     outing.dp = data.director;
     return AFTER.SAVE;
   }
@@ -231,6 +242,7 @@ document.addEventListener('change', (event) => {
   if (data.setting) {
     state[data.setting] = field.value;
   } else if (data.outingField) {
+    keepOutingFormAsShown(outing);
     setOutingField(outing, data.outingField, field.value);
   } else if (data.groupField) {
     setGroupField(findGroup(outing, field.closest('[data-group-id]').dataset.groupId), data.groupField, value);

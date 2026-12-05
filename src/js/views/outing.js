@@ -72,9 +72,53 @@ function renderOutingHistory() {
 /** Champs de la sortie. `data-outing-field` porte le nom du champ enregistré. */
 function renderOutingFields(outing) {
   return `<div class="fields">
-<div><label>Club</label><input data-setting="club" value="${escapeHtml(state.club)}"></div><div><label>Date</label><input type="date" data-outing-field="date" value="${escapeHtml(outing.date)}"></div>
+<div><label>Date</label><input type="date" data-outing-field="date" value="${escapeHtml(outing.date)}"></div>
 <div><label>Site</label><input data-outing-field="site" value="${escapeHtml(outing.site)}"></div><div><label>Plongée n°</label><input type="number" inputmode="numeric" min="1" data-outing-field="n" value="${escapeHtml(outing.n)}"></div>
-<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" min="0" data-outing-field="prof" value="${escapeHtml(outing.prof)}"></div><div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" min="1" data-outing-field="duree" value="${escapeHtml(outing.duree ?? DEFAULT_DURATION)}"></div><div><label>Bateau / lieu</label><input data-outing-field="bateau" value="${escapeHtml(outing.bateau)}"></div></div>`;
+<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" min="0" data-outing-field="prof" value="${escapeHtml(outing.prof)}"></div><div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" min="1" data-outing-field="duree" value="${escapeHtml(outing.duree ?? DEFAULT_DURATION)}"></div><div><label>Bateau / lieu</label><input data-outing-field="bateau" value="${escapeHtml(outing.bateau)}"></div><div><label>Club (fiche de sécurité)</label><input data-setting="club" value="${escapeHtml(state.club)}"></div></div>`;
+}
+
+/** Les champs de la sortie sont-ils ouverts sur téléphone ? (Par défaut : tant que le site ou le DP manque.) */
+const isOutingFormShown = (outing) =>
+  outingFormChoice?.outingId === outing.id ? outingFormChoice.isOpen : !outing.site || !outing.dp;
+
+/**
+ * Fige l'ouverture des champs de la sortie tant qu'on les remplit : sans cela, choisir le DP (dernier
+ * champ manquant) les replierait d'un coup sur téléphone.
+ */
+function keepOutingFormAsShown(outing) {
+  if (outingFormChoice?.outingId !== outing.id) outingFormChoice = { outingId: outing.id, isOpen: isOutingFormShown(outing) };
+}
+
+/**
+ * Résumé de la sortie affiché sur téléphone à la place des champs (repliés), avec « Modifier » :
+ * « 05/12/2026 · Épave du Donator · plongée 1 · 40 m · 45 min », puis le DP.
+ */
+function renderOutingSummary(outing) {
+  const director = findDiver(outing.dp);
+  const details = [formatDate(outing.date), outing.site || 'site ?', `plongée ${outing.n}`, outing.prof ? `${outing.prof} m` : '', `${outing.duree ?? DEFAULT_DURATION} min`];
+  const directorText = director
+    ? `DP : ${escapeHtml(displayName(director))}${outing.dpS ? ' (surface)' : ''}`
+    : '<span class="warning-text">DP à choisir</span>';
+  const isOpen = isOutingFormShown(outing);
+  return (
+    `<div class="outing-summary only-on-phone"><div><b>${escapeHtml(details.filter(Boolean).join(' · '))}</b><br>${directorText}</div>` +
+    `<button data-action="toggle-outing-form" aria-expanded="${isOpen}">${isOpen ? 'Fermer' : 'Modifier'}</button></div>`
+  );
+}
+
+/**
+ * Outils de la liste des participants : filtre (tous, présents, absents) et inscription de tout le fichier
+ * des plongeurs d'un coup (« Tous présents », « Tous absents »).
+ */
+function renderParticipantTools(outing) {
+  const present = Object.keys(outing.parts).length;
+  const absent = state.divers.length - present;
+  const filters = { '': `Tous (${state.divers.length})`, present: `Présents (${present})`, absent: `Absents (${absent})` };
+  return (
+    `<div class="row participant-tools">${segmentedButtons(filters, participantFilter, 'data-participant-filter')}<span class="spacer"></span>` +
+    `<button data-action="mark-all-present" ${absent ? '' : 'disabled'}>Tous présents</button>` +
+    `<button data-action="mark-all-absent" ${present ? '' : 'disabled'}>Tous absents</button></div>`
+  );
 }
 
 /**
@@ -102,6 +146,7 @@ function renderDirectorChoice(outing) {
 function renderParticipants(outing) {
   const divers = state.divers
     .filter((diver) => diverMatchesSearch(diver, searchQuery))
+    .filter((diver) => !participantFilter || (participantFilter === 'present') === !!outing.parts[diver.id])
     .sort((a, b) => !!outing.parts[b.id] - !!outing.parts[a.id] || a.nom.localeCompare(b.nom));
 
   const rows = divers.map((diver) => {
@@ -119,10 +164,12 @@ function renderOutingScreen() {
   if (!outing) return { content: `<h2>Sortie</h2>${tabs}<p class="muted">Créez une sortie pour commencer.</p>` };
 
   const count = Object.keys(outing.parts).length;
-  const content = `<h2>Sortie</h2>${tabs}<div class="panel">${renderOutingFields(outing)}
+  // Sur téléphone, les champs sont repliés derrière un résumé (voir .outing-form dans app.css).
+  const formClass = isOutingFormShown(outing) ? 'open' : '';
+  const content = `<h2>Sortie</h2>${tabs}${renderOutingSummary(outing)}<div class="panel outing-form ${formClass}">${renderOutingFields(outing)}
 <label>Directeur de plongée</label>${renderDirectorChoice(outing)}</div>
 <div class="row"><h3 class="spacer">Participants <small>(${count})</small></h3><input id="search" placeholder="Rechercher…" value="${escapeHtml(searchQuery)}" style="max-width:260px"></div>
-${renderParticipants(outing)}`;
+${renderParticipantTools(outing)}${renderParticipants(outing)}`;
 
   const actions =
     `<span class="muted hide-on-phone">${count} participant(s)</span><span class="spacer"></span>` +
@@ -138,11 +185,35 @@ ${renderParticipants(outing)}`;
  * Actions de l'écran Sortie
  * ========================================================================= */
 
-/** Crée une sortie vide et l'affiche. */
+/** Crée une sortie vide et l'affiche (sans site ni DP, ses champs sont ouverts pour la renseigner). */
 function createOuting() {
   const outing = newOuting();
   state.sorties.push(outing);
   state.cur = outing.id;
+}
+
+/**
+ * Inscrit en exploration, après confirmation, tous les plongeurs du fichier qui ne participent pas encore.
+ * @returns {Promise<boolean>} false si l'utilisateur annule
+ */
+async function markAllPresent(outing) {
+  const absentDivers = state.divers.filter((diver) => !outing.parts[diver.id]);
+  const question = `Inscrire les ${absentDivers.length} plongeur(s) absents à la sortie, en exploration ?`;
+  if (!(await askConfirmation(question, 'Tous présents'))) return false;
+  absentDivers.forEach((diver) => setParticipation(outing, diver.id, 'PE'));
+  return true;
+}
+
+/**
+ * Marque tous les participants absents, après confirmation : ils sont retirés des palanquées et du poste de DP.
+ * @returns {Promise<boolean>} false si l'utilisateur annule
+ */
+async function markAllAbsent(outing) {
+  const count = Object.keys(outing.parts).length;
+  const question = `Marquer les ${count} participant(s) absents ? Ils seront retirés des palanquées${outing.dp ? ' et du poste de DP' : ''}.`;
+  if (!(await askConfirmation(question, 'Tous absents'))) return false;
+  Object.keys(outing.parts).forEach((diverId) => setParticipation(outing, diverId, ''));
+  return true;
 }
 
 /**
