@@ -148,7 +148,11 @@ const CLICK_ACTIONS = {
     return AFTER.SAVE;
   },
 
-  // Fiche de sécurité
+  // Fiche de sécurité : PDF dessiné par l'appli (js/sheet-pdf.js), ou impression par le navigateur (menu).
+  pdf: ({ outing }) => {
+    exportSafetySheetPdf(outing);
+    return AFTER.NOTHING;
+  },
   print: () => {
     window.print();
     return AFTER.NOTHING;

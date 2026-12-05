@@ -1,5 +1,6 @@
 /**
- * Palanké — écran « Fiche sécu » : fiche de sécurité imprimable (PDF via l'impression du navigateur).
+ * Palanké — écran « Fiche sécu » : fiche de sécurité à l'écran, et données communes avec le PDF
+ * (js/sheet-pdf.js) : colonnes, répartition sur les pages, texte de chaque case.
  *
  * Pages A4 de taille fixe, en paysage ou en portrait au choix (voir SHEET_LAYOUTS) : quelques palanquées
  * sur la 1re page (sous l'en-tête), davantage sur les suivantes (sans en-tête). Chaque palanquée occupe
@@ -15,23 +16,29 @@ const ROWS_PER_GROUP = 6;
 const LEADER_ROLES = { PE: 'Guide', ENS: 'Moniteur', BAP: 'Enseignant' };
 
 /**
- * Cellules communes à une palanquée (gaz, prévu, réalisé…), selon la colonne.
- * Chacune reçoit la palanquée (absente pour un emplacement vierge) et `value(brut, unité)`,
- * qui renvoie la valeur saisie suivie de son unité, ou rien (pour écrire à la main).
+ * Valeur saisie suivie de son unité, ou '' si elle n'est pas saisie (la case reste à remplir à la main).
+ * @param {*} raw
+ * @param {string} [unit]
+ */
+const valueWithUnit = (raw, unit = '') => (raw !== '' && raw != null ? raw + unit : '');
+
+/**
+ * Cellules communes à une palanquée (prévu, réalisé…), selon la colonne : lignes de texte de la case.
+ * Chacune reçoit la palanquée, absente pour un emplacement vierge (aucune ligne).
  */
 const GROUP_CELLS = {
   /** Profondeur et durée prévues (le mélange n'est pas indiqué sur la fiche). */
-  planned: (group, value) => (group ? `${value(group.pp, ' m')}<br>${value(group.dp, ' min')}` : ''),
-  immersion: (group, value) => value(group?.hi),
-  exit: (group, value) => value(group?.hs),
-  realDepth: (group, value) => value(group?.pr, ' m'),
-  realDuration: (group, value) => value(group?.dr, ' min'),
+  planned: (group) => (group ? [valueWithUnit(group.pp, ' m'), valueWithUnit(group.dp, ' min')] : []),
+  immersion: (group) => (group ? [valueWithUnit(group.hi)] : []),
+  exit: (group) => (group ? [valueWithUnit(group.hs)] : []),
+  realDepth: (group) => (group ? [valueWithUnit(group.pr, ' m')] : []),
+  realDuration: (group) => (group ? [valueWithUnit(group.dr, ' min')] : []),
   /** Immersion et sortie dans la même case (portrait). */
-  times: (group, value) => (group ? `${value(group.hi)}<br>${value(group.hs)}` : ''),
+  times: (group) => (group ? [valueWithUnit(group.hi), valueWithUnit(group.hs)] : []),
   /** Profondeur et durée réalisées dans la même case (portrait). */
-  done: (group, value) => (group ? `${value(group.pr, ' m')}<br>${value(group.dr, ' min')}` : ''),
-  stops: (group, value) => value(group?.pl),
-  visa: () => '',
+  done: (group) => (group ? [valueWithUnit(group.pr, ' m'), valueWithUnit(group.dr, ' min')] : []),
+  stops: (group) => (group ? [valueWithUnit(group.pl)] : []),
+  visa: () => [],
 };
 
 /** Colonnes propres à chaque ligne : n° de palanquée (fusionné), plongeur, niveau. */
@@ -124,6 +131,26 @@ function paginateGroups(groups, layout) {
 }
 
 /**
+ * Niveau et aptitudes d'un plongeur sur la fiche, ex. « N4 / GP · PE-60 / PA-60 / PNC / GP ».
+ * @param {Diver} diver
+ */
+const sheetLevelText = (diver) => `${DISPLAY_LEVEL_LABELS[displayLevel(diver)]} · ${aptitudeSummary(diver)}`;
+
+/**
+ * Lignes d'une palanquée sur la fiche : l'encadrant (s'il y en a un) avec sa fonction, puis les plongeurs,
+ * complétées par des lignes libres jusqu'à 6 (aucun plongeur pour un emplacement vierge).
+ * @param {Group|undefined} group
+ * @returns {Array<{diver: ?Diver, role: string}>} role : fonction de l'encadrant (Guide, Moniteur…), '' sinon
+ */
+function sheetGroupLines(group) {
+  const lines = [];
+  if (group?.g) lines.push({ diver: findDiver(group.g), role: LEADER_ROLES[groupKind(group)] });
+  (group?.m ?? []).forEach((id) => lines.push({ diver: findDiver(id), role: '' }));
+  while (lines.length < ROWS_PER_GROUP) lines.push({ diver: null, role: '' });
+  return lines;
+}
+
+/**
  * Cellules « plongeur » d'une ligne (vides pour une ligne libre) : nom, puis niveau et aptitudes.
  * @param {?Diver} diver
  * @param {string} [leaderRole] fonction de l'encadrant (Guide, Moniteur…), affichée après son nom
@@ -131,7 +158,7 @@ function paginateGroups(groups, layout) {
 function sheetDiverCells(diver, leaderRole) {
   if (!diver) return '<td></td><td></td>';
   const role = leaderRole ? ` <span class="leader-role">· ${leaderRole}</span>` : '';
-  return `<td><b>${escapeHtml(diver.nom.toUpperCase())}</b> ${escapeHtml(diver.prenom)}${role}</td><td>${escapeHtml(`${DISPLAY_LEVEL_LABELS[displayLevel(diver)]} · ${aptitudeSummary(diver)}`)}</td>`;
+  return `<td><b>${escapeHtml(diver.nom.toUpperCase())}</b> ${escapeHtml(diver.prenom)}${role}</td><td>${escapeHtml(sheetLevelText(diver))}</td>`;
 }
 
 /**
@@ -143,19 +170,12 @@ function sheetDiverCells(diver, leaderRole) {
  */
 function renderSheetGroup(group, number, columns) {
   const kind = group && groupKind(group);
-  // [plongeur, fonction de l'encadrant] ; l'encadrant (s'il y en a un) en premier, puis des lignes libres.
-  const lines = group
-    ? [group.g ? [findDiver(group.g), LEADER_ROLES[kind]] : null, ...group.m.map((id) => [findDiver(id), ''])].filter(Boolean)
-    : [];
-  while (lines.length < ROWS_PER_GROUP) lines.push([null, '']);
-
-  /** Valeur saisie suivie de son unité, ou vide (pour écrire à la main). */
-  const value = (raw, unit = '') => (group && raw !== '' && raw != null ? escapeHtml(raw) + unit : '');
+  const lines = sheetGroupLines(group).map(({ diver, role }) => [diver, role]);
   const span = `rowspan="${lines.length}"`;
 
   const groupCells = columns
     .slice(DIVER_COLUMN_COUNT)
-    .map(([, , cell]) => `<td ${span}>${GROUP_CELLS[cell](group, value)}</td>`)
+    .map(([, , cell]) => `<td ${span}>${GROUP_CELLS[cell](group).map(escapeHtml).join('<br>')}</td>`)
     .join('');
 
   return lines
@@ -180,15 +200,62 @@ function renderSheetRemark(group, rowCount) {
   return `<div class="sheet-remark" style="max-height:calc(${rowCount} * var(--sheet-row-height) - 7mm)">${escapeHtml(group.rq)}</div>`;
 }
 
+/**
+ * Directeur de plongée sur la fiche, ex. « PETIT Julie – MF1 (surface) » ; '' s'il n'est pas choisi.
+ * @param {Outing} outing
+ */
+function sheetDirectorText(outing) {
+  const director = findDiver(outing.dp);
+  if (!director) return '';
+  return `${director.nom.toUpperCase()} ${director.prenom} – ${DISPLAY_LEVEL_LABELS[displayLevel(director)]}${outing.dpS ? ' (surface)' : ''}`;
+}
+
+/**
+ * Renseignements de la sortie en tête de la fiche : [libellé, valeur], dans l'ordre d'affichage
+ * (les 5 premiers sur la 1re ligne, DP et bateau sur la 2e).
+ * @param {Outing} outing
+ * @returns {Array<[string, string]>}
+ */
+function sheetOutingInfo(outing) {
+  return [
+    ['Date', formatDate(outing.date)],
+    ['Site', outing.site],
+    ['Plongée n°', String(outing.n)],
+    ['Prof. max du site', `${outing.prof} m`],
+    ['Durée de référence', `${outing.duree ?? DEFAULT_DURATION} min`],
+    ['Directeur de plongée', sheetDirectorText(outing)],
+    ['Bateau / lieu', outing.bateau],
+  ];
+}
+
+/**
+ * Totaux de la sortie (pied de la dernière page).
+ * @param {Outing} outing
+ * @returns {{divers: number, groups: number}}
+ */
+function sheetTotals(outing) {
+  const divers = new Set(outing.pals.flatMap((group) => [group.g, ...group.m]).filter(Boolean)).size;
+  return { divers, groups: outing.pals.length };
+}
+
+/**
+ * Dérogations du DP (pied de la dernière page) : erreurs acceptées sur chaque palanquée en dérogation,
+ * ex. « P2 : Baptême : 6 m maximum ».
+ * @param {Outing} outing
+ * @returns {string[]}
+ */
+function sheetDerogations(outing) {
+  return outing.pals.flatMap((group, index) =>
+    group.der ? checkGroup(group, outing).filter((f) => f.isBlocking).map((f) => `P${index + 1} : ${f.message}`) : [],
+  );
+}
+
 /** En-tête de la première page : club, date, site, DP, paramètres de la sortie. */
 function renderSheetHeader(outing, pageCount) {
-  const director = findDiver(outing.dp);
-  const directorText = director
-    ? `${escapeHtml(director.nom.toUpperCase() + ' ' + director.prenom)} – ${escapeHtml(DISPLAY_LEVEL_LABELS[displayLevel(director)])}${outing.dpS ? ' (surface)' : ''}`
-    : '';
+  const info = sheetOutingInfo(outing).map(([label, value]) => `<b>${label} :</b> ${escapeHtml(value)}`);
   return `<div class="sheet-header"><b class="sheet-title">Fiche de sécurité — ${escapeHtml(state.club || 'Club')}</b><span>Page 1/${pageCount}</span></div>
-<table class="sheet-info"><tr><td><b>Date :</b> ${escapeHtml(formatDate(outing.date))}</td><td><b>Site :</b> ${escapeHtml(outing.site)}</td><td><b>Plongée n° :</b> ${escapeHtml(outing.n)}</td><td><b>Prof. max du site :</b> ${escapeHtml(outing.prof)} m</td><td><b>Durée de référence :</b> ${escapeHtml(outing.duree ?? DEFAULT_DURATION)} min</td></tr>
-<tr><td colspan="2"><b>Directeur de plongée :</b> ${directorText}</td><td colspan="3"><b>Bateau / lieu :</b> ${escapeHtml(outing.bateau)}</td></tr></table>`;
+<table class="sheet-info"><tr>${info.slice(0, 5).map((cell) => `<td>${cell}</td>`).join('')}</tr>
+<tr><td colspan="2">${info[5]}</td><td colspan="3">${info[6]}</td></tr></table>`;
 }
 
 /** En-tête du tableau (largeurs de colonnes en mm). */
@@ -206,13 +273,11 @@ function renderSheetFooter(outing, page, pageCount) {
   const isLast = page === pageCount - 1;
   let left;
   if (isLast) {
-    const divers = new Set(outing.pals.flatMap((group) => [group.g, ...group.m]).filter(Boolean)).size;
-    const derogations = outing.pals.flatMap((group, index) =>
-      group.der ? checkGroup(group, outing).filter((f) => f.isBlocking).map((f) => `P${index + 1} : ${escapeHtml(f.message)}`) : [],
-    );
+    const { divers, groups } = sheetTotals(outing);
+    const derogations = sheetDerogations(outing).map(escapeHtml);
     const pageNumber = page ? ` — page ${page + 1}/${pageCount}` : '';
     left =
-      `<span><b>Total plongeurs :</b> ${divers} · <b>Palanquées :</b> ${outing.pals.length}${pageNumber}</span>` +
+      `<span><b>Total plongeurs :</b> ${divers} · <b>Palanquées :</b> ${groups}${pageNumber}</span>` +
       (derogations.length ? `<span class="derogations"><b>Dérogations du DP :</b> ${derogations.join(' · ')}</span>` : '');
   } else {
     left = `<span>Fiche de sécurité — ${escapeHtml(formatDate(outing.date))} · ${escapeHtml(outing.site)} — page ${page + 1}/${pageCount}</span>`;
@@ -242,6 +307,8 @@ ${renderSheetFooter(outing, page, pageCount)}</div></section>`;
   const options = `<div class="row sheet-options"><span class="muted">Format de la fiche</span>${segmentedButtons(orientationLabels, isPortrait ? 'portrait' : 'paysage', 'data-sheet-orientation')}</div>`;
   // Format du papier à l'impression : la règle @page de app.css est en paysage ; celle-ci, plus loin dans la page, la remplace.
   const pageSize = isPortrait ? '<style>@page { size: A4 portrait; }</style>' : '';
-  const actions = `<span class="spacer"></span><button class="primary" data-action="print">Imprimer / PDF</button>`;
+  // PDF dessiné par l'appli (js/sheet-pdf.js) : bon format et rien d'ajouté, même sur téléphone. L'impression
+  // par le navigateur reste dans le menu.
+  const actions = `<span class="spacer"></span><button class="primary" data-action="pdf" title="Fiche en PDF, prête à imprimer ou à envoyer">Imprimer / PDF</button>`;
   return { content: `${options}${pageSize}<div id="safety-sheet" class="${isPortrait ? 'portrait' : ''}">${pages.join('')}</div>`, actions };
 }

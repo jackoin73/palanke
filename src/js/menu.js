@@ -69,7 +69,13 @@ function screenMenuItems() {
     };
   }
   if (currentScreen === 'fiche' && outing) {
-    return { title: 'Fiche de sécurité', items: [{ action: 'print', label: 'Imprimer / PDF' }] };
+    return {
+      title: 'Fiche de sécurité',
+      items: [
+        { action: 'pdf', label: 'Imprimer / PDF (fichier PDF)' },
+        { action: 'print', label: 'Imprimer avec le navigateur' },
+      ],
+    };
   }
   return { title: '', items: [] };
 }
