@@ -184,6 +184,19 @@ function cleanDivers(raw) {
  * ========================================================================= */
 
 /**
+ * Valeurs permises des champs numériques d'une palanquée : [minimum, maximum, valeur si invalide].
+ * Profondeurs en m, durées en min, oxygène en % (21 = air).
+ */
+const GROUP_NUMBER_FIELDS = { pp: [0, 200, ''], dp: [0, 999, ''], gaz: [21, 100, 21], pr: [0, 200, ''], dr: [0, 999, ''] };
+
+/**
+ * Champ numérique d'une palanquée (saisi ou lu d'un fichier), dans ses limites.
+ * @param {'pp'|'dp'|'gaz'|'pr'|'dr'} field
+ * @param {*} value
+ */
+const cleanGroupNumber = (field, value) => cleanNumber(value, ...GROUP_NUMBER_FIELDS[field]);
+
+/**
  * Palanquée lue d'un fichier. Seuls les plongeurs connus et pas encore placés dans la sortie sont gardés.
  * @param {*} raw
  * @param {Set<string>} knownIds identifiants des plongeurs du fichier
@@ -203,13 +216,13 @@ function cleanGroup(raw, knownIds, placedIds) {
     t: raw.t === 'ENS' ? 'ENS' : 'PE', // anciens types PA / BAP : désormais déduits de la composition
     g: leader,
     m: (Array.isArray(raw.m) ? raw.m : []).filter(takeDiver),
-    pp: cleanNumber(raw.pp, 0, 200),
-    dp: cleanNumber(raw.dp, 0, 999),
-    gaz: cleanNumber(raw.gaz, 21, 100, 21),
+    pp: cleanGroupNumber('pp', raw.pp),
+    dp: cleanGroupNumber('dp', raw.dp),
+    gaz: cleanGroupNumber('gaz', raw.gaz),
     hi: cleanTime(raw.hi),
     hs: cleanTime(raw.hs),
-    pr: cleanNumber(raw.pr, 0, 200),
-    dr: cleanNumber(raw.dr, 0, 999),
+    pr: cleanGroupNumber('pr', raw.pr),
+    dr: cleanGroupNumber('dr', raw.dr),
     pl: cleanText(raw.pl),
     der: raw.der === true,
   };

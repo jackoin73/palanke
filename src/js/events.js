@@ -227,10 +227,9 @@ document.addEventListener('change', (event) => {
   if (data.setting) {
     state[data.setting] = field.value;
   } else if (data.outingField) {
-    if (data.outingField === 'prof' || data.outingField === 'duree') setReferenceValue(outing, data.outingField, field.value);
-    else outing[data.outingField] = field.value;
+    setOutingField(outing, data.outingField, field.value);
   } else if (data.groupField) {
-    findGroup(outing, field.closest('[data-group-id]').dataset.groupId)[data.groupField] = value;
+    setGroupField(findGroup(outing, field.closest('[data-group-id]').dataset.groupId), data.groupField, value);
   } else {
     return;
   }
