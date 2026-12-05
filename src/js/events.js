@@ -57,6 +57,10 @@ const CLICK_ACTIONS = {
     outingHistoryOpenedOn = isOutingHistoryShown() ? null : state.cur;
     return AFTER.RENDER;
   },
+  'toggle-outing-form': ({ outing }) => {
+    isOutingFormOpen = !isOutingFormShown(outing);
+    return AFTER.RENDER;
+  },
   'new-outing': () => {
     createOuting();
     return AFTER.SAVE;
@@ -156,6 +160,7 @@ function handleChoiceClick(data, outing, element) {
   if (data.outingId) {
     state.cur = data.outingId;
     selectedDiverId = null;
+    isOutingFormOpen = null;
     return AFTER.SAVE;
   }
   if (data.director) {

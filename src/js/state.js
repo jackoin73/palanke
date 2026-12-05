@@ -144,6 +144,13 @@ let selectedDiverId = null;
  */
 let outingHistoryOpenedOn = null;
 
+/**
+ * Champs de la sortie ouverts sur téléphone (ailleurs ils sont toujours affichés) :
+ * null = automatique (ouverts tant que le site ou le DP manque), sinon choix du DP.
+ * @type {?boolean}
+ */
+let isOutingFormOpen = null;
+
 /** Texte de recherche des listes de plongeurs. */
 let searchQuery = '';
 
