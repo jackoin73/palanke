@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+### Ergonomie
+- Sortie : bouton **« Toutes »** pour retrouver n'importe quelle sortie (seules les 8 plus récentes étaient accessibles, les anciennes fiches de sécurité ne l'étaient plus).
+- Recherche d'un plongeur sans tenir compte des accents ni des majuscules, prénom et nom dans n'importe quel ordre.
+- Étiquettes des plongeurs sans séparateur « · » en trop.
+
 ### Corrections
 - **Sécurité** : une sauvegarde ou une sortie reçue d'un autre appareil est vérifiée avant d'être utilisée ; un fichier piégé ne peut plus exécuter de code dans l'appli ni la bloquer (valeurs invalides écartées, références à des plongeurs inconnus retirées).
 - Sécurité : politique de sécurité du contenu (seuls les scripts de l'appli peuvent s'exécuter, rien n'est chargé depuis un autre site).

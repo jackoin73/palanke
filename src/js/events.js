@@ -53,6 +53,10 @@ const CLICK_ACTIONS = {
     shareOuting(outing);
     return AFTER.NOTHING;
   },
+  'toggle-outing-history': () => {
+    isOutingHistoryOpen = !isOutingHistoryOpen;
+    return AFTER.RENDER;
+  },
   'new-outing': () => {
     createOuting();
     return AFTER.SAVE;
@@ -152,6 +156,7 @@ function handleChoiceClick(data, outing, element) {
   if (data.outingId) {
     state.cur = data.outingId;
     selectedDiverId = null;
+    isOutingHistoryOpen = false;
     return AFTER.SAVE;
   }
   if (data.director) {

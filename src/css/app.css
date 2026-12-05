@@ -437,6 +437,33 @@ button.danger {
   font-weight: 700;
 }
 
+/* Liste de toutes les sorties (bouton « Toutes ») : une ligne par sortie, toute la largeur au doigt. */
+.outing-history {
+  padding: 8px 14px;
+}
+.history-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 4px;
+}
+.history-row .name {
+  flex: 1;
+  min-width: 200px;
+}
+.history-row small {
+  font-weight: 400;
+}
+.history-row.active {
+  border-left: 4px solid var(--accent);
+  padding-left: 10px;
+}
+
 /* =========================================================================
  * 6. Écran Palanquées
  * ========================================================================= */
