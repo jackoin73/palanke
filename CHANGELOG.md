@@ -1,6 +1,6 @@
 # Changelog
 
-## [Non publié]
+## [1.1.0] – 2026-12-05
 
 ### Nouveautés
 - **Fiche de sécurité en vrai PDF**, dessiné par l'appli (« Imprimer / PDF ») : toujours au bon format A4 (paysage ou portrait), sans l'adresse de la page ni les informations ajoutées par l'impression du navigateur, identique sur ordinateur et téléphone (menu de partage sur téléphone : imprimer, enregistrer, envoyer). Sur téléphone, la fiche paysage ne sort plus de la page. L'impression par le navigateur reste dans le menu.
