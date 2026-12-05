@@ -30,6 +30,7 @@ if (ENVIRONMENT === 'dev') document.documentElement.classList.add('dev');
  * @property {?string} cur         Identifiant de la plongée affichée.
  * @property {'paysage'|'portrait'} [sheetOrientation] Format de la fiche de sécurité (paysage par défaut).
  * @property {Settings} reglages   Paramètres du DP (voir js/data.js et l'écran Paramètres).
+ * @property {FavoriteSite[]} sites Sites de plongée favoris (voir js/views/sites.js).
  */
 
 /** Clé où est gardée une copie des données enregistrées devenues illisibles (pour ne pas les perdre). */
@@ -39,7 +40,7 @@ const UNREADABLE_DATA_KEY = STORAGE_KEY + '-illisible';
 let startupWarning = '';
 
 /** @returns {AppState} données vides (premier lancement) */
-const emptyState = () => ({ club: '', divers: [], sorties: [], cur: null, reglages: defaultSettings() });
+const emptyState = () => ({ club: '', divers: [], sorties: [], cur: null, reglages: defaultSettings(), sites: [] });
 
 /**
  * Lit les données enregistrées dans le navigateur, vérifiées et mises à niveau (voir js/data.js).

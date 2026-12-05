@@ -3,6 +3,7 @@
 ## [Non publié]
 
 ### Nouveautés
+- **Sites favoris** : en tête de l'écran Sortie, un bouton par site favori remplit le site, sa profondeur max (reportée sur les palanquées) et le bateau en un geste ; « ☆ Ajouter aux favoris » pour le site de la sortie ; liste et « Retirer » dans les Paramètres.
 - **Menu** sur tous les écrans (bouton « Menu » de la navigation) : actions de l'écran (dont **tout supprimer** : plongeurs, sorties, palanquées ; remettre tout le monde « À placer ») et actions générales : paramètres, sauvegarder, restaurer, **effacer toutes les données**.
 - **Paramètres** : **PpO₂ maximale** au nitrox (1,2 à 1,6 bar, profondeur max contrôlée en conséquence), délai de l'**alerte de retard**, affichage de l'**âge** (mineurs, tous, jamais), du **nitrox** et des **formations en cours**, profondeur et durée d'une nouvelle sortie, club et format de la fiche. Le club passe de l'écran Sortie aux Paramètres.
 - Palanquées : **remarque du DP** sur une palanquée (« ✎ Remarque »), écrite sur la fiche de sécurité sous le numéro de la palanquée, comme une annotation au stylo ; elle n'a aucun effet sur les contrôles ni sur la génération, et n'est pas reprise pour la plongée suivante.
