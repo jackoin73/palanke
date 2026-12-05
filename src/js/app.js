@@ -76,8 +76,23 @@ if (startupWarning) showMessage(startupWarning);
 // Version de test : numéro affiché dans l'encart « VERSION DE TEST » (voir html.dev::after dans app.css).
 if (ENVIRONMENT === 'dev') document.documentElement.dataset.version = appVersion();
 
-// Hors-ligne : le service worker n'est disponible que sur un site sûr (https, ou localhost), pas en file://.
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+/**
+ * Hors-ligne : le service worker (sw.js) sert l'appli depuis son cache. Il n'est disponible que sur un site
+ * sûr (https, ou localhost), pas en file://.
+ * Quand une nouvelle version vient de s'installer, l'appli se recharge pour l'utiliser (sauf si une boîte de
+ * dialogue ou la fiche d'un plongeur est ouverte : elle sera utilisée à la prochaine ouverture).
+ */
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  // Mise à jour : la page est déjà servie par le sw.js de cette version de l'appli. (Sinon : première
+  // installation, ou page servie par celui de la production, dont le dossier contient celui de la version de test.)
+  const isUpdate = navigator.serviceWorker.controller?.scriptURL === new URL('sw.js', location.href).href;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (isUpdate && !$('.dialog-backdrop, .modal')) location.reload();
+  });
+  navigator.serviceWorker.register('sw.js');
+}
+registerServiceWorker();
 
 /**
  * Palanké ouvert dans un autre onglet ou une autre fenêtre : ses modifications enregistrées sont reprises ici,

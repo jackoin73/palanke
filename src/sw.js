@@ -1,9 +1,10 @@
 /**
- * Palanké — service worker : fonctionnement hors-ligne (sans réseau sur le bateau).
+ * Palanké — service worker : fonctionnement hors-ligne (sans réseau ou avec un réseau très faible en mer).
  *
- * Stratégie « réseau d'abord » : chaque fichier est demandé au serveur et la copie en cache est
- * mise à jour ; sans réseau, ou si le réseau ne répond pas à temps (réseau faible en mer), la copie
- * en cache est servie.
+ * Stratégie « cache d'abord » : à l'installation, tous les fichiers de la version sont mis en cache ;
+ * l'appli est ensuite toujours servie depuis ce cache, instantanément, avec ou sans réseau, et toujours
+ * cohérente (tous les fichiers de la même version). Le navigateur vérifie à chaque ouverture si sw.js a
+ * changé : la nouvelle version s'installe alors en arrière-plan, puis l'appli se recharge (voir js/app.js).
  *
  * __VERSION__ est remplacé par le SHA du commit lors du déploiement (voir .github/workflows/deploy.yml) :
  * chaque déploiement crée un nouveau cache et supprime les anciens.
@@ -13,9 +14,6 @@
  */
 const CACHE_PREFIX = `palanke ${self.registration.scope} `;
 const CACHE_NAME = CACHE_PREFIX + '__VERSION__';
-
-/** Délai au-delà duquel la copie en cache est servie si le réseau ne répond pas (ms). */
-const NETWORK_TIMEOUT = 4000;
 
 /** Fichiers mis en cache à l'installation (le lint vérifie qu'ils existent tous). */
 const FILES = [
@@ -47,11 +45,13 @@ const FILES = [
 ];
 
 // Installation : met tous les fichiers en cache et active tout de suite la nouvelle version.
+// `cache: 'reload'` : fichiers demandés au serveur, pas au cache HTTP du navigateur (qui pourrait encore
+// contenir ceux de la version précédente et mélanger les versions).
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(FILES))
+      .then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -73,46 +73,24 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-/** Promesse résolue après `milliseconds`. */
-const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
-
 /**
- * Demande un fichier au serveur et met à jour sa copie en cache (seulement si la réponse est bonne :
- * une page d'erreur ne doit pas remplacer le fichier gardé pour le hors-ligne).
+ * Demande un fichier au serveur et le garde en cache (seulement si la réponse est bonne :
+ * une page d'erreur ne doit pas être gardée pour le hors-ligne).
  * @param {Request} request
+ * @param {Cache} cache
  * @returns {Promise<Response>}
  */
-async function fetchAndCache(request) {
+async function fetchAndCache(request, cache) {
   const response = await fetch(request);
-  if (response.ok) {
-    const cache = await caches.open(CACHE_NAME);
-    await cache.put(request, response.clone());
-  }
+  if (response.ok) await cache.put(request, response.clone());
   return response;
 }
 
-/**
- * Réponse à une requête : celle du réseau ; la copie en cache si le réseau échoue, ou s'il ne répond pas
- * dans le délai NETWORK_TIMEOUT (le réseau continue alors de mettre le cache à jour).
- * @param {Promise<Response>} fromNetwork
- * @param {Request} request
- */
-async function respond(fromNetwork, request) {
-  const cachedIfSlow = wait(NETWORK_TIMEOUT)
-    .then(() => caches.match(request))
-    .then((cached) => cached || fromNetwork);
-  try {
-    return await Promise.race([fromNetwork, cachedIfSlow]);
-  } catch {
-    return (await caches.match(request)) || Response.error();
-  }
-}
-
-// Requêtes de l'appli (même site) : réseau d'abord, cache en secours.
+// Requêtes de l'appli (même site) : copie en cache d'abord, réseau pour un fichier qui n'y est pas.
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  const fromNetwork = fetchAndCache(request);
-  event.waitUntil(fromNetwork.catch(() => {})); // laisse finir la mise à jour du cache
-  event.respondWith(respond(fromNetwork, request));
+  event.respondWith(
+    caches.open(CACHE_NAME).then(async (cache) => (await cache.match(request)) || fetchAndCache(request, cache)),
+  );
 });
