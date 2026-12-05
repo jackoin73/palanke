@@ -40,13 +40,17 @@ function levelBadge(diver) {
  * @param {Diver} diver
  */
 function diverTags(diver) {
-  const extras = (diver.ext || []).join(' ');
-  const nitrox = diver.nx === 'PNC' ? 'Nitrox conf.' : diver.nx ? 'Nitrox' : '';
   const age = ageAt(diver);
-  const minor = age != null && age < 18 ? ' · ' + age + ' ans' : '';
   const trainings = [diver.form, diver.fnx && 'Nitrox'].filter(Boolean).join(', ');
-  const training = diver.form || diver.fnx ? ' · → ' + trainings : '';
-  return `${levelBadge(diver)} <small>${escapeHtml(`${extras} ${nitrox}${minor}${training}`)}</small>`;
+  const details = [
+    (diver.ext || []).join(' '),
+    diver.nx === 'PNC' ? 'Nitrox conf.' : diver.nx ? 'Nitrox' : '',
+    age != null && age < 18 ? age + ' ans' : '',
+    trainings ? '→ ' + trainings : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return levelBadge(diver) + (details ? ` <small>${escapeHtml(details)}</small>` : '');
 }
 
 /* =========================================================================
