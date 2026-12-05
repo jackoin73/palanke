@@ -82,6 +82,14 @@ const isOutingFormShown = (outing) =>
   outingFormChoice?.outingId === outing.id ? outingFormChoice.isOpen : !outing.site || !outing.dp;
 
 /**
+ * Fige l'ouverture des champs de la sortie tant qu'on les remplit : sans cela, choisir le DP (dernier
+ * champ manquant) les replierait d'un coup sur téléphone.
+ */
+function keepOutingFormAsShown(outing) {
+  if (outingFormChoice?.outingId !== outing.id) outingFormChoice = { outingId: outing.id, isOpen: isOutingFormShown(outing) };
+}
+
+/**
  * Résumé de la sortie affiché sur téléphone à la place des champs (repliés), avec « Modifier » :
  * « 05/12/2026 · Épave du Donator · plongée 1 · 40 m · 45 min », puis le DP.
  */

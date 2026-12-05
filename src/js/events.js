@@ -172,6 +172,7 @@ function handleChoiceClick(data, outing, element) {
     return AFTER.SAVE;
   }
   if (data.director) {
+    keepOutingFormAsShown(outing);
     outing.dp = data.director;
     return AFTER.SAVE;
   }
@@ -244,6 +245,7 @@ document.addEventListener('change', (event) => {
   if (data.setting) {
     state[data.setting] = field.value;
   } else if (data.outingField) {
+    keepOutingFormAsShown(outing);
     setOutingField(outing, data.outingField, field.value);
   } else if (data.groupField) {
     setGroupField(findGroup(outing, field.closest('[data-group-id]').dataset.groupId), data.groupField, value);

@@ -75,6 +75,12 @@ test('smartphone : résumé de la sortie à la place des champs, « Modifier » 
   await page.click('[data-action=new-outing]');
   assert.ok(await form.isVisible(), 'nouvelle sortie : champs ouverts');
   assert.match(await page.locator('.outing-summary').innerText(), /DP à choisir/);
+  await page.fill('[data-outing-field=site]', 'Sec de la Croix');
+  await page.locator('[data-outing-field=site]').blur();
+  await page.locator('.participant-row', { hasText: 'Julie Petit' }).locator('[data-activity=PE]').click();
+  await page.locator('[data-director]').first().click();
+  assert.ok(await form.isVisible(), 'site et DP choisis : les champs restent ouverts pour finir la saisie');
+  assert.doesNotMatch(await page.locator('.outing-summary').innerText(), /DP à choisir/);
   assert.deepEqual(errors, []);
 });
 
