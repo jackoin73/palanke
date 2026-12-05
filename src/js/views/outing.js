@@ -78,7 +78,8 @@ function renderOutingFields(outing) {
 }
 
 /** Les champs de la sortie sont-ils ouverts sur téléphone ? (Par défaut : tant que le site ou le DP manque.) */
-const isOutingFormShown = (outing) => isOutingFormOpen ?? (!outing.site || !outing.dp);
+const isOutingFormShown = (outing) =>
+  outingFormChoice?.outingId === outing.id ? outingFormChoice.isOpen : !outing.site || !outing.dp;
 
 /**
  * Résumé de la sortie affiché sur téléphone à la place des champs (repliés), avec « Modifier » :
@@ -176,12 +177,11 @@ ${renderParticipantTools(outing)}${renderParticipants(outing)}`;
  * Actions de l'écran Sortie
  * ========================================================================= */
 
-/** Crée une sortie vide et l'affiche (champs ouverts pour la renseigner). */
+/** Crée une sortie vide et l'affiche (sans site ni DP, ses champs sont ouverts pour la renseigner). */
 function createOuting() {
   const outing = newOuting();
   state.sorties.push(outing);
   state.cur = outing.id;
-  isOutingFormOpen = null;
 }
 
 /** Inscrit en exploration tous les plongeurs du fichier qui ne participent pas encore. */

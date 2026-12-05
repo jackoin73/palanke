@@ -145,11 +145,12 @@ let selectedDiverId = null;
 let outingHistoryOpenedOn = null;
 
 /**
- * Champs de la sortie ouverts sur téléphone (ailleurs ils sont toujours affichés) :
- * null = automatique (ouverts tant que le site ou le DP manque), sinon choix du DP.
- * @type {?boolean}
+ * Champs de la sortie sur téléphone (ailleurs ils sont toujours affichés) : choix fait avec « Modifier » /
+ * « Fermer » pour une sortie donnée. Pour une autre sortie, ou sans choix, ils sont ouverts tant que
+ * le site ou le DP manque (voir isOutingFormShown).
+ * @type {?{outingId: string, isOpen: boolean}}
  */
-let isOutingFormOpen = null;
+let outingFormChoice = null;
 
 /** Filtre de la liste des participants : '' (tous), 'present' ou 'absent'. */
 let participantFilter = '';

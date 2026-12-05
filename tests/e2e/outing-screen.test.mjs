@@ -64,6 +64,13 @@ test('smartphone : résumé de la sortie à la place des champs, « Modifier » 
   assert.ok(!(await form.isVisible()));
   assert.match(await page.locator('.outing-summary').innerText(), /Tombant/);
 
+  // Choix propre à chaque sortie : ouverts ici, la plongée suivante (même site, même DP) les montre repliés.
+  await page.click('[data-action=toggle-outing-form]');
+  await page.click('[data-action=next-dive]');
+  assert.ok(!(await form.isVisible()), 'plongée suivante : champs repliés');
+  await page.click('.outing-tabs [data-outing-id] >> nth=0');
+  assert.ok(await form.isVisible(), 'retour à la 1re plongée : toujours ouverts');
+
   // Nouvelle sortie : champs ouverts pour la renseigner.
   await page.click('[data-action=new-outing]');
   assert.ok(await form.isVisible(), 'nouvelle sortie : champs ouverts');

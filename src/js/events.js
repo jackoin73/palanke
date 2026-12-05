@@ -58,7 +58,7 @@ const CLICK_ACTIONS = {
     return AFTER.RENDER;
   },
   'toggle-outing-form': ({ outing }) => {
-    isOutingFormOpen = !isOutingFormShown(outing);
+    outingFormChoice = { outingId: outing.id, isOpen: !isOutingFormShown(outing) };
     return AFTER.RENDER;
   },
   'mark-all-present': ({ outing }) => {
@@ -169,7 +169,6 @@ function handleChoiceClick(data, outing, element) {
   if (data.outingId) {
     state.cur = data.outingId;
     selectedDiverId = null;
-    isOutingFormOpen = null;
     return AFTER.SAVE;
   }
   if (data.director) {
