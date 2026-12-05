@@ -27,14 +27,46 @@ function newOuting() {
 /** @returns {Outing[]} les sorties, de la plus ancienne à la plus récente (date, puis numéro de plongée) */
 const outingsByDate = () => state.sorties.slice().sort((a, b) => a.date.localeCompare(b.date) || a.n - b.n);
 
-/** Onglets des plongées récentes (date · site · numéro), boutons « + Nouvelle » et « Importer » (sortie partagée). */
+/**
+ * Onglets des plongées récentes (date · site · numéro), bouton « Toutes » s'il y en a d'autres,
+ * boutons « + Nouvelle » et « Importer » (sortie partagée).
+ */
 function renderOutingTabs() {
   const recent = outingsByDate().slice(-RECENT_OUTINGS_SHOWN);
+  const hasHistory = state.sorties.length > RECENT_OUTINGS_SHOWN;
+  const isHistoryOpen = isOutingHistoryShown();
+  const historyButton = hasHistory
+    ? `<button data-action="toggle-outing-history" class="${isHistoryOpen ? 'active' : ''}" aria-expanded="${isHistoryOpen}">Toutes (${state.sorties.length})</button>`
+    : '';
   const tabs = recent.map(
     (outing) =>
       `<button data-outing-id="${escapeHtml(outing.id)}" class="${outing.id == state.cur ? 'active' : ''}">${escapeHtml(formatDate(outing.date).slice(0, 5))} · ${escapeHtml(outing.site || '?')} · P${escapeHtml(outing.n)}</button>`,
   );
-  return `<div class="outing-tabs">${tabs.join('')}<button data-action="new-outing">+ Nouvelle</button><button data-action="open-import" title="Ajouter une sortie reçue d'un autre appareil (fichier .json)">Importer</button></div>`;
+  const history = isHistoryOpen ? renderOutingHistory() : '';
+  return `<div class="outing-tabs">${tabs.join('')}${historyButton}<button data-action="new-outing">+ Nouvelle</button><button data-action="open-import" title="Ajouter une sortie reçue d'un autre appareil (fichier .json)">Importer</button></div>${history}`;
+}
+
+/** La liste de toutes les sorties est-elle ouverte ? (Seulement s'il y a plus de sorties que d'onglets.) */
+const isOutingHistoryShown = () =>
+  outingHistoryOpenedOn !== null && outingHistoryOpenedOn === state.cur && state.sorties.length > RECENT_OUTINGS_SHOWN;
+
+/**
+ * Liste de toutes les sorties, de la plus récente à la plus ancienne : les anciennes fiches de sécurité
+ * restent consultables. Toucher une sortie l'affiche (et referme la liste).
+ */
+function renderOutingHistory() {
+  const rows = outingsByDate()
+    .reverse()
+    .map((outing) => {
+      const divers = Object.keys(outing.parts).length;
+      const summary = `${divers} plongeur${divers > 1 ? 's' : ''} · ${outing.pals.length} palanquée${outing.pals.length > 1 ? 's' : ''}`;
+      return (
+        `<button class="history-row ${outing.id == state.cur ? 'active' : ''}" data-outing-id="${escapeHtml(outing.id)}">` +
+        `<span class="name">${escapeHtml(formatDate(outing.date))} · ${escapeHtml(outing.site || '?')} · plongée ${escapeHtml(outing.n)}</span>` +
+        `<small>${summary}</small></button>`
+      );
+    });
+  return `<div class="panel outing-history"><h3>Toutes les sorties <small>(${state.sorties.length})</small></h3>${rows.join('')}</div>`;
 }
 
 /** Champs de la sortie. `data-outing-field` porte le nom du champ enregistré. */
@@ -69,7 +101,7 @@ function renderDirectorChoice(outing) {
 /** Liste de tous les plongeurs (présents en premier) avec le choix absent / exploration / formation. */
 function renderParticipants(outing) {
   const divers = state.divers
-    .filter((diver) => displayName(diver).toLowerCase().includes(searchQuery.toLowerCase()))
+    .filter((diver) => diverMatchesSearch(diver, searchQuery))
     .sort((a, b) => !!outing.parts[b.id] - !!outing.parts[a.id] || a.nom.localeCompare(b.nom));
 
   const rows = divers.map((diver) => {

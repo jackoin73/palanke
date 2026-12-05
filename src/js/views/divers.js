@@ -40,14 +40,27 @@ function levelBadge(diver) {
  * @param {Diver} diver
  */
 function diverTags(diver) {
-  const extras = (diver.ext || []).join(' ');
-  const nitrox = diver.nx === 'PNC' ? 'Nitrox conf.' : diver.nx ? 'Nitrox' : '';
   const age = ageAt(diver);
-  const minor = age != null && age < 18 ? ' · ' + age + ' ans' : '';
   const trainings = [diver.form, diver.fnx && 'Nitrox'].filter(Boolean).join(', ');
-  const training = diver.form || diver.fnx ? ' · → ' + trainings : '';
-  return `${levelBadge(diver)} <small>${escapeHtml(`${extras} ${nitrox}${minor}${training}`)}</small>`;
+  const details = [
+    (diver.ext || []).join(' '),
+    diver.nx === 'PNC' ? 'Nitrox conf.' : diver.nx ? 'Nitrox' : '',
+    age != null && age < 18 ? age + ' ans' : '',
+    trainings ? '→ ' + trainings : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return levelBadge(diver) + (details ? ` <small>${escapeHtml(details)}</small>` : '');
 }
+
+/**
+ * Le plongeur correspond-il à la recherche ? Prénom et nom dans n'importe quel ordre,
+ * sans tenir compte des accents ni des majuscules (« andre camille » trouve Camille André).
+ * @param {Diver} diver
+ * @param {string} query
+ */
+const diverMatchesSearch = (diver, query) =>
+  [`${diver.prenom} ${diver.nom}`, `${diver.nom} ${diver.prenom}`].some((name) => simplifiedText(name).includes(simplifiedText(query)));
 
 /* =========================================================================
  * Liste des plongeurs
@@ -58,9 +71,8 @@ const LEVEL_FILTERS = { '': 'Tous', ...DISPLAY_LEVEL_LABELS, E1: 'E1', E2: 'E2' 
 
 /** Le plongeur correspond-il à la recherche et au filtre de niveau ? */
 function matchesDiverFilters(diver) {
-  const matchesSearch = displayName(diver).toLowerCase().includes(searchQuery.toLowerCase());
   const matchesLevel = !levelFilter || displayLevel(diver) == levelFilter || teacherLabel(diver) == levelFilter;
-  return matchesSearch && matchesLevel;
+  return diverMatchesSearch(diver, searchQuery) && matchesLevel;
 }
 
 /** Date de fin du certificat médical, en rouge s'il est expiré. */

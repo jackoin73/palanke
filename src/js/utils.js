@@ -24,6 +24,21 @@ function escapeHtml(value) {
 const newId = () => Math.random().toString(36).slice(2, 9);
 
 /**
+ * Texte simplifié pour comparer ou rechercher : minuscules, sans accents ni espaces superflus.
+ * Ex. « Hélène  ANDRÉ » → « helene andre ».
+ * @param {*} text
+ * @returns {string}
+ */
+function simplifiedText(text) {
+  return String(text ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // accents détachés par normalize('NFD')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+/**
  * Date du jour au format AAAA-MM-JJ, dans le fuseau horaire local.
  * @returns {string}
  */

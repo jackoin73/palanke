@@ -53,6 +53,10 @@ const CLICK_ACTIONS = {
     shareOuting(outing);
     return AFTER.NOTHING;
   },
+  'toggle-outing-history': () => {
+    outingHistoryOpenedOn = isOutingHistoryShown() ? null : state.cur;
+    return AFTER.RENDER;
+  },
   'new-outing': () => {
     createOuting();
     return AFTER.SAVE;

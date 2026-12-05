@@ -136,6 +136,14 @@ let currentScreen = state.divers.length ? 'sortie' : 'plongeurs';
 /** Plongeur sélectionné au toucher sur l'écran Palanquées (en attente d'une palanquée de destination). */
 let selectedDiverId = null;
 
+/**
+ * Liste de toutes les sorties (au-delà des onglets des plus récentes) : identifiant de la sortie affichée
+ * quand elle a été ouverte, null si elle est fermée. Elle se referme donc d'elle-même dès que la sortie
+ * affichée change (choix dans la liste, nouvelle sortie, plongée suivante, suppression, import).
+ * @type {?string}
+ */
+let outingHistoryOpenedOn = null;
+
 /** Texte de recherche des listes de plongeurs. */
 let searchQuery = '';
 
