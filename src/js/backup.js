@@ -95,14 +95,8 @@ function buildSharedOuting(outing, divers, club) {
   };
 }
 
-/** Nom complet normalisé (majuscules, sans accents ni espaces superflus), pour reconnaître un plongeur. */
-const normalizedName = (diver) =>
-  `${diver.nom} ${diver.prenom}`
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toUpperCase();
+/** Nom complet simplifié (sans accents, majuscules ni espaces superflus), pour reconnaître un plongeur. */
+const normalizedName = (diver) => simplifiedText(`${diver.nom} ${diver.prenom}`);
 
 /**
  * Prépare l'ajout d'une sortie partagée aux données locales, sans les modifier.

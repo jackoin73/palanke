@@ -53,6 +53,15 @@ function diverTags(diver) {
   return levelBadge(diver) + (details ? ` <small>${escapeHtml(details)}</small>` : '');
 }
 
+/**
+ * Le plongeur correspond-il à la recherche ? Prénom et nom dans n'importe quel ordre,
+ * sans tenir compte des accents ni des majuscules (« andre camille » trouve Camille André).
+ * @param {Diver} diver
+ * @param {string} query
+ */
+const diverMatchesSearch = (diver, query) =>
+  [`${diver.prenom} ${diver.nom}`, `${diver.nom} ${diver.prenom}`].some((name) => simplifiedText(name).includes(simplifiedText(query)));
+
 /* =========================================================================
  * Liste des plongeurs
  * ========================================================================= */
@@ -62,9 +71,8 @@ const LEVEL_FILTERS = { '': 'Tous', ...DISPLAY_LEVEL_LABELS, E1: 'E1', E2: 'E2' 
 
 /** Le plongeur correspond-il à la recherche et au filtre de niveau ? */
 function matchesDiverFilters(diver) {
-  const matchesSearch = displayName(diver).toLowerCase().includes(searchQuery.toLowerCase());
   const matchesLevel = !levelFilter || displayLevel(diver) == levelFilter || teacherLabel(diver) == levelFilter;
-  return matchesSearch && matchesLevel;
+  return diverMatchesSearch(diver, searchQuery) && matchesLevel;
 }
 
 /** Date de fin du certificat médical, en rouge s'il est expiré. */

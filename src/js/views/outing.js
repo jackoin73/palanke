@@ -69,7 +69,7 @@ function renderDirectorChoice(outing) {
 /** Liste de tous les plongeurs (présents en premier) avec le choix absent / exploration / formation. */
 function renderParticipants(outing) {
   const divers = state.divers
-    .filter((diver) => displayName(diver).toLowerCase().includes(searchQuery.toLowerCase()))
+    .filter((diver) => diverMatchesSearch(diver, searchQuery))
     .sort((a, b) => !!outing.parts[b.id] - !!outing.parts[a.id] || a.nom.localeCompare(b.nom));
 
   const rows = divers.map((diver) => {
