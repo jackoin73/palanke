@@ -21,6 +21,8 @@ function downloadFile(file, fileName) {
   link.href = URL.createObjectURL(file);
   link.download = fileName;
   link.click();
+  // Adresse temporaire du fichier libérée une fois le téléchargement lancé.
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
 /** Télécharge un objet JSON sous le nom donné. */
