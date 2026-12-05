@@ -2,6 +2,9 @@
 
 ## [Non publié]
 
+### Nouveautés
+- Palanquées : **remarque du DP** sur une palanquée (« ✎ Remarque »), écrite sur la fiche de sécurité sous le numéro de la palanquée, comme une annotation au stylo ; elle n'a aucun effet sur les contrôles ni sur la génération, et n'est pas reprise pour la plongée suivante.
+
 ### Ergonomie
 - Sortie : bouton **« Toutes »** pour retrouver n'importe quelle sortie (seules les 8 plus récentes étaient accessibles, les anciennes fiches de sécurité ne l'étaient plus).
 - Sortie sur téléphone : résumé de la sortie (date, site, profondeur, durée, DP) avec « Modifier » à la place des champs, pour voir tout de suite les participants ; le club passe en fin de formulaire.

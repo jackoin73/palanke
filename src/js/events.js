@@ -115,6 +115,10 @@ const CLICK_ACTIONS = {
     groupPlanChoices.set(group.id, !isGroupPlanShown(group));
     return AFTER.RENDER;
   },
+  'open-group-remark': ({ group }) => {
+    openGroupRemark(group);
+    return AFTER.NOTHING;
+  },
   'set-time': ({ group, data }) => {
     group[data.timeField] = currentTime();
     return AFTER.SAVE;

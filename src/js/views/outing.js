@@ -214,7 +214,8 @@ async function markAllAbsent(outing) {
 }
 
 /**
- * Prépare la plongée suivante : mêmes participants et palanquées, numéro + 1, paramètres réalisés effacés.
+ * Prépare la plongée suivante : mêmes participants et palanquées, numéro + 1, paramètres réalisés et
+ * remarques effacés.
  * @param {Outing} outing
  */
 function createNextDive(outing) {
@@ -224,6 +225,7 @@ function createNextDive(outing) {
   next.pals.forEach((group) => {
     group.id = newId();
     Object.assign(group, { hi: '', hs: '', pr: '', dr: '', pl: '', der: false });
+    delete group.rq; // remarque propre à la fiche de cette plongée
   });
   state.sorties.push(next);
   state.cur = next.id;

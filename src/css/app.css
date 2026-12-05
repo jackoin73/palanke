@@ -668,6 +668,16 @@ input[type='time']::-webkit-calendar-picker-indicator {
 .group-times .time-button {
   margin-top: 0;
 }
+/* Remarque du DP (fiche de sécurité) : petit bouton tant qu'il n'y en a pas, sinon un champ. */
+.remark-button {
+  margin-top: 10px;
+  min-height: 40px;
+  border-style: dashed;
+  font-weight: 400;
+}
+.group-remark label {
+  margin-top: 6px;
+}
 /* Résumé des paramètres prévus et « Modifier » : téléphone seulement (voir la section Smartphone). */
 .group-plan-summary {
   align-items: center;
@@ -729,6 +739,7 @@ body.dragging {
 #safety-sheet {
   overflow-x: auto;
   padding-bottom: 8px;
+  --sheet-row-height: 5.6mm; /* hauteur d'une ligne : 6 lignes × 5 palanquées tiennent sur une page */
 }
 #safety-sheet .sheet-page {
   width: 281mm;
@@ -797,7 +808,7 @@ body.dragging {
 }
 #safety-sheet .sheet-table td {
   border: 0.2mm solid #777;
-  height: 5.6mm; /* 6 lignes × 5 palanquées tiennent sur une page */
+  height: var(--sheet-row-height);
   padding: 0 1.2mm;
   vertical-align: middle;
   overflow: hidden;
@@ -826,6 +837,15 @@ body.dragging {
 #safety-sheet .sheet-table .group-cell small {
   font-size: 7pt;
   color: #333;
+}
+/* Remarque du DP sous le numéro (hauteur limitée en ligne, voir renderSheetRemark). */
+#safety-sheet .sheet-remark {
+  margin-top: 1mm;
+  font-size: 7pt;
+  font-style: italic;
+  line-height: 1.2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 #safety-sheet .sheet-footer {
   margin-top: auto;

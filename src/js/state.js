@@ -160,6 +160,13 @@ let outingFormChoice = null;
  */
 const groupPlanChoices = new Map();
 
+/**
+ * Palanquées dont le champ « Remarque » est ouvert alors qu'elles n'ont pas encore de remarque (bouton
+ * « ✎ Remarque » touché). Une palanquée qui a une remarque affiche toujours son champ.
+ * @type {Set<string>}
+ */
+const openedRemarkGroupIds = new Set();
+
 /** Filtre de la liste des participants : '' (tous), 'present' ou 'absent'. */
 let participantFilter = '';
 
