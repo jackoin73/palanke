@@ -75,6 +75,14 @@ function cleanNumber(value, min, max, fallback = '') {
 }
 
 /**
+ * Nombre gardé par cleanNumber (nombre, ou texte saisi avec un point ou une virgule) converti en nombre :
+ * « 25,5 » → 25.5.
+ * @param {number|string} value
+ * @returns {number}
+ */
+const toNumber = (value) => (typeof value === 'number' ? value : Number(value.replace(',', '.')));
+
+/**
  * Valeur parmi les clés autorisées, sinon `fallback`.
  * @param {*} value
  * @param {string[]} allowed
@@ -367,8 +375,8 @@ function cleanSettings(raw) {
   settings.age = cleanChoice(raw.age, AGE_DISPLAY_CHOICES, settings.age);
   if (typeof raw.nitrox === 'boolean') settings.nitrox = raw.nitrox;
   if (typeof raw.formation === 'boolean') settings.formation = raw.formation;
-  settings.prof = +cleanNumber(raw.prof, ...OUTING_NUMBER_FIELDS.prof.slice(0, 2), settings.prof);
-  settings.duree = +cleanNumber(raw.duree, ...OUTING_NUMBER_FIELDS.duree.slice(0, 2), settings.duree);
+  settings.prof = toNumber(cleanNumber(raw.prof, ...OUTING_NUMBER_FIELDS.prof.slice(0, 2), settings.prof));
+  settings.duree = toNumber(cleanNumber(raw.duree, ...OUTING_NUMBER_FIELDS.duree.slice(0, 2), settings.duree));
   return settings;
 }
 

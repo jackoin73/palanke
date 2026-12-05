@@ -21,6 +21,8 @@ function downloadFile(file, fileName) {
   link.href = URL.createObjectURL(file);
   link.download = fileName;
   link.click();
+  // Adresse temporaire du fichier libérée une fois le téléchargement lancé.
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
 /** Télécharge un objet JSON sous le nom donné. */
@@ -56,15 +58,22 @@ function exportBackup() {
   downloadJson(state, `palanke-${todayIso()}.json`);
 }
 
-/** Charge le fichier d'exemple livré avec l'appli (29 plongeurs et une sortie). */
-function loadDemoData() {
-  fetch('examples/plongeurs-exemple.json')
-    .then((response) => response.json())
-    .then((data) => {
-      replaceState(data);
-      render();
-    })
-    .catch(() => showMessage("Fichier d'exemple introuvable : utilisez « Restaurer »."));
+/**
+ * Charge le fichier d'exemple livré avec l'appli (29 plongeurs et une sortie). Proposé quand le fichier des
+ * plongeurs est vide : s'il reste des sorties, elles ne sont remplacées qu'après confirmation. Les paramètres
+ * et les sites favoris du DP sont gardés.
+ */
+async function loadDemoData() {
+  const outingCount = state.sorties.length;
+  const question = `Remplacer les ${outingCount} sortie(s) enregistrée(s) par les données d'exemple ?`;
+  if (outingCount && !(await askConfirmation(question, 'Remplacer'))) return;
+  try {
+    const data = await (await fetch('examples/plongeurs-exemple.json')).json();
+    replaceState({ ...data, reglages: state.reglages, sites: state.sites });
+    render();
+  } catch {
+    showMessage("Fichier d'exemple introuvable : utilisez « Restaurer ».");
+  }
 }
 
 /**
