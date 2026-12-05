@@ -236,12 +236,14 @@ document.addEventListener('change', (event) => {
     return;
   }
 
-  // Fiche d'édition : modifie la copie, sans redessiner (la saisie continue).
-  if (data.diverField) {
+  // Fiche d'édition : modifie la copie, sans redessiner (la saisie continue). Fiche déjà fermée (Échap
+  // pendant une saisie : le champ retiré envoie encore sa valeur) : la saisie est abandonnée.
+  if (data.diverField || data.extra) {
+    if (!editedDiver) return;
+    if (data.extra) return toggleEditedExtra(data.extra, field.checked);
     editedDiver[data.diverField] = value;
     return;
   }
-  if (data.extra) return toggleEditedExtra(data.extra, field.checked);
 
   /** Message si la valeur saisie est refusée (nombre trop grand) : l'ancienne valeur revient à l'écran. */
   let refusal = null;
@@ -269,4 +271,10 @@ document.addEventListener('input', (event) => {
   const search = $('#search');
   search.focus();
   search.setSelectionRange(searchQuery.length, searchQuery.length);
+});
+
+// Fiche d'un plongeur : Échap la ferme comme « Annuler » (une boîte de dialogue ouverte par-dessus
+// intercepte Échap avant, voir js/dialog.js).
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && editedDiver) closeDiverEditor();
 });
