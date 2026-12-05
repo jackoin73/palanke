@@ -3,11 +3,13 @@
 ## [Non publié]
 
 ### Nouveautés
+- **Menu** sur tous les écrans (bouton « Menu » de la navigation) : actions de l'écran (dont **tout supprimer** : plongeurs, sorties, palanquées ; remettre tout le monde « À placer ») et actions générales : paramètres, sauvegarder, restaurer, **effacer toutes les données**.
+- **Paramètres** : **PpO₂ maximale** au nitrox (1,2 à 1,6 bar, profondeur max contrôlée en conséquence), délai de l'**alerte de retard**, affichage de l'**âge** (mineurs, tous, jamais), du **nitrox** et des **formations en cours**, profondeur et durée d'une nouvelle sortie, club et format de la fiche. Le club passe de l'écran Sortie aux Paramètres.
 - Palanquées : **remarque du DP** sur une palanquée (« ✎ Remarque »), écrite sur la fiche de sécurité sous le numéro de la palanquée, comme une annotation au stylo ; elle n'a aucun effet sur les contrôles ni sur la génération, et n'est pas reprise pour la plongée suivante.
 
 ### Ergonomie
 - Sortie : bouton **« Toutes »** pour retrouver n'importe quelle sortie (seules les 8 plus récentes étaient accessibles, les anciennes fiches de sécurité ne l'étaient plus).
-- Sortie sur téléphone : résumé de la sortie (date, site, profondeur, durée, DP) avec « Modifier » à la place des champs, pour voir tout de suite les participants ; le club passe en fin de formulaire.
+- Sortie sur téléphone : résumé de la sortie (date, site, profondeur, durée, DP) avec « Modifier » à la place des champs, pour voir tout de suite les participants.
 - Participants : filtre **Tous / Présents / Absents**, boutons **« Tous présents »** et **« Tous absents »**.
 - Palanquées : grands boutons **« ⏱ Mise à l'eau »** puis **« ⏱ Sortie de l'eau »** (l'heure reste modifiable ; l'heure n'est plus coupée sur téléphone). Sur téléphone, fiches plus courtes : paramètres prévus résumés (« Prévu : 40 m · 45 min · air ») avec « Modifier », paramètres réalisés affichés une fois la palanquée à l'eau. « À placer » indique quand tout le monde est placé.
 - Fiche d'un plongeur : plein écran sur téléphone, boutons **Annuler / Enregistrer** toujours visibles en bas ; elle ne remonte plus en haut à chaque choix ; **Échap** la ferme (clavier) ; nouveau plongeur : curseur directement dans « Prénom ».

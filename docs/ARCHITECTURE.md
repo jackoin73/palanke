@@ -21,7 +21,9 @@ dans cet ordre ; ils partagent la même portée globale, chacun peut utiliser ce
 | `js/views/outing.js` | Écran « Sortie » : paramètres, DP, participants. |
 | `js/views/groups.js` | Écran « Palanquées » : cartes, déplacement des plongeurs, contrôles affichés. |
 | `js/views/sheet.js` | Écran « Fiche sécu » : fiche de sécurité en pages A4. |
+| `js/views/settings.js` | Écran « Paramètres » (ouvert depuis le menu) : PpO₂ max, alerte de retard, affichage, valeurs d'une nouvelle sortie, club. |
 | `js/backup.js` | Fichiers : sauvegarde complète, restauration, données d'exemple, partage et import d'une sortie. |
+| `js/menu.js` | Menu d'actions (bouton « Menu » de la navigation) : actions de l'écran affiché, puis actions générales ; actions « tout supprimer ». |
 | `js/drag-drop.js` | Glisser-déposer des plongeurs (souris et appui long au doigt). |
 | `js/events.js` | Clics et saisies : écouteurs uniques sur le document. |
 | `js/app.js` | Affichage de l'écran courant et démarrage. |
@@ -37,6 +39,7 @@ dans cet ordre ; ils partagent la même portée globale, chacun peut utiliser ce
 - **Données** : objet `state` enregistré dans `localStorage` (clé `palq`, `palq-dev` pour la version de test).
   Toute donnée lue (stockage, fichier) passe par `cleanAppState` / `cleanSharedOuting` (`data.js`) : seules des
   valeurs du bon format sont gardées. L'affichage échappe en plus toute valeur insérée dans le HTML (`escapeHtml`).
+  Les paramètres du DP sont dans `state.reglages` (type `Settings`, `data.js`) ; `rules.js` les lit par `currentSettings()`.
   Les noms de champs enregistrés sont courts et en français (`niv`, `enc`, `pals`…) : ne pas les renommer,
   les sauvegardes existantes ne se reliraient plus. Leur description est dans les `@typedef` de `rules.js`.
 

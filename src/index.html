@@ -22,6 +22,8 @@
     <button data-screen="sortie"><svg viewBox="0 0 24 24"><path d="M3 16c2 0 2-1.5 4.5-1.5S9.5 16 12 16s2.5-1.5 4.5-1.5S19 16 21 16M3 20c2 0 2-1.5 4.5-1.5S9.5 20 12 20s2.5-1.5 4.5-1.5S19 20 21 20M6 12l2-6h8l2 6M12 6V2"/></svg>Sortie</button>
     <button data-screen="palanquees"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5"/><rect x="13.5" y="3" width="7.5" height="7.5"/><rect x="3" y="13.5" width="7.5" height="7.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5"/></svg>Palanquées</button>
     <button data-screen="fiche"><svg viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6zM14 2v5h5M9 12h7M9 16h7"/></svg>Fiche sécu</button>
+    <!-- Menu d'actions de l'écran affiché et actions générales (paramètres, sauvegarde…) : voir js/menu.js. -->
+    <button data-action="open-menu" class="menu-button" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button>
   </nav>
 
   <!-- Contenu de l'écran courant et barre d'actions, dessinés par js/app.js (render). -->
@@ -42,7 +44,9 @@
   <script src="js/views/outing.js"></script>
   <script src="js/views/groups.js"></script>
   <script src="js/views/sheet.js"></script>
+  <script src="js/views/settings.js"></script>
   <script src="js/backup.js"></script>
+  <script src="js/menu.js"></script>
   <script src="js/drag-drop.js"></script>
   <script src="js/events.js"></script>
   <script src="js/app.js"></script>
