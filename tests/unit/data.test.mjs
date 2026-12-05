@@ -135,3 +135,24 @@ test('paramètres du DP : valeurs par défaut si absents (anciennes sauvegardes)
   assert.deepEqual(plain(cleanAppState({ divers: [], reglages: invalid }).reglages), defaults, 'PpO₂ au-delà de 1,6 bar et valeurs inconnues refusées');
   assert.deepEqual(plain(cleanAppState({ divers: [], reglages: 'texte' }).reglages), defaults);
 });
+
+test('sites favoris : sites nommés gardés, doublons et valeurs invalides écartés', () => {
+  const sites = plain(
+    cleanAppState({
+      divers: [],
+      sites: [
+        { id: 's1', nom: ' Épave du Donator ', prof: 40, bateau: 'Le Mérou II' },
+        { id: 's1', nom: 'La Gabinière', prof: '25', bateau: '' },
+        { id: 's3', nom: 'EPAVE DU DONATOR', prof: 30 },
+        { id: 's4', nom: '', prof: 20 },
+        { id: 's5', nom: 'Tombant', prof: 500, bateau: { pas: 'un texte' } },
+        'texte',
+      ],
+    }).sites,
+  );
+  assert.deepEqual(sites.map((site) => site.nom), ['Épave du Donator', 'La Gabinière', 'Tombant'], 'doublon de nom (sans accents ni majuscules) et site sans nom écartés');
+  assert.deepEqual(sites[0], { id: 's1', nom: 'Épave du Donator', prof: 40, bateau: 'Le Mérou II' });
+  assert.notEqual(sites[1].id, 's1', 'identifiant en double remplacé');
+  assert.deepEqual([sites[2].prof, sites[2].bateau], ['', ''], 'profondeur hors limites et bateau invalide écartés');
+  assert.deepEqual(plain(cleanAppState({ divers: [] }).sites), [], 'sauvegarde sans sites favoris');
+});

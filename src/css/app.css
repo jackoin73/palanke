@@ -486,6 +486,35 @@ button.danger {
   margin: 8px 16px 16px;
 }
 
+/* Sites favoris (écran Sortie) : un bouton par site, le site de la sortie en évidence. */
+.favorite-sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.favorite-sites button {
+  font-weight: 400;
+  border-width: 1.5px;
+}
+.favorite-sites small {
+  color: inherit;
+  opacity: 0.8;
+}
+.favorite-sites button.active {
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
+.favorite-sites .favorite-toggle {
+  border-style: dashed;
+}
+.favorite-sites-block {
+  margin-bottom: 6px;
+}
+.favorite-sites-block > label {
+  margin-top: 0;
+}
+
 /* Écran Paramètres. */
 .settings label {
   margin-top: 14px;

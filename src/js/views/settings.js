@@ -2,7 +2,7 @@
  * Palanké — écran « Paramètres » : préférences du DP (ouvert depuis le menu, voir js/menu.js).
  *
  * Sécurité (PpO₂ maximale, alerte de retard), valeurs d'une nouvelle sortie, affichage des plongeurs,
- * club et format de la fiche de sécurité. Les paramètres sont enregistrés avec les données
+ * club et format de la fiche de sécurité, sites favoris (js/views/sites.js). Les paramètres sont enregistrés avec les données
  * (`state.reglages`, voir Settings dans js/data.js) : ils suivent donc les sauvegardes.
  *
  * Boutons de choix : attribut `data-setting-choice="valeur"` et `data-setting-name="nom du paramètre"`.
@@ -63,7 +63,8 @@ function renderSettingsScreen() {
 
 <div class="panel settings"><h3>Fiche de sécurité</h3><div class="fields">
 <div><label>Club</label><input data-setting="club" value="${escapeHtml(state.club)}" placeholder="Nom du club, en tête de la fiche"></div></div>
-<label>Format</label>${segmentedButtons(orientationLabels, orientation, 'data-sheet-orientation')}</div>`;
+<label>Format</label>${segmentedButtons(orientationLabels, orientation, 'data-sheet-orientation')}</div>
+${renderFavoriteSitesSettings()}`;
   return { content };
 }
 

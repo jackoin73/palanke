@@ -22,6 +22,7 @@ dans cet ordre ; ils partagent la même portée globale, chacun peut utiliser ce
 | `js/views/groups.js` | Écran « Palanquées » : cartes, déplacement des plongeurs, contrôles affichés. |
 | `js/views/sheet.js` | Écran « Fiche sécu » : fiche de sécurité en pages A4. |
 | `js/views/settings.js` | Écran « Paramètres » (ouvert depuis le menu) : PpO₂ max, alerte de retard, affichage, valeurs d'une nouvelle sortie, club. |
+| `js/views/sites.js` | Sites de plongée favoris : choix sur l'écran Sortie, liste dans les Paramètres. |
 | `js/backup.js` | Fichiers : sauvegarde complète, restauration, données d'exemple, partage et import d'une sortie. |
 | `js/menu.js` | Menu d'actions (bouton « Menu » de la navigation) : actions de l'écran affiché, puis actions générales ; actions « tout supprimer ». |
 | `js/drag-drop.js` | Glisser-déposer des plongeurs (souris et appui long au doigt). |

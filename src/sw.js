@@ -37,6 +37,7 @@ const FILES = [
   'js/views/groups.js',
   'js/views/sheet.js',
   'js/views/settings.js',
+  'js/views/sites.js',
   'js/backup.js',
   'js/menu.js',
   'js/drag-drop.js',

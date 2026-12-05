@@ -164,7 +164,7 @@ function renderOutingScreen() {
   const count = Object.keys(outing.parts).length;
   // Sur téléphone, les champs sont repliés derrière un résumé (voir .outing-form dans app.css).
   const formClass = isOutingFormShown(outing) ? 'open' : '';
-  const content = `<h2>Sortie</h2>${tabs}${renderOutingSummary(outing)}<div class="panel outing-form ${formClass}">${renderOutingFields(outing)}
+  const content = `<h2>Sortie</h2>${tabs}${renderOutingSummary(outing)}<div class="panel outing-form ${formClass}">${renderFavoriteSites(outing)}${renderOutingFields(outing)}
 <label>Directeur de plongée</label>${renderDirectorChoice(outing)}</div>
 <div class="row"><h3 class="spacer">Participants <small>(${count})</small></h3><input id="search" placeholder="Rechercher…" value="${escapeHtml(searchQuery)}" style="max-width:260px"></div>
 ${renderParticipantTools(outing)}${renderParticipants(outing)}`;

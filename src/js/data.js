@@ -372,6 +372,43 @@ function cleanSettings(raw) {
 }
 
 /* =========================================================================
+ * Sites de plongée favoris
+ * ========================================================================= */
+
+/**
+ * Site de plongée favori : remplit en un geste les champs d'une sortie (voir js/views/sites.js).
+ * @typedef {Object} FavoriteSite
+ * @property {string} id
+ * @property {string} nom            Nom du site.
+ * @property {number|string} prof    Profondeur max du site (m) ou ''.
+ * @property {string} bateau         Bateau / lieu ('' : celui de la sortie est gardé).
+ */
+
+/** Nombre maximal de sites favoris lus d'un fichier. */
+const MAX_FAVORITE_SITES = 100;
+
+/**
+ * Sites favoris lus d'un fichier : sites avec un nom, identifiants uniques, sans doublon de nom.
+ * @param {*} raw
+ * @returns {FavoriteSite[]}
+ */
+function cleanFavoriteSites(raw) {
+  const ids = new Set();
+  const names = new Set();
+  const sites = [];
+  for (const site of Array.isArray(raw) ? raw.slice(0, MAX_FAVORITE_SITES) : []) {
+    if (!isPlainObject(site)) continue;
+    const name = cleanText(site.nom).trim();
+    if (!name || names.has(simplifiedText(name))) continue;
+    const id = isValidId(site.id) && !ids.has(site.id) ? site.id : newId();
+    ids.add(id);
+    names.add(simplifiedText(name));
+    sites.push({ id, nom: name, prof: cleanNumber(site.prof, ...OUTING_NUMBER_FIELDS.prof.slice(0, 2)), bateau: cleanText(site.bateau).trim() });
+  }
+  return sites;
+}
+
+/* =========================================================================
  * Fichiers complets
  * ========================================================================= */
 
@@ -392,6 +429,7 @@ function cleanAppState(raw) {
     sorties,
     cur: sorties.some((outing) => outing.id === raw.cur) ? raw.cur : sorties.at(-1)?.id || null,
     reglages: cleanSettings(raw.reglages),
+    sites: cleanFavoriteSites(raw.sites),
   };
   if (raw.sheetOrientation === 'portrait' || raw.sheetOrientation === 'paysage') data.sheetOrientation = raw.sheetOrientation;
   return data;
