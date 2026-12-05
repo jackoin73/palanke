@@ -87,10 +87,13 @@ async function fetchAndCache(request, cache) {
 }
 
 // Requêtes de l'appli (même site) : copie en cache d'abord, réseau pour un fichier qui n'y est pas.
+// Ouverture de la page : les paramètres de l'adresse sont ignorés (lien partagé par une messagerie,
+// qui ajoute souvent « ?… ») pour qu'elle s'ouvre aussi hors-ligne.
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const options = { ignoreSearch: request.mode === 'navigate' };
   event.respondWith(
-    caches.open(CACHE_NAME).then(async (cache) => (await cache.match(request)) || fetchAndCache(request, cache)),
+    caches.open(CACHE_NAME).then(async (cache) => (await cache.match(request, options)) || fetchAndCache(request, cache)),
   );
 });
