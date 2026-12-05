@@ -33,17 +33,22 @@ const outingsByDate = () => state.sorties.slice().sort((a, b) => a.date.localeCo
  */
 function renderOutingTabs() {
   const recent = outingsByDate().slice(-RECENT_OUTINGS_SHOWN);
-  const historyButton =
-    state.sorties.length > RECENT_OUTINGS_SHOWN
-      ? `<button data-action="toggle-outing-history" class="${isOutingHistoryOpen ? 'active' : ''}" aria-expanded="${isOutingHistoryOpen}">Toutes (${state.sorties.length})</button>`
-      : '';
+  const hasHistory = state.sorties.length > RECENT_OUTINGS_SHOWN;
+  const isHistoryOpen = isOutingHistoryShown();
+  const historyButton = hasHistory
+    ? `<button data-action="toggle-outing-history" class="${isHistoryOpen ? 'active' : ''}" aria-expanded="${isHistoryOpen}">Toutes (${state.sorties.length})</button>`
+    : '';
   const tabs = recent.map(
     (outing) =>
       `<button data-outing-id="${escapeHtml(outing.id)}" class="${outing.id == state.cur ? 'active' : ''}">${escapeHtml(formatDate(outing.date).slice(0, 5))} · ${escapeHtml(outing.site || '?')} · P${escapeHtml(outing.n)}</button>`,
   );
-  const history = isOutingHistoryOpen && historyButton ? renderOutingHistory() : '';
+  const history = isHistoryOpen ? renderOutingHistory() : '';
   return `<div class="outing-tabs">${tabs.join('')}${historyButton}<button data-action="new-outing">+ Nouvelle</button><button data-action="open-import" title="Ajouter une sortie reçue d'un autre appareil (fichier .json)">Importer</button></div>${history}`;
 }
+
+/** La liste de toutes les sorties est-elle ouverte ? (Seulement s'il y a plus de sorties que d'onglets.) */
+const isOutingHistoryShown = () =>
+  outingHistoryOpenedOn !== null && outingHistoryOpenedOn === state.cur && state.sorties.length > RECENT_OUTINGS_SHOWN;
 
 /**
  * Liste de toutes les sorties, de la plus récente à la plus ancienne : les anciennes fiches de sécurité

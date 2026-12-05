@@ -29,6 +29,7 @@ function showScreen(screen) {
   currentScreen = screen;
   selectedDiverId = null;
   searchQuery = '';
+  outingHistoryOpenedOn = null;
   render();
 }
 
