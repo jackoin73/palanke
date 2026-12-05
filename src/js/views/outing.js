@@ -2,9 +2,6 @@
  * Palanké — écran « Sortie » : choix de la plongée, paramètres, directeur de plongée et participants.
  */
 
-/** Durée de référence par défaut des palanquées (min). */
-const DEFAULT_DURATION = 45;
-
 /** Nombre de plongées récentes affichées dans les onglets en haut de l'écran. */
 const RECENT_OUTINGS_SHOWN = 8;
 
@@ -73,8 +70,8 @@ function renderOutingHistory() {
 function renderOutingFields(outing) {
   return `<div class="fields">
 <div><label>Date</label><input type="date" data-outing-field="date" value="${escapeHtml(outing.date)}"></div>
-<div><label>Site</label><input data-outing-field="site" value="${escapeHtml(outing.site)}"></div><div><label>Plongée n°</label><input type="number" inputmode="numeric" min="1" data-outing-field="n" value="${escapeHtml(outing.n)}"></div>
-<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" min="0" data-outing-field="prof" value="${escapeHtml(outing.prof)}"></div><div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" min="1" data-outing-field="duree" value="${escapeHtml(outing.duree ?? DEFAULT_DURATION)}"></div><div><label>Bateau / lieu</label><input data-outing-field="bateau" value="${escapeHtml(outing.bateau)}"></div><div><label>Club (fiche de sécurité)</label><input data-setting="club" value="${escapeHtml(state.club)}"></div></div>`;
+<div><label>Site</label><input data-outing-field="site" value="${escapeHtml(outing.site)}"></div><div><label>Plongée n°</label><input type="number" inputmode="numeric" min="1" max="${OUTING_NUMBER_FIELDS.n[1]}" data-outing-field="n" value="${escapeHtml(outing.n)}"></div>
+<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" min="0" max="${OUTING_NUMBER_FIELDS.prof[1]}" data-outing-field="prof" value="${escapeHtml(outing.prof)}"></div><div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" min="1" max="${OUTING_NUMBER_FIELDS.duree[1]}" data-outing-field="duree" value="${escapeHtml(outing.duree ?? DEFAULT_DURATION)}"></div><div><label>Bateau / lieu</label><input data-outing-field="bateau" value="${escapeHtml(outing.bateau)}"></div><div><label>Club (fiche de sécurité)</label><input data-setting="club" value="${escapeHtml(state.club)}"></div></div>`;
 }
 
 /** Les champs de la sortie sont-ils ouverts sur téléphone ? (Par défaut : tant que le site ou le DP manque.) */
@@ -274,16 +271,23 @@ function setDirectorMode(outing, mode) {
 /**
  * Modifie un champ de la sortie.
  * La date ne peut pas être effacée : elle sert aux contrôles (CACI, âge) ; effacée, la précédente est gardée.
- * Le numéro de plongée vaut au moins 1.
+ * Les nombres restent dans les limites de OUTING_NUMBER_FIELDS (js/data.js), les mêmes qu'à la relecture :
+ * trop petit, la valeur minimale ou par défaut ; trop grand, refusé (la valeur précédente est gardée).
  * @param {Outing} outing
  * @param {string} field nom du champ enregistré
  * @param {string} value
+ * @returns {?string} message à afficher si la valeur est refusée
  */
 function setOutingField(outing, field, value) {
+  if (field in OUTING_NUMBER_FIELDS) {
+    const refusal = tooLargeNumberMessage(value, OUTING_NUMBER_FIELDS[field][1]);
+    if (refusal) return refusal;
+  }
   if (field === 'prof' || field === 'duree') setReferenceValue(outing, field, value);
   else if (field === 'date') outing.date = value || outing.date;
   else if (field === 'n') outing.n = Math.max(1, Math.round(+value) || 1);
   else outing[field] = value;
+  return null;
 }
 
 /**
@@ -297,7 +301,7 @@ function setOutingField(outing, field, value) {
 function setReferenceValue(outing, field, value) {
   if (field === 'duree') {
     const previous = +outing.duree || DEFAULT_DURATION;
-    outing.duree = Math.max(0, +value) || DEFAULT_DURATION;
+    outing.duree = +value >= OUTING_NUMBER_FIELDS.duree[0] ? +value : DEFAULT_DURATION;
     outing.pals.forEach((group) => {
       if (+group.dp === previous) group.dp = outing.duree;
     });

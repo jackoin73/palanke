@@ -49,14 +49,22 @@ function makeLeader(group, diverId) {
 }
 
 /**
- * Modifie un champ d'une palanquée ; un nombre hors limites (profondeur négative, O₂ sous 21 %…) est refusé
- * (voir GROUP_NUMBER_FIELDS dans js/data.js).
+ * Modifie un champ d'une palanquée. Les nombres restent dans les limites de GROUP_NUMBER_FIELDS (js/data.js) :
+ * trop petit (profondeur négative, O₂ sous 21 %…), la valeur par défaut ; trop grand, refusé, la valeur
+ * précédente est gardée (255 tapé pour 25 ne doit pas effacer la profondeur et ses contrôles).
  * @param {Group} group
  * @param {string} field nom du champ enregistré
  * @param {string|boolean} value
+ * @returns {?string} message à afficher si la valeur est refusée
  */
 function setGroupField(group, field, value) {
-  group[field] = field in GROUP_NUMBER_FIELDS ? cleanGroupNumber(field, value) : value;
+  if (!(field in GROUP_NUMBER_FIELDS)) {
+    group[field] = value;
+    return null;
+  }
+  const refusal = tooLargeNumberMessage(value, GROUP_NUMBER_FIELDS[field][1]);
+  if (!refusal) group[field] = cleanGroupNumber(field, value);
+  return refusal;
 }
 
 /** Ajoute une palanquée d'exploration vide, à la profondeur du site et à la durée de référence. */
@@ -150,7 +158,7 @@ function renderGroupsScreen() {
 
 /** Champ numérique ou texte d'une palanquée (`data-group-field` porte le nom du champ enregistré). */
 function groupInput(group, field, label, type = 'number') {
-  const numericKeyboard = type === 'number' ? 'inputmode="numeric" min="0"' : '';
+  const numericKeyboard = type === 'number' ? `inputmode="numeric" min="0" max="${GROUP_NUMBER_FIELDS[field][1]}"` : '';
   return `<div><label>${label}</label><input type="${type}" data-group-field="${field}" value="${escapeHtml(group[field])}" ${numericKeyboard}></div>`;
 }
 

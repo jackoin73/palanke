@@ -18,6 +18,7 @@
 - Âge des plongeurs juste aux Antilles et en Polynésie : il était compté un an de moins le jour de l'anniversaire (âge minimal en autonomie refusé à tort).
 - **Alerte de retard** : « Sortie prévue dépassée » apparaît d'elle-même sur l'écran Palanquées (mise à jour toutes les 30 s), sans avoir à toucher l'écran.
 - Sortie : la date ne peut plus être effacée par erreur (les CACI expirés n'étaient alors plus signalés) ; profondeurs, durées et numéro de plongée négatifs refusés, O₂ sous 21 % ramené à l'air ; onglets dans l'ordre même au-delà de la 9e plongée.
+- Nombre trop grand (faute de frappe, ex. 255 m pour 25 m) : refusé avec un message, la valeur précédente est gardée ; une profondeur prévue n'est plus effacée sans rien dire (ses contrôles disparaissaient). Une valeur acceptée à la saisie ne change plus au rechargement.
 - Fiche de sécurité : une palanquée de plus de 6 lignes (dérogation) passe à la page suivante au lieu d'être coupée à l'impression.
 
 ## [1.0.0] – 2026-12-04

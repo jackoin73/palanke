@@ -52,3 +52,34 @@ test('onglets des sorties : dans l\'ordre des plongées, même au-delà de la 9e
   assert.equal(await page.evaluate(() => currentOuting().n), 10);
   assert.deepEqual(errors, []);
 });
+
+test('nombre trop grand (faute de frappe) : refusé, la valeur précédente est gardée et un message le dit', async (t) => {
+  const { page, errors } = await open(t);
+  await type(page, '[data-outing-field=prof]', '400');
+  assert.match(await page.locator('.dialog').innerText(), /400.*200 au maximum/s);
+  await page.click('.dialog [data-dialog=confirm]');
+  assert.equal(await page.inputValue('[data-outing-field=prof]'), '40', 'profondeur du site inchangée');
+
+  await page.click('[data-action=generate]');
+  const card = '.group-card >> nth=0 >> ';
+  const depth = await page.inputValue(card + '[data-group-field=pp]');
+  await type(page, card + '[data-group-field=pp]', '255');
+  assert.match(await page.locator('.dialog').innerText(), /255.*200 au maximum/s);
+  await page.click('.dialog [data-dialog=confirm]');
+  assert.equal(await page.inputValue(card + '[data-group-field=pp]'), depth, 'profondeur prévue gardée, ses contrôles aussi');
+  assert.deepEqual(errors, []);
+});
+
+test('valeurs acceptées à la saisie : identiques après rechargement (mêmes limites qu\'à la relecture)', async (t) => {
+  const { page, errors } = await open(t);
+  await type(page, '[data-outing-field=n]', '99');
+  await type(page, '[data-outing-field=prof]', '200');
+  await type(page, '[data-outing-field=duree]', '0.5');
+  await page.click('[data-action=generate]');
+  await type(page, '.group-card >> nth=0 >> [data-group-field=dr]', '999');
+  const saved = await page.evaluate(() => JSON.stringify(currentOuting()));
+  assert.equal(JSON.parse(saved).duree, 45, 'moins d\'une minute : durée par défaut');
+  await page.reload();
+  assert.equal(await page.evaluate(() => JSON.stringify(currentOuting())), saved);
+  assert.deepEqual(errors, []);
+});
