@@ -78,4 +78,4 @@ PA-12 / PA-20 : 16 ans minimum · PA-40 : 17 ans · PA-60 : majeur. 2 à 3 plong
 - Le DP peut toujours passer outre une règle bloquante (« dérogation DP ») : elle est inscrite sur la fiche.
 - Alerte « Sortie prévue dépassée » (choix de l'appli, pas une règle du Code du sport) : palanquée encore à l'eau
   après son heure d'immersion + sa durée prévue, plus un délai choisi par le DP dans les Paramètres
-  (0, 5, 10 ou 15 min ; 5 par défaut).
+  (0, 5, 10 ou 15 min ; 5 par défaut), ou désactivée.

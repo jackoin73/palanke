@@ -87,8 +87,11 @@ const PPO2_CHOICES = [1.2, 1.3, 1.4, 1.5, 1.6];
 /** Délai par défaut de l'alerte « Sortie prévue dépassée » (min après l'heure de sortie prévue). */
 const DEFAULT_OVERDUE_DELAY = 5;
 
-/** Délais d'alerte de retard proposés au DP (min). */
-const OVERDUE_DELAY_CHOICES = [0, 5, 10, 15];
+/** Alerte de retard désactivée par le DP (choix « Désactivée » des paramètres). */
+const OVERDUE_ALERT_OFF = 'off';
+
+/** Délais d'alerte de retard proposés au DP (min), ou alerte désactivée. */
+const OVERDUE_DELAY_CHOICES = [0, 5, 10, 15, OVERDUE_ALERT_OFF];
 
 /**
  * PpO₂ maximale retenue par le DP (bar), jamais au-dessus du maximum réglementaire.
@@ -100,8 +103,8 @@ function maxOxygenPressure() {
 }
 
 /**
- * Délai de l'alerte de retard choisi par le DP (min).
- * @returns {number}
+ * Délai de l'alerte de retard choisi par le DP (min), ou OVERDUE_ALERT_OFF s'il l'a désactivée.
+ * @returns {number|string}
  */
 function overdueDelay() {
   const chosen = currentSettings()?.retard;
@@ -501,14 +504,16 @@ function checkPlannedDepth(ctx, outing, warning) {
 
 /**
  * Palanquée immergée dont l'heure de sortie prévue est dépassée de plus du délai choisi par le DP
- * (5 minutes par défaut ; le jour même).
+ * (5 minutes par défaut ; le jour même). Rien si le DP a désactivé l'alerte.
  */
 function checkOverdue(group, outing, error) {
+  const delay = overdueDelay();
+  if (delay === OVERDUE_ALERT_OFF) return;
   if (!group.hi || group.hs || !group.dp || outing.date !== todayIso()) return;
   const [hours, minutes] = group.hi.split(':');
   const now = new Date();
   const lateBy = now.getHours() * 60 + now.getMinutes() - (+hours * 60 + +minutes + +group.dp);
-  if (lateBy > overdueDelay()) error(`Sortie prévue dépassée de ${lateBy} min !`);
+  if (lateBy > delay) error(`Sortie prévue dépassée de ${lateBy} min !`);
 }
 
 /* =========================================================================

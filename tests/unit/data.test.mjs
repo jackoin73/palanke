@@ -156,3 +156,8 @@ test('sites favoris : sites nommés gardés, doublons et valeurs invalides écar
   assert.deepEqual([sites[2].prof, sites[2].bateau], ['', ''], 'profondeur hors limites et bateau invalide écartés');
   assert.deepEqual(plain(cleanAppState({ divers: [] }).sites), [], 'sauvegarde sans sites favoris');
 });
+
+test('paramètres du DP : alerte de retard désactivée gardée', () => {
+  assert.equal(cleanAppState({ divers: [], reglages: { retard: 'off' } }).reglages.retard, 'off');
+  assert.equal(cleanAppState({ divers: [], reglages: { retard: 'non' } }).reglages.retard, 5, 'valeur inconnue : 5 min');
+});

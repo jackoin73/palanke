@@ -1086,6 +1086,7 @@ body.dragging {
     width: 100%;
   }
   .settings .segmented button {
+    flex: 1 1 auto; /* largeur selon le libellé : « Désactivée » à côté de « 0 », « 5 »… */
     padding-left: 4px;
     padding-right: 4px;
   }

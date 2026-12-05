@@ -12,8 +12,10 @@
 /** Libellés des PpO₂ proposées (en bar) : « 1,4 ». */
 const PPO2_LABELS = Object.fromEntries(PPO2_CHOICES.map((ppo2) => [ppo2, formatPressure(ppo2)]));
 
-/** Libellés des délais d'alerte de retard (min). */
-const OVERDUE_DELAY_LABELS = Object.fromEntries(OVERDUE_DELAY_CHOICES.map((delay) => [delay, `${delay} min`]));
+/** Libellés des délais d'alerte de retard (en minutes : voir le titre du choix), et de l'alerte désactivée. */
+const OVERDUE_DELAY_LABELS = Object.fromEntries(
+  OVERDUE_DELAY_CHOICES.map((delay) => [delay, delay === OVERDUE_ALERT_OFF ? 'Désactivée' : String(delay)]),
+);
 
 /** Libellés de l'âge affiché à côté des plongeurs. */
 const AGE_DISPLAY_LABELS = { mineurs: 'Mineurs seulement', tous: 'Tous', jamais: 'Jamais' };
@@ -38,6 +40,14 @@ function nitroxDepthExamples() {
   return [32, 36, 40].map((oxygen) => `${oxygen} % : ${maxNitroxDepth(oxygen, ppo2)} m`).join(' · ');
 }
 
+/** Explication du choix de l'alerte de retard (mise en garde si elle est désactivée). */
+function overdueAlertHelp() {
+  if (overdueDelay() === OVERDUE_ALERT_OFF) {
+    return '<small class="setting-help warning-text">Aucune alerte de retard : surveillez vous-même les heures de sortie des palanquées.</small>';
+  }
+  return "<small class=\"setting-help\">Délai après l'heure de sortie prévue (heure d'immersion + durée prévue de la palanquée).</small>";
+}
+
 /** @returns {{content: string}} */
 function renderSettingsScreen() {
   const settings = currentSettings();
@@ -48,8 +58,8 @@ function renderSettingsScreen() {
 <div class="panel settings"><h3>Sécurité</h3>
 <label>PpO₂ maximale au nitrox (bar)</label>${settingChoice('ppo2', PPO2_LABELS)}
 <small class="setting-help">1,6 bar au plus. Profondeur max contrôlée sur chaque palanquée au nitrox : ${escapeHtml(nitroxDepthExamples())}.</small>
-<label>Alerte « Sortie prévue dépassée »</label>${settingChoice('retard', OVERDUE_DELAY_LABELS)}
-<small class="setting-help">Délai après l'heure de sortie prévue (heure d'immersion + durée prévue de la palanquée).</small></div>
+<label>Alerte « Sortie prévue dépassée » (min de retard)</label>${settingChoice('retard', OVERDUE_DELAY_LABELS)}
+${overdueAlertHelp()}</div>
 
 <div class="panel settings"><h3>Nouvelle sortie</h3><div class="fields">
 <div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" min="0" max="${OUTING_NUMBER_FIELDS.prof[1]}" data-setting-field="prof" value="${escapeHtml(settings.prof)}"></div>
