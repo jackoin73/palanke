@@ -7,7 +7,7 @@
 - Sécurité : politique de sécurité du contenu (seuls les scripts de l'appli peuvent s'exécuter, rien n'est chargé depuis un autre site).
 - Données enregistrées illisibles ou enregistrement impossible (mémoire pleine, navigation privée) : l'appli démarre quand même et prévient, au lieu de rester bloquée ou de perdre les modifications sans rien dire ; une copie des données illisibles est gardée.
 - Palanké ouvert dans deux onglets : les modifications faites dans l'un apparaissent dans l'autre, qui ne les écrase plus.
-- **Hors-ligne** : ouvrir la version de test n'efface plus le cache hors-ligne de la production ; l'appli s'ouvre **instantanément depuis son cache**, même avec un réseau très faible (en mer) ; une nouvelle version s'installe en arrière-plan et l'appli se recharge d'elle-même ; une page d'erreur du serveur ne remplace plus un fichier gardé pour le hors-ligne.
+- **Hors-ligne** : ouvrir la version de test n'efface plus le cache hors-ligne de la production ; l'appli s'ouvre **instantanément depuis son cache**, même avec un réseau très faible (en mer) ; une nouvelle version s'installe en arrière-plan et l'appli se recharge d'elle-même ; une page d'erreur du serveur ne remplace plus un fichier gardé pour le hors-ligne ; un lien avec des paramètres (« ?… » ajouté par une messagerie) s'ouvre aussi hors-ligne.
 - Âge des plongeurs juste aux Antilles et en Polynésie : il était compté un an de moins le jour de l'anniversaire (âge minimal en autonomie refusé à tort).
 - **Alerte de retard** : « Sortie prévue dépassée » apparaît d'elle-même sur l'écran Palanquées (mise à jour toutes les 30 s), sans avoir à toucher l'écran.
 

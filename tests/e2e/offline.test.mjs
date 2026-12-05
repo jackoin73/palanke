@@ -107,3 +107,14 @@ test('mise à jour : la nouvelle version s\'installe en arrière-plan puis l\'ap
   }
   assert.equal(version, 'v2', 'nouvelle version utilisée sans action du DP');
 });
+
+test('hors-ligne : un lien avec des paramètres (ajoutés par une messagerie) s\'ouvre aussi', { timeout: 60_000 }, async (t) => {
+  const { base } = await startServer(t);
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  t.after(() => browser.close());
+  const context = await browser.newContext();
+  const page = await openControlled(context, base);
+  await context.setOffline(true);
+  await page.goto(base + '?fbclid=abc123');
+  await page.waitForSelector('nav [data-screen=plongeurs].active');
+});
