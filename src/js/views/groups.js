@@ -131,7 +131,9 @@ function renderGroupsScreen() {
 
   const hint = selectedDiverId
     ? 'Touchez une palanquée, ou ici pour retirer.'
-    : 'Glissez un plongeur vers sa palanquée (appui long sur écran tactile), ou touchez-le puis touchez la palanquée.';
+    : unplaced.length
+      ? 'Touchez un plongeur puis sa palanquée, ou glissez-le (appui long sur écran tactile).'
+      : '✔ Tout le monde est placé.';
   /** Activité du plongeur à placer, et pourquoi il ne peut pas plonger le cas échéant. */
   const unplacedNote = (id) => ACTIVITY_LABELS[outing.parts[id]] + (hasValidCertificate(findDiver(id), outing.date) ? '' : ' · CACI expiré');
   const pool = unplaced
@@ -149,7 +151,7 @@ function renderGroupsScreen() {
     ? `<b style="color:var(--error)">✖ ${blocking} point(s) bloquant(s)</b>`
     : '<b style="color:var(--ok)">✔ Conforme</b>';
   const actions =
-    `<span class="muted">${outing.pals.length} palanquée(s)</span>${status}<span class="spacer"></span>` +
+    `<span class="muted hide-on-phone">${outing.pals.length} palanquée(s)</span>${status}<span class="spacer"></span>` +
     `<button data-action="generate">${outing.pals.length ? 'Regénérer' : 'Générer'}</button>` +
     (unplaced.length && outing.pals.length ? `<button data-action="complete-groups" title="Place les plongeurs restants : dans une palanquée existante qui a de la place, sinon dans de nouvelles palanquées conformes">Compléter</button>` : '') +
     `<button class="primary" data-action="add-group">+ Palanquée</button>`;
@@ -162,10 +164,51 @@ function groupInput(group, field, label, type = 'number') {
   return `<div><label>${label}</label><input type="${type}" data-group-field="${field}" value="${escapeHtml(group[field])}" ${numericKeyboard}></div>`;
 }
 
-/** Champ heure d'une palanquée, avec un bouton ⏱ pour mettre l'heure actuelle. */
-function groupTimeInput(group, field, label) {
-  return `<div><label>${label}</label><div class="time-field"><input type="time" data-group-field="${field}" value="${escapeHtml(group[field])}"><button data-action="set-time" data-time-field="${field}" title="Maintenant">⏱</button></div></div>`;
+/** Les paramètres prévus d'une palanquée sont-ils ouverts sur téléphone ? (Par défaut : s'il en manque un.) */
+const isGroupPlanShown = (group) => groupPlanChoices.get(group.id) ?? (group.pp === '' || group.dp === '');
+
+/**
+ * Fige l'ouverture des paramètres prévus tant qu'on les remplit : sans cela, saisir la durée (dernier champ
+ * manquant) les replierait d'un coup sur téléphone.
+ */
+function keepGroupPlanAsShown(group) {
+  if (!groupPlanChoices.has(group.id)) groupPlanChoices.set(group.id, isGroupPlanShown(group));
 }
+
+/**
+ * Paramètres prévus (profondeur, durée, O₂). Sur téléphone, un résumé « Prévu : 40 m · 45 min · air » avec
+ * « Modifier » remplace les champs une fois remplis (voir .group-plan dans app.css).
+ */
+function renderGroupPlan(group) {
+  const isOpen = isGroupPlanShown(group);
+  const gas = +group.gaz > 21 ? `nitrox ${group.gaz} %` : 'air';
+  const summary = [group.pp === '' ? 'profondeur ?' : `${group.pp} m`, group.dp === '' ? 'durée ?' : `${group.dp} min`, gas].join(' · ');
+  return (
+    `<div class="group-plan-summary only-on-phone"><span>Prévu : <b>${escapeHtml(summary)}</b></span>` +
+    `<button data-action="toggle-group-plan" aria-expanded="${isOpen}">${isOpen ? 'Fermer' : 'Modifier'}</button></div>` +
+    `<div class="group-params group-plan ${isOpen ? 'open' : ''}">${groupInput(group, 'pp', 'Prof. prévue')}${groupInput(group, 'dp', 'Durée prévue')}${groupInput(group, 'gaz', 'O₂ %')}</div>`
+  );
+}
+
+/** Champ heure d'une palanquée (modifiable une fois l'heure mise avec le bouton ⏱). */
+function groupTimeInput(group, field, label) {
+  return `<div><label>${label}</label><input type="time" data-group-field="${field}" value="${escapeHtml(group[field])}"></div>`;
+}
+
+/**
+ * Heures d'immersion et de sortie : un grand bouton « ⏱ Mise à l'eau » qui met l'heure actuelle, puis
+ * l'heure (modifiable) et « ⏱ Sortie de l'eau ». Effacer l'heure fait revenir le bouton.
+ */
+function renderGroupTimes(group) {
+  const timeButton = (field, label) => `<button class="time-button" data-action="set-time" data-time-field="${field}">⏱ ${label}</button>`;
+  if (!group.hi && !group.hs) return timeButton('hi', "Mise à l'eau");
+  const exit = group.hs ? groupTimeInput(group, 'hs', 'Sortie') : `<div><label>Sortie</label>${timeButton('hs', "Sortie de l'eau")}</div>`;
+  return `<div class="group-times">${groupTimeInput(group, 'hi', 'Immersion')}${exit}</div>`;
+}
+
+/** Paramètres réalisés : profondeur, durée, paliers (sur téléphone, seulement une fois la palanquée à l'eau). */
+const renderGroupDone = (group) =>
+  `<div class="group-done"><div class="group-params">${groupInput(group, 'pr', 'Prof. réelle')}${groupInput(group, 'dr', 'Durée réelle')}</div>${groupInput(group, 'pl', 'Paliers', 'text')}</div>`;
 
 /**
  * Carte d'une palanquée : type, encadrant, plongeurs, paramètres, contrôles, dérogation et tampon de conformité.
@@ -193,12 +236,13 @@ function renderGroupCard(group, index, outing) {
     : '';
   const stampColor = status === 'non-compliant' ? 'var(--error)' : status ? 'var(--warning)' : 'var(--ok)';
   const stampText = status === 'non-compliant' ? 'NON CONFORME' : status ? 'DÉROGATION' : 'CONFORME';
+  const isBeforeDive = !group.hi && !group.hs && !group.pr && !group.dr && !group.pl;
 
-  return `<div class="group-card ${status} ${selectedDiverId ? 'drop-hint' : ''}" style="--kind-color:var(--kind-${kind})" data-action="drop-in-group" data-group-id="${escapeHtml(group.id)}">
+  return `<div class="group-card ${status} ${isBeforeDive ? 'before-dive' : ''} ${selectedDiverId ? 'drop-hint' : ''}" style="--kind-color:var(--kind-${kind})" data-action="drop-in-group" data-group-id="${escapeHtml(group.id)}">
 <header><span class="group-number">P${index + 1}</span>${segmentedButtons(GROUP_TYPE_LABELS, group.t === 'ENS' ? 'ENS' : 'PE', 'data-group-type')}<small class="group-kind">${GROUP_KIND_SHORT_LABELS[kind]}</small><span class="spacer"></span><button class="icon" data-action="delete-group" title="Supprimer">✕</button></header><div class="group-body">
 <div data-leader-slot><label>${leaderLabel}</label>${group.g ? renderDiverChip(group.g, group, true) : noLeader}</div>
 <label>${membersLabel}</label>${members}
-<div class="group-params">${groupInput(group, 'pp', 'Prof. prévue')}${groupInput(group, 'dp', 'Durée prévue')}${groupInput(group, 'gaz', 'O₂ %')}${groupTimeInput(group, 'hi', 'Immersion')}${groupTimeInput(group, 'hs', 'Sortie')}<div></div>${groupInput(group, 'pr', 'Prof. réelle')}${groupInput(group, 'dr', 'Durée réelle')}</div>${groupInput(group, 'pl', 'Paliers', 'text')}
+${renderGroupPlan(group)}${renderGroupTimes(group)}${renderGroupDone(group)}
 <div style="margin-top:8px">${renderFindings(findings)}</div>
 ${derogation}
 <div style="height:18px"></div><span class="stamp" style="color:${stampColor}">${stampText}</span></div></div>`;
