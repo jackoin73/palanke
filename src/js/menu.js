@@ -68,14 +68,15 @@ function screenMenuItems() {
       ],
     };
   }
-  if (currentScreen === 'fiche' && outing) {
-    return {
-      title: 'Fiche de sécurité',
-      items: [
-        { action: 'pdf', label: 'Imprimer / PDF (fichier PDF)' },
-        { action: 'print', label: 'Imprimer avec le navigateur' },
-      ],
-    };
+  if (currentScreen === 'fiche') {
+    const outingItems = outing
+      ? [
+          { action: 'pdf', label: 'Imprimer / PDF (fichier PDF)' },
+          { action: 'print', label: 'Imprimer avec le navigateur' },
+        ]
+      : [];
+    // Fiche vierge : même sans sortie, pour qui veut la remplir à la main.
+    return { title: 'Fiche de sécurité', items: [...outingItems, { action: 'blank-pdf', label: 'Fiche de sécurité vierge (PDF à remplir à la main)' }] };
   }
   return { title: '', items: [] };
 }
