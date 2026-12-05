@@ -52,6 +52,8 @@
  * @property {number|string} dr  Durée réelle (min).
  * @property {string} pl        Paliers effectués.
  * @property {boolean} der      Dérogation : le DP accepte la palanquée malgré les erreurs.
+ * @property {string} [rq]      Remarque du DP, écrite sur la fiche de sécurité (case du numéro). Sans effet
+ *                              sur les contrôles ni sur la génération : elle remplace l'annotation au stylo.
  */
 
 /**

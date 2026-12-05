@@ -41,12 +41,15 @@ const DIVER_COLUMN_COUNT = 3;
  * Mises en page de la fiche. Largeur des colonnes en mm : le total tient dans la largeur imprimable
  * (marges de 8 mm) : 281 mm en paysage, 194 mm en portrait. Les colonnes après les 3 premières
  * (n°, plongeur, niveau) sont des cellules de palanquée (clé de GROUP_CELLS).
+ * `remarkWidth` : largeur ajoutée à la colonne du n° quand une palanquée a une remarque du DP (écrite
+ * dans cette case), prise à parts égales sur les colonnes Plongeur et Niveau.
  */
 const SHEET_LAYOUTS = {
   paysage: {
     label: 'Paysage',
     groupsOnFirstPage: 4,
     groupsOnOtherPages: 5,
+    remarkWidth: 14,
     columns: [
       ['N°', 17], ['Plongeur', 62], ['Niveau · aptitudes', 64], ['Prévu', 16, 'planned'],
       ['Immersion', 16, 'immersion'], ['Sortie', 16, 'exit'], ['Prof. réelle', 15, 'realDepth'], ['Durée réelle', 15, 'realDuration'],
@@ -57,6 +60,7 @@ const SHEET_LAYOUTS = {
     label: 'Portrait',
     groupsOnFirstPage: 7,
     groupsOnOtherPages: 7,
+    remarkWidth: 10,
     columns: [
       ['N°', 16], ['Plongeur', 50], ['Niveau · aptitudes', 50], ['Prévu', 14, 'planned'],
       ['Immersion / sortie', 16, 'times'], ['Réalisé', 15, 'done'], ['Paliers', 22, 'stops'], ['Visa', 11, 'visa'],
@@ -66,6 +70,23 @@ const SHEET_LAYOUTS = {
 
 /** Mise en page choisie (paysage par défaut). */
 const currentSheetLayout = () => SHEET_LAYOUTS[state.sheetOrientation] || SHEET_LAYOUTS.paysage;
+
+/**
+ * Colonnes de la fiche : celles de la mise en page, avec une colonne du n° plus large si une palanquée
+ * a une remarque (la largeur totale ne change pas).
+ * @param {object} layout mise en page (SHEET_LAYOUTS)
+ * @param {Group[]} groups
+ * @returns {Array<[string, number, string?]>} [titre, largeur en mm, cellule de palanquée]
+ */
+function sheetColumns(layout, groups) {
+  if (!groups.some((group) => group.rq)) return layout.columns;
+  const extra = layout.remarkWidth;
+  return layout.columns.map(([title, width, cell], index) => {
+    if (index === 0) return [title, width + extra, cell];
+    if (index === 1 || index === 2) return [title, width - extra / 2, cell];
+    return [title, width, cell];
+  });
+}
 
 /** Lignes disponibles sur la page (0 = première page) : ses emplacements de palanquée × 6 lignes. */
 const rowsOnPage = (page, layout) => (page ? layout.groupsOnOtherPages : layout.groupsOnFirstPage) * ROWS_PER_GROUP;
@@ -118,9 +139,9 @@ function sheetDiverCells(diver, leaderRole) {
  * Les cellules communes à la palanquée (n°, gaz, prévu, réalisé…) s'étendent sur toutes ses lignes.
  * @param {Group|undefined} group
  * @param {number} number numéro affiché (P1, P2…)
- * @param {object} layout mise en page (SHEET_LAYOUTS)
+ * @param {Array} columns colonnes de la fiche (sheetColumns)
  */
-function renderSheetGroup(group, number, layout) {
+function renderSheetGroup(group, number, columns) {
   const kind = group && groupKind(group);
   // [plongeur, fonction de l'encadrant] ; l'encadrant (s'il y en a un) en premier, puis des lignes libres.
   const lines = group
@@ -132,7 +153,7 @@ function renderSheetGroup(group, number, layout) {
   const value = (raw, unit = '') => (group && raw !== '' && raw != null ? escapeHtml(raw) + unit : '');
   const span = `rowspan="${lines.length}"`;
 
-  const groupCells = layout.columns
+  const groupCells = columns
     .slice(DIVER_COLUMN_COUNT)
     .map(([, , cell]) => `<td ${span}>${GROUP_CELLS[cell](group, value)}</td>`)
     .join('');
@@ -140,12 +161,23 @@ function renderSheetGroup(group, number, layout) {
   return lines
     .map(([diver, role], index) => {
       if (index) return `<tr class="">${sheetDiverCells(diver, role)}\n</tr>`;
-      const numberCell = `<td ${span} class="group-cell"><b>P${number}</b><br><small>${group ? GROUP_KIND_LABELS[kind] : ''}</small></td>`;
+      const numberCell = `<td ${span} class="group-cell"><b>P${number}</b><br><small>${group ? GROUP_KIND_LABELS[kind] : ''}</small>${renderSheetRemark(group, lines.length)}</td>`;
       // Ligne de l'encadrant mise en évidence (fond gris, trait épais en dessous) : voir .leader dans app.css.
       const leaderClass = role ? ' leader' : '';
       return `<tr class="group-start${leaderClass}">${numberCell}${sheetDiverCells(diver, role)}\n${groupCells}</tr>`;
     })
     .join('');
+}
+
+/**
+ * Remarque du DP sous le numéro de la palanquée. Sa hauteur est limitée à celle des lignes de la palanquée
+ * (moins le numéro et la nature) : une remarque trop longue est coupée, jamais la page.
+ * @param {Group|undefined} group
+ * @param {number} rowCount lignes de la palanquée
+ */
+function renderSheetRemark(group, rowCount) {
+  if (!group?.rq) return '';
+  return `<div class="sheet-remark" style="max-height:calc(${rowCount} * var(--sheet-row-height) - 7mm)">${escapeHtml(group.rq)}</div>`;
 }
 
 /** En-tête de la première page : club, date, site, DP, paramètres de la sortie. */
@@ -160,9 +192,9 @@ function renderSheetHeader(outing, pageCount) {
 }
 
 /** En-tête du tableau (largeurs de colonnes en mm). */
-function renderSheetTableHead(layout) {
-  const widths = layout.columns.map(([, width]) => `<col style="width:${width}mm">`).join('');
-  const titles = layout.columns.map(([title]) => `<th>${title}</th>`).join('');
+function renderSheetTableHead(columns) {
+  const widths = columns.map(([, width]) => `<col style="width:${width}mm">`).join('');
+  const titles = columns.map(([title]) => `<th>${title}</th>`).join('');
   return `<colgroup>${widths}</colgroup>\n<tr>${titles}</tr>`;
 }
 
@@ -197,9 +229,10 @@ function renderSheetScreen() {
   const isPortrait = layout === SHEET_LAYOUTS.portrait;
   const groupsByPage = paginateGroups(outing.pals, layout);
   const pageCount = groupsByPage.length;
-  const tableHead = renderSheetTableHead(layout);
+  const columns = sheetColumns(layout, outing.pals);
+  const tableHead = renderSheetTableHead(columns);
   const pages = groupsByPage.map((pageGroups, page) => {
-    const groups = pageGroups.map(({ group, number }) => renderSheetGroup(group, number, layout));
+    const groups = pageGroups.map(({ group, number }) => renderSheetGroup(group, number, columns));
     // .sheet-content : contenu de la page, tourné d'un quart de tour quand une fiche paysage est imprimée en portrait (voir app.css).
     return `<section class="sheet-page"><div class="sheet-content">${page ? '' : renderSheetHeader(outing, pageCount)}<table class="sheet-table">${tableHead}${groups.join('')}</table>
 ${renderSheetFooter(outing, page, pageCount)}</div></section>`;

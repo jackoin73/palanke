@@ -58,6 +58,10 @@ function makeLeader(group, diverId) {
  * @returns {?string} message à afficher si la valeur est refusée
  */
 function setGroupField(group, field, value) {
+  if (field === 'rq') {
+    setGroupRemark(group, value);
+    return null;
+  }
   if (!(field in GROUP_NUMBER_FIELDS)) {
     group[field] = value;
     return null;
@@ -65,6 +69,27 @@ function setGroupField(group, field, value) {
   const refusal = tooLargeNumberMessage(value, GROUP_NUMBER_FIELDS[field][1]);
   if (!refusal) group[field] = cleanGroupNumber(field, value);
   return refusal;
+}
+
+/**
+ * Remarque du DP sur une palanquée (fiche de sécurité). Effacée, le champ disparaît de la palanquée.
+ * @param {Group} group
+ * @param {string} text
+ */
+function setGroupRemark(group, text) {
+  const remark = String(text).trim().slice(0, MAX_REMARK_LENGTH);
+  if (remark) group.rq = remark;
+  else delete group.rq;
+}
+
+/**
+ * Ouvre le champ « Remarque » d'une palanquée qui n'en a pas encore, curseur dedans.
+ * @param {Group} group
+ */
+function openGroupRemark(group) {
+  openedRemarkGroupIds.add(group.id);
+  render();
+  $(`[data-group-id="${CSS.escape(group.id)}"] [data-group-field=rq]`)?.focus();
 }
 
 /** Ajoute une palanquée d'exploration vide, à la profondeur du site et à la durée de référence. */
@@ -211,6 +236,20 @@ const renderGroupDone = (group) =>
   `<div class="group-done"><div class="group-params">${groupInput(group, 'pr', 'Prof. réelle')}${groupInput(group, 'dr', 'Durée réelle')}</div>${groupInput(group, 'pl', 'Paliers', 'text')}</div>`;
 
 /**
+ * Remarque du DP (reportée sur la fiche de sécurité, sans effet sur les contrôles). Sans remarque, un petit
+ * bouton « ✎ Remarque » ouvre le champ, pour garder la carte courte.
+ */
+function renderGroupRemark(group) {
+  if (!group.rq && !openedRemarkGroupIds.has(group.id)) {
+    return `<button class="remark-button" data-action="open-group-remark">✎ Remarque</button>`;
+  }
+  return (
+    `<div class="group-remark"><label>Remarque <small>(fiche de sécurité)</small></label>` +
+    `<input data-group-field="rq" maxlength="${MAX_REMARK_LENGTH}" value="${escapeHtml(group.rq ?? '')}" placeholder="Ex. : bouée orange, retour par le mouillage"></div>`
+  );
+}
+
+/**
  * Carte d'une palanquée : type, encadrant, plongeurs, paramètres, contrôles, dérogation et tampon de conformité.
  * @param {Group} group
  * @param {number} index position dans la sortie (P1, P2…)
@@ -242,7 +281,7 @@ function renderGroupCard(group, index, outing) {
 <header><span class="group-number">P${index + 1}</span>${segmentedButtons(GROUP_TYPE_LABELS, group.t === 'ENS' ? 'ENS' : 'PE', 'data-group-type')}<small class="group-kind">${GROUP_KIND_SHORT_LABELS[kind]}</small><span class="spacer"></span><button class="icon" data-action="delete-group" title="Supprimer">✕</button></header><div class="group-body">
 <div data-leader-slot><label>${leaderLabel}</label>${group.g ? renderDiverChip(group.g, group, true) : noLeader}</div>
 <label>${membersLabel}</label>${members}
-${renderGroupPlan(group)}${renderGroupTimes(group)}${renderGroupDone(group)}
+${renderGroupPlan(group)}${renderGroupTimes(group)}${renderGroupDone(group)}${renderGroupRemark(group)}
 <div style="margin-top:8px">${renderFindings(findings)}</div>
 ${derogation}
 <div style="height:18px"></div><span class="stamp" style="color:${stampColor}">${stampText}</span></div></div>`;

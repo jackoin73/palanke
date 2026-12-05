@@ -24,6 +24,8 @@ const DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** Longueur maximale d'un texte libre (nom, site, paliers…). */
 const MAX_TEXT_LENGTH = 200;
+/** Longueur maximale de la remarque d'une palanquée : elle doit tenir dans la case du numéro sur la fiche. */
+const MAX_REMARK_LENGTH = 120;
 
 /**
  * Identifiant valide ? (Les noms des propriétés des objets JavaScript, comme « constructor »,
@@ -232,7 +234,7 @@ function cleanGroup(raw, knownIds, placedIds) {
     return true;
   };
   const leader = takeDiver(raw.g) ? raw.g : null;
-  return {
+  const group = {
     id: isValidId(raw.id) ? raw.id : newId(),
     t: raw.t === 'ENS' ? 'ENS' : 'PE', // anciens types PA / BAP : désormais déduits de la composition
     g: leader,
@@ -247,6 +249,10 @@ function cleanGroup(raw, knownIds, placedIds) {
     pl: cleanText(raw.pl),
     der: raw.der === true,
   };
+  // Remarque du DP : champ facultatif, absent des palanquées qui n'en ont pas.
+  const remark = cleanText(raw.rq, MAX_REMARK_LENGTH).trim();
+  if (remark) group.rq = remark;
+  return group;
 }
 
 /**

@@ -110,3 +110,18 @@ test('sortie partagée : seules les références aux plongeurs du fichier sont g
   assert.deepEqual(shared.sortie.pals[0].m, ['b']);
   assert.equal(shared.sortie.pals[0].g, 'a');
 });
+
+test('remarque d\'une palanquée : texte gardé (raccourci), absente si vide ou invalide', () => {
+  const groups = (pals) =>
+    plain(cleanAppState({ divers: [], sorties: [{ id: 's1', date: '2026-12-05', n: 1, parts: {}, pals }] })).sorties[0].pals;
+  const [kept, long, blank, invalid] = groups([
+    { id: 'p1', rq: '  Bouée orange  ' },
+    { id: 'p2', rq: 'x'.repeat(500) },
+    { id: 'p3', rq: '   ' },
+    { id: 'p4', rq: { pas: 'un texte' } },
+  ]);
+  assert.equal(kept.rq, 'Bouée orange');
+  assert.equal(long.rq.length, 120, 'raccourcie pour tenir dans la case de la fiche');
+  assert.ok(!('rq' in blank), 'remarque vide : champ absent');
+  assert.ok(!('rq' in invalid), 'remarque invalide : champ absent');
+});
