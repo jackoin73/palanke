@@ -39,6 +39,21 @@ function simplifiedText(text) {
 }
 
 /**
+ * Texte utilisable dans un nom de fichier : sans accents, lettres et chiffres séparés par des tirets,
+ * en minuscules. Ex. « Épave du Donator » → « epave-du-donator ».
+ * @param {*} text
+ * @returns {string}
+ */
+function fileNamePart(text) {
+  return String(text ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // accents détachés par normalize('NFD')
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase();
+}
+
+/**
  * Date du jour au format AAAA-MM-JJ, dans le fuseau horaire local.
  * @returns {string}
  */

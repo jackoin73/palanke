@@ -3,6 +3,7 @@
 ## [Non publié]
 
 ### Nouveautés
+- **Fiche de sécurité en vrai PDF**, dessiné par l'appli (« Imprimer / PDF ») : toujours au bon format A4 (paysage ou portrait), sans l'adresse de la page ni les informations ajoutées par l'impression du navigateur, identique sur ordinateur et téléphone (menu de partage sur téléphone : imprimer, enregistrer, envoyer). Sur téléphone, la fiche paysage ne sort plus de la page. L'impression par le navigateur reste dans le menu.
 - **Sites favoris** : en tête de l'écran Sortie, un bouton par site favori remplit le site, sa profondeur max (reportée sur les palanquées) et le bateau en un geste ; « ☆ Ajouter aux favoris » pour le site de la sortie ; liste et « Retirer » dans les Paramètres.
 - **Menu** sur tous les écrans (bouton « Menu » de la navigation) : actions de l'écran (dont **tout supprimer** : plongeurs, sorties, palanquées ; remettre tout le monde « À placer ») et actions générales : paramètres, sauvegarder, restaurer, **effacer toutes les données**.
 - **Paramètres** : **PpO₂ maximale** au nitrox (1,2 à 1,6 bar, profondeur max contrôlée en conséquence), délai de l'**alerte de retard**, affichage de l'**âge** (mineurs, tous, jamais), du **nitrox** et des **formations en cours**, profondeur et durée d'une nouvelle sortie, club et format de la fiche. Le club passe de l'écran Sortie aux Paramètres.

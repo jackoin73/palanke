@@ -307,6 +307,8 @@ ${renderSheetFooter(outing, page, pageCount)}</div></section>`;
   const options = `<div class="row sheet-options"><span class="muted">Format de la fiche</span>${segmentedButtons(orientationLabels, isPortrait ? 'portrait' : 'paysage', 'data-sheet-orientation')}</div>`;
   // Format du papier à l'impression : la règle @page de app.css est en paysage ; celle-ci, plus loin dans la page, la remplace.
   const pageSize = isPortrait ? '<style>@page { size: A4 portrait; }</style>' : '';
-  const actions = `<span class="spacer"></span><button class="primary" data-action="print">Imprimer / PDF</button>`;
+  // PDF dessiné par l'appli (js/sheet-pdf.js) : bon format et rien d'ajouté, même sur téléphone. L'impression
+  // par le navigateur reste dans le menu.
+  const actions = `<span class="spacer"></span><button class="primary" data-action="pdf" title="Fiche en PDF, prête à imprimer ou à envoyer">Imprimer / PDF</button>`;
   return { content: `${options}${pageSize}<div id="safety-sheet" class="${isPortrait ? 'portrait' : ''}">${pages.join('')}</div>`, actions };
 }

@@ -11,7 +11,9 @@ dans cet ordre ; ils partagent la même portée globale, chacun peut utiliser ce
 | Fichier | Rôle |
 |---|---|
 | `js/version.js` | Numéro de version, renseigné au déploiement (affiché dans l'encart de la version de test). |
-| `js/utils.js` | Outils génériques : échappement HTML, dates, identifiants, rangées de boutons de choix. |
+| `js/utils.js` | Outils génériques : échappement HTML, dates, identifiants, noms de fichiers, rangées de boutons de choix. |
+| `js/pdf-fonts.js` | Largeur des caractères des polices standard du PDF (Helvetica), pour mesurer le texte. |
+| `js/pdf.js` | Petit générateur de PDF sans dépendance : pages, texte, traits, rectangles. |
 | `js/dialog.js` | Boîtes de dialogue de l'appli (confirmation, message). |
 | `js/rules.js` | **Règles réglementaires** (Code du sport, FFESSM) : aptitudes, contrôles d'une palanquée et d'une sortie. Chaque règle cite son article ; voir [REGLES.md](REGLES.md). |
 | `js/planner.js` | Génération automatique des palanquées et profondeur atteignable par une palanquée. |
@@ -20,11 +22,12 @@ dans cet ordre ; ils partagent la même portée globale, chacun peut utiliser ce
 | `js/views/divers.js` | Écran « Plongeurs » : liste, filtres et fiche d'édition. |
 | `js/views/outing.js` | Écran « Sortie » : paramètres, DP, participants. |
 | `js/views/groups.js` | Écran « Palanquées » : cartes, déplacement des plongeurs, contrôles affichés. |
-| `js/views/sheet.js` | Écran « Fiche sécu » : fiche de sécurité en pages A4. |
+| `js/views/sheet.js` | Écran « Fiche sécu » : fiche de sécurité en pages A4, et texte des cases (commun avec le PDF). |
 | `js/views/settings.js` | Écran « Paramètres » (ouvert depuis le menu) : PpO₂ max, alerte de retard, affichage, valeurs d'une nouvelle sortie, club. |
 | `js/views/sites.js` | Sites de plongée favoris : choix sur l'écran Sortie, liste dans les Paramètres. |
 | `js/backup.js` | Fichiers : sauvegarde complète, restauration, données d'exemple, partage et import d'une sortie. |
 | `js/menu.js` | Menu d'actions (bouton « Menu » de la navigation) : actions de l'écran affiché, puis actions générales ; actions « tout supprimer ». |
+| `js/sheet-pdf.js` | Fiche de sécurité en PDF (bouton « Imprimer / PDF ») : même mise en page qu'à l'écran. |
 | `js/drag-drop.js` | Glisser-déposer des plongeurs (souris et appui long au doigt). |
 | `js/events.js` | Clics et saisies : écouteurs uniques sur le document. |
 | `js/app.js` | Affichage de l'écran courant et démarrage. |
@@ -53,5 +56,5 @@ dans cet ordre ; ils partagent la même portée globale, chacun peut utiliser ce
 
 ## Tests
 
-- `tests/unit/` : règles (`rules.test.mjs`), génération (`planner.test.mjs`), conversion des anciennes données (`migrate.test.mjs`), vérification des données lues (`data.test.mjs`), partage d'une sortie (`backup.test.mjs`).
+- `tests/unit/` : règles (`rules.test.mjs`), génération (`planner.test.mjs`), conversion des anciennes données (`migrate.test.mjs`), vérification des données lues (`data.test.mjs`), partage d'une sortie (`backup.test.mjs`), générateur de PDF (`pdf.test.mjs`).
 - `tests/e2e/` : parcours dans Chromium (Playwright) sur ordinateur, smartphone et tactile.

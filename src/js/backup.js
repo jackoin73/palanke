@@ -11,13 +11,40 @@
 /** Marque d'un fichier de sortie partagée (champ `palanke`). */
 const SHARED_OUTING_TYPE = 'sortie';
 
-/** Télécharge un objet JSON sous le nom donné. */
-function downloadJson(data, fileName) {
-  const file = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+/**
+ * Télécharge un fichier.
+ * @param {Blob} file
+ * @param {string} fileName
+ */
+function downloadFile(file, fileName) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(file);
   link.download = fileName;
   link.click();
+}
+
+/** Télécharge un objet JSON sous le nom donné. */
+function downloadJson(data, fileName) {
+  downloadFile(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), fileName);
+}
+
+/**
+ * Donne un fichier à l'utilisateur : sur écran tactile, menu de partage du système (messagerie, mail,
+ * impression, Fichiers…) si le navigateur sait partager un fichier ; sinon (ou si le partage échoue)
+ * téléchargement.
+ * @param {File} file
+ * @param {string} title titre proposé au partage
+ */
+async function shareOrDownloadFile(file, title) {
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title });
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return; // partage annulé par l'utilisateur
+    }
+  }
+  downloadFile(file, file.name);
 }
 
 /* =========================================================================
@@ -146,24 +173,9 @@ const outingDescription = (outing) => `du ${formatDate(outing.date)}${outing.sit
 /** Exporte la sortie courante dans un fichier (menu de partage du téléphone si possible, sinon téléchargement). */
 async function shareOuting(outing) {
   const data = buildSharedOuting(outing, state.divers, state.club);
-  const site = (outing.site || 'sortie')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-zA-Z0-9]+/g, '-')
-    .toLowerCase();
-  const fileName = `palanquees-${outing.date}-${site}-p${outing.n}.json`;
-
-  // Écran tactile : menu de partage du système (messagerie, mail…), si le navigateur sait partager un fichier.
+  const fileName = `palanquees-${outing.date}-${fileNamePart(outing.site || 'sortie')}-p${outing.n}.json`;
   const file = new File([JSON.stringify(data, null, 1)], fileName, { type: 'application/json' });
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: `Palanquées ${outingDescription(outing)}` });
-      return;
-    } catch (error) {
-      if (error.name === 'AbortError') return; // partage annulé par l'utilisateur
-    }
-  }
-  downloadJson(data, fileName);
+  await shareOrDownloadFile(file, `Palanquées ${outingDescription(outing)}`);
 }
 
 /**
