@@ -8,7 +8,8 @@ import vm from 'node:vm';
 /**
  * @param {{divers: object[], date?: string, prof?: number, dp?: string}} options
  *   divers : fichier des plongeurs ; date : date du jour et de la sortie ; prof : profondeur du site ; dp : id du DP.
- * @returns l'API des règles, plus `errors(…)`, `sortie` (sortie de test) et `by(nom)` (id d'un plongeur).
+ * @returns l'API des règles, plus `errors(…)`, `sortie` (sortie de test) et `by(nom)` (id d'un plongeur) ;
+ *   `setSettings({ppo2, retard})` change les paramètres du DP (aucun par défaut : valeurs réglementaires).
  */
 export function load({ divers, date = '2026-12-05', prof = 40, dp = '' }) {
   const context = { Math, Date, Object, JSON, String, Array, Set, Map };
@@ -22,7 +23,9 @@ export function load({ divers, date = '2026-12-05', prof = 40, dp = '' }) {
     const newId = () => Math.random().toString(36).slice(2, 9);
     const displayName = (diver) => (diver ? diver.prenom + ' ' + diver.nom : '?');
     var testDivers = [];
-    const findDiver = (id) => testDivers.find((diver) => diver.id == id);`,
+    const findDiver = (id) => testDivers.find((diver) => diver.id == id);
+    var testSettings = {};
+    const currentSettings = () => testSettings;`,
     context,
   );
   for (const file of ['rules.js', 'planner.js']) {
@@ -33,6 +36,7 @@ export function load({ divers, date = '2026-12-05', prof = 40, dp = '' }) {
       aptitudes, isNitroxAllowed, canTrainNitrox, ageAt, canGuideAt, requiredTeacherLevel, activitiesFor,
       checkGroup, checkOuting, generateGroups, completeGroups, unplacedParticipants, groupKind, reachableDepth,
       setDivers: (divers) => { testDivers = divers; },
+      setSettings: (settings) => { testSettings = settings; },
     }`,
     context,
   );

@@ -30,24 +30,52 @@ function aptitudeSummary(diver) {
  * @param {Diver} diver
  */
 function levelBadge(diver) {
-  if (isMonitorLevel(diver.enc)) return `<span class="badge dark">${diver.enc}</span>`;
+  if (isMonitorLevel(diver.enc)) return `<span class="badge dark">${escapeHtml(diver.enc)}</span>`;
   const teaching = diver.enc ? ` <span class="badge dark">${teacherLabel(diver)} ${TEACHING_LABELS[diver.enc]}</span>` : '';
-  return `<span class="badge">${LEVEL_LABELS[diver.niv]}</span>${teaching}`;
+  return `<span class="badge">${escapeHtml(LEVEL_LABELS[diver.niv])}</span>${teaching}`;
 }
 
 /**
- * Étiquettes complètes : niveau, qualifications, nitrox, âge des mineurs, formation en cours.
+ * Âge affiché à côté du plongeur selon les paramètres : « 15 ans » (mineurs seulement, par défaut),
+ * l'âge de tous ceux dont on connaît la date de naissance, ou jamais.
+ * @param {Diver} diver
+ * @returns {string} '' si l'âge n'est pas affiché
+ */
+function ageTag(diver) {
+  const age = ageAt(diver);
+  const { age: shown } = currentSettings();
+  if (age == null || shown === 'jamais' || (shown === 'mineurs' && age >= 18)) return '';
+  return age + ' ans';
+}
+
+/**
+ * Étiquettes complètes : niveau, qualifications, nitrox, âge, formation en cours (nitrox, âge et formation
+ * selon les paramètres d'affichage).
  * @param {Diver} diver
  */
 function diverTags(diver) {
-  const extras = (diver.ext || []).join(' ');
-  const nitrox = diver.nx === 'PNC' ? 'Nitrox conf.' : diver.nx ? 'Nitrox' : '';
-  const age = ageAt(diver);
-  const minor = age != null && age < 18 ? ' · ' + age + ' ans' : '';
+  const settings = currentSettings();
   const trainings = [diver.form, diver.fnx && 'Nitrox'].filter(Boolean).join(', ');
-  const training = diver.form || diver.fnx ? ' · → ' + trainings : '';
-  return `${levelBadge(diver)} <small>${extras} ${nitrox}${minor}${training}</small>`;
+  const nitrox = diver.nx === 'PNC' ? 'Nitrox conf.' : diver.nx ? 'Nitrox' : '';
+  const details = [
+    (diver.ext || []).join(' '),
+    settings.nitrox ? nitrox : '',
+    ageTag(diver),
+    trainings && settings.formation ? '→ ' + trainings : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return levelBadge(diver) + (details ? ` <small>${escapeHtml(details)}</small>` : '');
 }
+
+/**
+ * Le plongeur correspond-il à la recherche ? Prénom et nom dans n'importe quel ordre,
+ * sans tenir compte des accents ni des majuscules (« andre camille » trouve Camille André).
+ * @param {Diver} diver
+ * @param {string} query
+ */
+const diverMatchesSearch = (diver, query) =>
+  [`${diver.prenom} ${diver.nom}`, `${diver.nom} ${diver.prenom}`].some((name) => simplifiedText(name).includes(simplifiedText(query)));
 
 /* =========================================================================
  * Liste des plongeurs
@@ -58,16 +86,15 @@ const LEVEL_FILTERS = { '': 'Tous', ...DISPLAY_LEVEL_LABELS, E1: 'E1', E2: 'E2' 
 
 /** Le plongeur correspond-il à la recherche et au filtre de niveau ? */
 function matchesDiverFilters(diver) {
-  const matchesSearch = displayName(diver).toLowerCase().includes(searchQuery.toLowerCase());
   const matchesLevel = !levelFilter || displayLevel(diver) == levelFilter || teacherLabel(diver) == levelFilter;
-  return matchesSearch && matchesLevel;
+  return diverMatchesSearch(diver, searchQuery) && matchesLevel;
 }
 
 /** Date de fin du certificat médical, en rouge s'il est expiré. */
 function caciLabel(diver) {
   if (!diver.caci) return '<small>CACI ?</small>';
   const expiredStyle = diver.caci < todayIso() ? 'color:var(--error);font-weight:700' : '';
-  return `<small style="${expiredStyle}">CACI ${formatDate(diver.caci)}</small>`;
+  return `<small style="${expiredStyle}">CACI ${escapeHtml(formatDate(diver.caci))}</small>`;
 }
 
 /** @returns {{content: string, actions: string}} */
@@ -76,7 +103,7 @@ function renderDiversScreen() {
 
   const rows = divers.map(
     (diver) =>
-      `<div class="list-row" data-action="edit-diver" data-diver-id="${diver.id}" style="cursor:pointer">` +
+      `<div class="list-row" data-action="edit-diver" data-diver-id="${escapeHtml(diver.id)}" style="cursor:pointer">` +
       `<span class="name">${escapeHtml(diver.nom.toUpperCase())} ${escapeHtml(diver.prenom)}</span>${diverTags(diver)}` +
       `<span class="spacer"></span>${caciLabel(diver)}</div>`,
   );
@@ -109,6 +136,9 @@ function openDiverEditor(diverId) {
   editedDiver = deepCopy(findDiver(diverId) || blank);
   editedDiver._new = !diverId;
   renderDiverEditor();
+  // Nouveau plongeur : on commence par son prénom. Sinon, le focus clavier entre dans la fiche.
+  const start = editedDiver._new ? '[data-diver-field=prenom]' : '.diver-editor';
+  $(`.modal ${start}`).focus({ preventScroll: true });
 }
 
 /** Ferme la fiche sans enregistrer. */
@@ -123,7 +153,10 @@ function trainingOptions(diver) {
   return [...NEXT_LEVEL[diver.niv], ...extras];
 }
 
-/** (Re)dessine la fiche d'édition à partir de `editedDiver`. */
+/**
+ * (Re)dessine la fiche d'édition à partir de `editedDiver`. Les champs défilent entre le titre et les boutons
+ * « Annuler / Enregistrer », toujours visibles ; sur téléphone, la fiche occupe tout l'écran.
+ */
 function renderDiverEditor() {
   const diver = editedDiver;
   let modal = $('.modal');
@@ -132,6 +165,8 @@ function renderDiverEditor() {
     modal.className = 'modal';
     document.body.append(modal);
   }
+  // Redessinée à chaque choix (niveau, nitrox…) : elle garde sa position de défilement.
+  const scrollTop = modal.querySelector('.editor-body')?.scrollTop ?? 0;
 
   const extras = EXTRA_QUALIFICATIONS[diver.niv];
   const extrasField = extras
@@ -162,17 +197,18 @@ function renderDiverEditor() {
 
   const deleteButton = diver._new ? '' : `<button data-action="delete-diver" style="color:var(--error);border-color:var(--error)">Supprimer</button>`;
 
-  modal.innerHTML = `<div class="panel"><h3>${diver._new ? 'Nouveau plongeur' : escapeHtml(displayName(diver))}</h3>
-<div class="fields"><div><label>Prénom</label><input data-diver-field="prenom" value="${escapeHtml(diver.prenom)}"></div><div><label>Nom</label><input data-diver-field="nom" value="${escapeHtml(diver.nom)}"></div></div>
+  modal.innerHTML = `<div class="panel diver-editor" role="dialog" aria-modal="true" aria-labelledby="editor-title" tabindex="-1"><h3 id="editor-title">${diver._new ? 'Nouveau plongeur' : escapeHtml(displayName(diver))}</h3>
+<div class="editor-body"><div class="fields"><div><label>Prénom</label><input data-diver-field="prenom" value="${escapeHtml(diver.prenom)}"></div><div><label>Nom</label><input data-diver-field="nom" value="${escapeHtml(diver.nom)}"></div></div>
 <label>Niveau</label>${segmentedButtons(DISPLAY_LEVEL_LABELS, displayLevel(diver), 'data-level')}
 ${extrasField}
 ${teachingField}
 ${nitroxField}
 ${trainingField}
 ${nitroxTrainingField}
-<div class="fields"><div><label>CACI valide jusqu'au</label><input type="date" data-diver-field="caci" value="${diver.caci || ''}"></div><div><label>Téléphone</label><input type="tel" data-diver-field="tel" value="${escapeHtml(diver.tel)}"></div></div>
-<div class="fields"><div><label>Date de naissance</label><input type="date" data-diver-field="dn" value="${diver.dn || ''}"></div></div>
-<div class="row" style="margin-top:18px">${deleteButton}<span class="spacer"></span><button data-action="close-editor">Annuler</button><button class="dark" data-action="save-diver">Enregistrer</button></div></div>`;
+<div class="fields"><div><label>CACI valide jusqu'au</label><input type="date" data-diver-field="caci" value="${escapeHtml(diver.caci)}"></div><div><label>Téléphone</label><input type="tel" data-diver-field="tel" value="${escapeHtml(diver.tel)}"></div></div>
+<div class="fields"><div><label>Date de naissance</label><input type="date" data-diver-field="dn" value="${escapeHtml(diver.dn)}"></div></div></div>
+<div class="row editor-actions">${deleteButton}<span class="spacer"></span><button data-action="close-editor">Annuler</button><button class="dark" data-action="save-diver">Enregistrer</button></div></div>`;
+  modal.querySelector('.editor-body').scrollTop = scrollTop;
 }
 
 /**

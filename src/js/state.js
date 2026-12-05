@@ -3,7 +3,7 @@
  *
  * Toutes les données (plongeurs, sorties, palanquées) vivent dans l'objet `state`,
  * enregistré en JSON dans le localStorage du navigateur : rien ne quitte l'appareil.
- * Dépend de js/rules.js (pour la mise à niveau des anciennes données).
+ * Dépend de js/data.js (vérification et mise à niveau des données lues).
  */
 
 /* =========================================================================
@@ -29,95 +29,85 @@ if (ENVIRONMENT === 'dev') document.documentElement.classList.add('dev');
  * @property {Outing[]} sorties    Plongées.
  * @property {?string} cur         Identifiant de la plongée affichée.
  * @property {'paysage'|'portrait'} [sheetOrientation] Format de la fiche de sécurité (paysage par défaut).
+ * @property {Settings} reglages   Paramètres du DP (voir js/data.js et l'écran Paramètres).
+ * @property {FavoriteSite[]} sites Sites de plongée favoris (voir js/views/sites.js).
  */
+
+/** Clé où est gardée une copie des données enregistrées devenues illisibles (pour ne pas les perdre). */
+const UNREADABLE_DATA_KEY = STORAGE_KEY + '-illisible';
+
+/** Message à afficher au démarrage (données illisibles, stockage indisponible), '' sinon. Voir js/app.js. */
+let startupWarning = '';
+
+/** @returns {AppState} données vides (premier lancement) */
+const emptyState = () => ({ club: '', divers: [], sorties: [], cur: null, reglages: defaultSettings(), sites: [] });
+
+/**
+ * Lit les données enregistrées dans le navigateur, vérifiées et mises à niveau (voir js/data.js).
+ * Si elles sont illisibles, l'appli démarre vide plutôt que de rester bloquée, et une copie
+ * des données est gardée sous UNREADABLE_DATA_KEY (elles ne sont jamais effacées sans copie).
+ * @returns {AppState}
+ */
+function loadState() {
+  let stored;
+  try {
+    stored = localStorage.getItem(STORAGE_KEY);
+  } catch {
+    startupWarning = "Ce navigateur ne permet pas d'enregistrer les données (navigation privée ?) : elles seront perdues en fermant la page. Pensez à « Sauvegarder » dans un fichier (onglet Plongeurs).";
+    return emptyState();
+  }
+  if (stored == null) return emptyState();
+  try {
+    return cleanAppState(JSON.parse(stored));
+  } catch {
+    try {
+      localStorage.setItem(UNREADABLE_DATA_KEY, stored);
+    } catch {
+      // pas de place pour la copie : les données d'origine restent en place jusqu'au prochain enregistrement
+    }
+    startupWarning = 'Les données enregistrées dans ce navigateur sont illisibles : Palanké démarre sans données. Restaurez votre dernière sauvegarde (onglet Plongeurs → Restaurer).';
+    return emptyState();
+  }
+}
 
 /** @type {AppState} */
-let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || { club: '', divers: [], sorties: [], cur: null };
+let state = loadState();
 
-/** Enregistre l'état dans le navigateur. À appeler après chaque modification. */
-const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+/** Vrai après un échec d'enregistrement (le message n'est affiché qu'une fois, jusqu'au prochain succès). */
+let lastSaveFailed = false;
 
 /**
- * Remplace toutes les données (restauration d'une sauvegarde, données d'exemple).
- * @param {AppState} data
+ * Enregistre l'état dans le navigateur. À appeler après chaque modification.
+ * En cas d'échec (mémoire pleine, enregistrement bloqué), le DP est prévenu au lieu de croire ses données à l'abri.
+ */
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    lastSaveFailed = false;
+  } catch {
+    if (!lastSaveFailed) {
+      showMessage("Attention : les modifications n'ont pas pu être enregistrées dans ce navigateur (mémoire pleine ou enregistrement bloqué). Pensez à « Sauvegarder » dans un fichier (onglet Plongeurs).");
+    }
+    lastSaveFailed = true;
+  }
+}
+
+/**
+ * Remplace toutes les données (restauration d'une sauvegarde, données d'exemple), après vérification.
+ * @param {*} data données lues dans un fichier
+ * @throws {Error} si ce ne sont pas des données Palanké
  */
 function replaceState(data) {
-  state = data;
-  migrateState();
+  state = cleanAppState(data);
   saveState();
 }
-
-/**
- * Met à niveau les données enregistrées par les anciennes versions de l'appli.
- * Chaque étape est sans effet sur des données déjà à jour.
- */
-function migrateState() {
-  state.divers.forEach(migrateDiver);
-  state.sorties.forEach(migrateOuting);
-}
-
-/** @param {Diver} diver */
-function migrateDiver(diver) {
-  // Anciennes versions : E2 / E3 / E4 étaient des niveaux de plongeur.
-  if (['E2', 'E3', 'E4'].includes(diver.niv)) {
-    diver.enc = diver.niv;
-    diver.niv = 'N4';
-  }
-
-  // Anciennes versions : liste « apt » mêlant aptitudes et qualifications.
-  const oldAptitudes = diver.apt || [];
-  delete diver.apt;
-  if (oldAptitudes.includes('E1') && !diver.enc) diver.enc = 'E1';
-
-  // Qualification d'enseignant : E1..E4 → INI / MF1 / MF2, puis cohérence avec le niveau.
-  diver.enc = { E1: 'INI', E2: 'INI', E3: 'MF1', E4: 'MF2' }[diver.enc] || diver.enc || '';
-  if (!isTeachingAllowed(diver.niv, diver.enc)) diver.enc = '';
-
-  diver.nx = { NX: 'PN', NXC: 'PNC' }[diver.nx] || diver.nx || '';
-  diver.ext ??= oldAptitudes.filter((code) => (EXTRA_QUALIFICATIONS[diver.niv] || []).includes(code));
-  diver.dn ??= '';
-
-  // Formation : l'ancien champ texte pouvait contenir le nitrox.
-  if (diver.form === 'Nitrox conf.') diver.form = '';
-  if (diver.form === 'Nitrox') {
-    diver.fnx = true;
-    diver.form = '';
-  }
-  if (diver.form && !NEXT_LEVEL[diver.niv]?.includes(diver.form) && !TRAINING_DEPTH[diver.form]) diver.form = '';
-
-  // Nitrox confirmé et sa formation réservés aux N2 et plus.
-  if (!isNitroxAllowed(diver.niv, diver.nx)) diver.nx = 'PN';
-  if (!canTrainNitrox(diver)) diver.fnx = false;
-}
-
-/** @param {Outing} outing */
-function migrateOuting(outing) {
-  // Anciennes activités : ENC (encadrant), PA, BAP → exploration ; SUR (surface) → interrupteur du DP.
-  for (const id in outing.parts) {
-    const activity = outing.parts[id];
-    if (activity === 'SUR') {
-      if (id === outing.dp) {
-        outing.dpS = true;
-        outing.parts[id] = 'PE';
-      } else {
-        delete outing.parts[id];
-      }
-    } else if (activity !== 'ENS') {
-      outing.parts[id] = 'PE';
-    }
-  }
-  outing.duree ??= 45;
-  // Anciens types de palanquée PA / BAP : désormais déduits de la composition.
-  (outing.pals || []).forEach((group) => {
-    if (group.t !== 'ENS') group.t = 'PE';
-  });
-}
-
-migrateState();
 
 /* =========================================================================
  * Accès aux données
  * ========================================================================= */
+
+/** @returns {Settings} paramètres du DP (utilisés aussi par js/rules.js) */
+const currentSettings = () => state.reglages;
 
 /**
  * @param {?string} id
@@ -150,6 +140,40 @@ let currentScreen = state.divers.length ? 'sortie' : 'plongeurs';
 
 /** Plongeur sélectionné au toucher sur l'écran Palanquées (en attente d'une palanquée de destination). */
 let selectedDiverId = null;
+
+/**
+ * Liste de toutes les sorties (au-delà des onglets des plus récentes) : identifiant de la sortie affichée
+ * quand elle a été ouverte, null si elle est fermée. Elle se referme donc d'elle-même dès que la sortie
+ * affichée change (choix dans la liste, nouvelle sortie, plongée suivante, suppression, import).
+ * @type {?string}
+ */
+let outingHistoryOpenedOn = null;
+
+/**
+ * Champs de la sortie sur téléphone (ailleurs ils sont toujours affichés) : choix fait avec « Modifier » /
+ * « Fermer » pour une sortie donnée. Pour une autre sortie, ou sans choix, ils sont ouverts tant que
+ * le site ou le DP manque (voir isOutingFormShown).
+ * @type {?{outingId: string, isOpen: boolean}}
+ */
+let outingFormChoice = null;
+
+/**
+ * Paramètres prévus des palanquées sur téléphone (ailleurs ils sont toujours affichés) : choix fait avec
+ * « Modifier » / « Fermer » (ou en les remplissant), par identifiant de palanquée. Sans choix, ils sont
+ * ouverts tant que la profondeur ou la durée prévue manque (voir isGroupPlanShown).
+ * @type {Map<string, boolean>}
+ */
+const groupPlanChoices = new Map();
+
+/**
+ * Palanquées dont le champ « Remarque » est ouvert alors qu'elles n'ont pas encore de remarque (bouton
+ * « ✎ Remarque » touché). Une palanquée qui a une remarque affiche toujours son champ.
+ * @type {Set<string>}
+ */
+const openedRemarkGroupIds = new Set();
+
+/** Filtre de la liste des participants : '' (tous), 'present' ou 'absent'. */
+let participantFilter = '';
 
 /** Texte de recherche des listes de plongeurs. */
 let searchQuery = '';

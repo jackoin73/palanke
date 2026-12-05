@@ -5,7 +5,7 @@
  * une seule fois sur le document et retrouvent l'élément concerné grâce à ses attributs data-* :
  *  - data-action="…"         : bouton ou zone cliquable (voir CLICK_ACTIONS) ;
  *  - data-screen, data-level, data-activity… : boutons de choix (voir handleChoiceClick) ;
- *  - data-diver-field, data-outing-field, data-group-field, data-setting : champs de saisie.
+ *  - data-diver-field, data-outing-field, data-group-field, data-setting, data-setting-field : champs de saisie.
  */
 
 /** Ce qu'il faut faire après une action. */
@@ -24,6 +24,17 @@ const AFTER = {
  * @type {Object<string, (ctx: {outing?: Outing, group?: Group, data: DOMStringMap}) => string>}
  */
 const CLICK_ACTIONS = {
+  // Menu (js/menu.js) et paramètres (js/views/settings.js)
+  'open-menu': () => {
+    openActionMenu();
+    return AFTER.NOTHING;
+  },
+  'open-settings': () => {
+    showScreen('parametres');
+    return AFTER.NOTHING;
+  },
+  'erase-all-data': async () => ((await eraseAllData()) ? AFTER.SAVE : AFTER.NOTHING),
+
   // Fichier des plongeurs
   'edit-diver': ({ data }) => {
     openDiverEditor(data.diverId);
@@ -44,15 +55,35 @@ const CLICK_ACTIONS = {
     return AFTER.NOTHING;
   },
   'load-demo': () => {
-    loadDemoData();
-    return AFTER.SAVE;
+    loadDemoData(); // enregistre et redessine elle-même (après confirmation s'il reste des sorties)
+    return AFTER.NOTHING;
   },
+  'delete-all-divers': async () => ((await deleteAllDivers()) ? AFTER.SAVE : AFTER.NOTHING),
 
   // Sorties
   'share-outing': ({ outing }) => {
     shareOuting(outing);
     return AFTER.NOTHING;
   },
+  'toggle-outing-history': () => {
+    outingHistoryOpenedOn = isOutingHistoryShown() ? null : state.cur;
+    return AFTER.RENDER;
+  },
+  'toggle-outing-form': ({ outing }) => {
+    outingFormChoice = { outingId: outing.id, isOpen: !isOutingFormShown(outing) };
+    return AFTER.RENDER;
+  },
+  'toggle-favorite-site': ({ outing }) => {
+    keepOutingFormAsShown(outing);
+    toggleFavoriteSite(outing);
+    return AFTER.SAVE;
+  },
+  'delete-favorite-site': ({ data }) => {
+    deleteFavoriteSite(data.siteId);
+    return AFTER.SAVE;
+  },
+  'mark-all-present': async ({ outing }) => ((await markAllPresent(outing)) ? AFTER.SAVE : AFTER.NOTHING),
+  'mark-all-absent': async ({ outing }) => ((await markAllAbsent(outing)) ? AFTER.SAVE : AFTER.NOTHING),
   'new-outing': () => {
     createOuting();
     return AFTER.SAVE;
@@ -62,6 +93,7 @@ const CLICK_ACTIONS = {
     return AFTER.SAVE;
   },
   'delete-outing': async ({ outing }) => ((await deleteOuting(outing)) ? AFTER.SAVE : AFTER.NOTHING),
+  'delete-all-outings': async () => ((await deleteAllOutings()) ? AFTER.SAVE : AFTER.NOTHING),
   generate: async ({ outing }) => {
     if (!(await regenerateGroups(outing))) return AFTER.NOTHING;
     currentScreen = 'palanquees';
@@ -80,6 +112,8 @@ const CLICK_ACTIONS = {
     return AFTER.SAVE;
   },
   'delete-group': async ({ outing, group }) => ((await deleteGroup(outing, group)) ? AFTER.SAVE : AFTER.NOTHING),
+  'delete-all-groups': async ({ outing }) => ((await deleteAllGroups(outing)) ? AFTER.SAVE : AFTER.NOTHING),
+  'unplace-all': async ({ outing }) => ((await unplaceAllDivers(outing)) ? AFTER.SAVE : AFTER.NOTHING),
   'select-diver': ({ data }) => {
     selectedDiverId = selectedDiverId == data.diverId ? null : data.diverId;
     return AFTER.RENDER;
@@ -101,12 +135,28 @@ const CLICK_ACTIONS = {
     selectedDiverId = null;
     return AFTER.SAVE;
   },
+  'toggle-group-plan': ({ group }) => {
+    groupPlanChoices.set(group.id, !isGroupPlanShown(group));
+    return AFTER.RENDER;
+  },
+  'open-group-remark': ({ group }) => {
+    openGroupRemark(group);
+    return AFTER.NOTHING;
+  },
   'set-time': ({ group, data }) => {
     group[data.timeField] = currentTime();
     return AFTER.SAVE;
   },
 
-  // Fiche de sécurité
+  // Fiche de sécurité : PDF dessiné par l'appli (js/sheet-pdf.js), ou impression par le navigateur (menu).
+  pdf: ({ outing }) => {
+    exportSafetySheetPdf(outing);
+    return AFTER.NOTHING;
+  },
+  'blank-pdf': () => {
+    exportBlankSafetySheetPdf();
+    return AFTER.NOTHING;
+  },
   print: () => {
     window.print();
     return AFTER.NOTHING;
@@ -143,6 +193,14 @@ function handleChoiceClick(data, outing, element) {
     state.sheetOrientation = data.sheetOrientation;
     return AFTER.SAVE;
   }
+  if ('settingChoice' in data) {
+    setSettingChoice(data.settingName, data.settingChoice);
+    return AFTER.SAVE;
+  }
+  if ('participantFilter' in data) {
+    participantFilter = data.participantFilter;
+    return AFTER.RENDER;
+  }
   if ('levelFilter' in data) {
     levelFilter = data.levelFilter;
     return AFTER.RENDER;
@@ -154,7 +212,13 @@ function handleChoiceClick(data, outing, element) {
     selectedDiverId = null;
     return AFTER.SAVE;
   }
+  if (data.favoriteSite) {
+    keepOutingFormAsShown(outing);
+    applyFavoriteSite(outing, data.favoriteSite);
+    return AFTER.SAVE;
+  }
   if (data.director) {
+    keepOutingFormAsShown(outing);
     outing.dp = data.director;
     return AFTER.SAVE;
   }
@@ -217,24 +281,33 @@ document.addEventListener('change', (event) => {
     return;
   }
 
-  // Fiche d'édition : modifie la copie, sans redessiner (la saisie continue).
-  if (data.diverField) {
+  // Fiche d'édition : modifie la copie, sans redessiner (la saisie continue). Fiche déjà fermée (Échap
+  // pendant une saisie : le champ retiré envoie encore sa valeur) : la saisie est abandonnée.
+  if (data.diverField || data.extra) {
+    if (!editedDiver) return;
+    if (data.extra) return toggleEditedExtra(data.extra, field.checked);
     editedDiver[data.diverField] = value;
     return;
   }
-  if (data.extra) return toggleEditedExtra(data.extra, field.checked);
 
+  /** Message si la valeur saisie est refusée (nombre trop grand) : l'ancienne valeur revient à l'écran. */
+  let refusal = null;
   if (data.setting) {
     state[data.setting] = field.value;
+  } else if (data.settingField) {
+    refusal = setSettingField(data.settingField, field.value);
   } else if (data.outingField) {
-    if (data.outingField === 'prof' || data.outingField === 'duree') setReferenceValue(outing, data.outingField, field.value);
-    else outing[data.outingField] = field.value;
+    keepOutingFormAsShown(outing);
+    refusal = setOutingField(outing, data.outingField, field.value);
   } else if (data.groupField) {
-    findGroup(outing, field.closest('[data-group-id]').dataset.groupId)[data.groupField] = value;
+    const group = findGroup(outing, field.closest('[data-group-id]').dataset.groupId);
+    if (['pp', 'dp', 'gaz'].includes(data.groupField)) keepGroupPlanAsShown(group);
+    refusal = setGroupField(group, data.groupField, value);
   } else {
     return;
   }
   after(AFTER.SAVE);
+  if (refusal) showMessage(refusal);
 });
 
 // Recherche : filtre en direct, en gardant le curseur dans le champ redessiné.
@@ -245,4 +318,12 @@ document.addEventListener('input', (event) => {
   const search = $('#search');
   search.focus();
   search.setSelectionRange(searchQuery.length, searchQuery.length);
+});
+
+// Menu et fiche d'un plongeur : Échap les ferme (comme « Fermer » et « Annuler » ; une boîte de dialogue
+// ouverte par-dessus intercepte Échap avant, voir js/dialog.js).
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  if (isActionMenuOpen()) closeActionMenu();
+  else if (editedDiver) closeDiverEditor();
 });

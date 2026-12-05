@@ -11,13 +11,42 @@
 /** Marque d'un fichier de sortie partagée (champ `palanke`). */
 const SHARED_OUTING_TYPE = 'sortie';
 
-/** Télécharge un objet JSON sous le nom donné. */
-function downloadJson(data, fileName) {
-  const file = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+/**
+ * Télécharge un fichier.
+ * @param {Blob} file
+ * @param {string} fileName
+ */
+function downloadFile(file, fileName) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(file);
   link.download = fileName;
   link.click();
+  // Adresse temporaire du fichier libérée une fois le téléchargement lancé.
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+
+/** Télécharge un objet JSON sous le nom donné. */
+function downloadJson(data, fileName) {
+  downloadFile(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), fileName);
+}
+
+/**
+ * Donne un fichier à l'utilisateur : sur écran tactile, menu de partage du système (messagerie, mail,
+ * impression, Fichiers…) si le navigateur sait partager un fichier ; sinon (ou si le partage échoue)
+ * téléchargement.
+ * @param {File} file
+ * @param {string} title titre proposé au partage
+ */
+async function shareOrDownloadFile(file, title) {
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title });
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return; // partage annulé par l'utilisateur
+    }
+  }
+  downloadFile(file, file.name);
 }
 
 /* =========================================================================
@@ -29,15 +58,22 @@ function exportBackup() {
   downloadJson(state, `palanke-${todayIso()}.json`);
 }
 
-/** Charge le fichier d'exemple livré avec l'appli (29 plongeurs et une sortie). */
-function loadDemoData() {
-  fetch('examples/plongeurs-exemple.json')
-    .then((response) => response.json())
-    .then((data) => {
-      replaceState(data);
-      render();
-    })
-    .catch(() => showMessage("Fichier d'exemple introuvable : utilisez « Restaurer »."));
+/**
+ * Charge le fichier d'exemple livré avec l'appli (29 plongeurs et une sortie). Proposé quand le fichier des
+ * plongeurs est vide : s'il reste des sorties, elles ne sont remplacées qu'après confirmation. Les paramètres
+ * et les sites favoris du DP sont gardés.
+ */
+async function loadDemoData() {
+  const outingCount = state.sorties.length;
+  const question = `Remplacer les ${outingCount} sortie(s) enregistrée(s) par les données d'exemple ?`;
+  if (outingCount && !(await askConfirmation(question, 'Remplacer'))) return;
+  try {
+    const data = await (await fetch('examples/plongeurs-exemple.json')).json();
+    replaceState({ ...data, reglages: state.reglages, sites: state.sites });
+    render();
+  } catch {
+    showMessage("Fichier d'exemple introuvable : utilisez « Restaurer ».");
+  }
 }
 
 /**
@@ -48,15 +84,18 @@ function loadDemoData() {
 function importFile(file) {
   const reader = new FileReader();
   reader.onload = async () => {
+    // Le contenu est vérifié et nettoyé avant tout usage (voir js/data.js) : le fichier peut venir de n'importe qui.
     let data;
+    let isSharedOuting;
     try {
-      data = JSON.parse(reader.result);
-      if (!data.divers) throw new Error('pas un fichier Palanké');
+      const raw = JSON.parse(reader.result);
+      isSharedOuting = raw?.palanke === SHARED_OUTING_TYPE;
+      data = isSharedOuting ? cleanSharedOuting(raw) : cleanAppState(raw);
     } catch {
       showMessage("Ce fichier n'est pas une sauvegarde Palanké.");
       return;
     }
-    if (data.palanke === SHARED_OUTING_TYPE) {
+    if (isSharedOuting) {
       await importSharedOuting(data);
       return;
     }
@@ -92,14 +131,8 @@ function buildSharedOuting(outing, divers, club) {
   };
 }
 
-/** Nom complet normalisé (majuscules, sans accents ni espaces superflus), pour reconnaître un plongeur. */
-const normalizedName = (diver) =>
-  `${diver.nom} ${diver.prenom}`
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toUpperCase();
+/** Nom complet simplifié (sans accents, majuscules ni espaces superflus), pour reconnaître un plongeur. */
+const normalizedName = (diver) => simplifiedText(`${diver.nom} ${diver.prenom}`);
 
 /**
  * Prépare l'ajout d'une sortie partagée aux données locales, sans les modifier.
@@ -149,27 +182,15 @@ const outingDescription = (outing) => `du ${formatDate(outing.date)}${outing.sit
 /** Exporte la sortie courante dans un fichier (menu de partage du téléphone si possible, sinon téléchargement). */
 async function shareOuting(outing) {
   const data = buildSharedOuting(outing, state.divers, state.club);
-  const site = (outing.site || 'sortie')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-zA-Z0-9]+/g, '-')
-    .toLowerCase();
-  const fileName = `palanquees-${outing.date}-${site}-p${outing.n}.json`;
-
-  // Écran tactile : menu de partage du système (messagerie, mail…), si le navigateur sait partager un fichier.
+  const fileName = `palanquees-${outing.date}-${fileNamePart(outing.site || 'sortie')}-p${outing.n}.json`;
   const file = new File([JSON.stringify(data, null, 1)], fileName, { type: 'application/json' });
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: `Palanquées ${outingDescription(outing)}` });
-      return;
-    } catch (error) {
-      if (error.name === 'AbortError') return; // partage annulé par l'utilisateur
-    }
-  }
-  downloadJson(data, fileName);
+  await shareOrDownloadFile(file, `Palanquées ${outingDescription(outing)}`);
 }
 
-/** Ajoute (ou remplace) une sortie partagée, après confirmation, et affiche ses palanquées. */
+/**
+ * Ajoute (ou remplace) une sortie partagée, après confirmation, et affiche ses palanquées.
+ * @param {object} shared fichier de partage déjà vérifié (cleanSharedOuting)
+ */
 async function importSharedOuting(shared) {
   const { outing, newDivers, existingOuting } = mergeSharedOuting(state, shared);
   const added = newDivers.length ? ` ${newDivers.length} plongeur(s) inconnu(s) seront ajoutés au fichier des plongeurs.` : '';
@@ -182,7 +203,6 @@ async function importSharedOuting(shared) {
   state.sorties = state.sorties.filter((other) => other !== existingOuting);
   state.sorties.push(outing);
   state.cur = outing.id;
-  migrateState();
   saveState();
   currentScreen = 'palanquees';
   selectedDiverId = null;

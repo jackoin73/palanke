@@ -9,7 +9,7 @@
  *   1. Polices et couleurs
  *   2. Structure de la page (navigation, contenu, barre d'actions)
  *   3. Éléments de base (titres, boutons, champs, étiquettes)
- *   4. Composants partagés (panneaux, listes, boutons de choix, fenêtre modale, boîtes de dialogue)
+ *   4. Composants partagés (panneaux, listes, boutons de choix, fenêtre modale, boîtes de dialogue, menu)
  *   5. Écran Sortie
  *   6. Écran Palanquées (cartes, plongeurs, contrôles)
  *   7. Glisser-déposer
@@ -58,6 +58,10 @@
 
 * {
   box-sizing: border-box;
+}
+/* Élément masqué (attribut hidden), même si son style l'affiche (ex. barre d'actions d'un écran sans actions). */
+[hidden] {
+  display: none !important;
 }
 html,
 body {
@@ -126,6 +130,11 @@ nav button.active {
   color: #fff;
   border-left-color: var(--accent);
   background: #ffffff12;
+}
+/* « Menu » : en bas de la colonne sur ordinateur et tablette (dernier bouton de la barre sur téléphone). */
+nav .menu-button {
+  margin-top: auto;
+  margin-bottom: 10px;
 }
 
 main {
@@ -365,10 +374,30 @@ small,
 .modal .panel {
   width: min(640px, 95vw);
   max-height: 92vh;
-  overflow: auto;
   margin: 0;
   border: 0;
   border-top: 6px solid var(--accent);
+}
+/* Fiche d'un plongeur : titre, champs qui défilent, boutons toujours visibles en bas. */
+.diver-editor {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+.diver-editor h3 {
+  margin-top: 0;
+}
+.editor-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.editor-actions {
+  border-top: 1px solid var(--line);
+  margin: 12px -16px 0;
+  padding: 12px 16px;
+  background: var(--paper);
 }
 
 /* Boîte de dialogue (confirmation, message) : voir js/dialog.js. Au-dessus de la fenêtre modale. */
@@ -415,6 +444,101 @@ button.danger {
   color: #fff;
 }
 
+/* Menu d'actions (js/menu.js) : feuille de grands boutons, sur le fond des boîtes de dialogue. */
+.action-menu {
+  width: min(440px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border-top: 6px solid var(--accent);
+  box-shadow: 0 12px 40px #1b2a4166;
+}
+.menu-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px 16px;
+}
+.action-menu h3 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+}
+.menu-item {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 4px;
+}
+.menu-item:disabled {
+  color: #bbb;
+  cursor: not-allowed;
+}
+.menu-item.danger-text:not(:disabled) {
+  color: var(--error);
+}
+.menu-close {
+  margin: 8px 16px 16px;
+}
+
+/* Sites favoris (écran Sortie) : un bouton par site, le site de la sortie en évidence. */
+.favorite-sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.favorite-sites button {
+  font-weight: 400;
+  border-width: 1.5px;
+}
+.favorite-sites small {
+  color: inherit;
+  opacity: 0.8;
+}
+.favorite-sites button.active {
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
+.favorite-sites .favorite-toggle {
+  border-style: dashed;
+}
+.favorite-sites-block {
+  margin-bottom: 6px;
+}
+.favorite-sites-block > label {
+  margin-top: 0;
+}
+
+/* Écran Paramètres. */
+.settings label {
+  margin-top: 14px;
+}
+.settings h3 + label {
+  margin-top: 4px;
+}
+.setting-help {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+}
+/* Choix des paramètres : boutons égaux, sur une ligne, pleine largeur sur téléphone. */
+.settings .segmented {
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+.settings .segmented button {
+  flex: 1;
+  min-width: 0;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
 /* =========================================================================
  * 5. Écran Sortie : onglets des plongées récentes
  * ========================================================================= */
@@ -435,6 +559,59 @@ button.danger {
 .outing-tabs button.active {
   border-bottom-color: var(--accent);
   font-weight: 700;
+}
+
+/* Résumé de la sortie et bouton « Modifier » : téléphone seulement (voir la section Smartphone). */
+.only-on-phone,
+.outing-summary {
+  display: none;
+}
+.outing-summary {
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.outing-summary > div {
+  flex: 1;
+}
+.warning-text {
+  color: var(--warning);
+  font-weight: 700;
+}
+
+/* Outils des participants : filtre et « Tous présents / Tous absents ». */
+.participant-tools {
+  margin-bottom: 8px;
+}
+
+/* Liste de toutes les sorties (bouton « Toutes ») : une ligne par sortie, toute la largeur au doigt. */
+.outing-history {
+  padding: 8px 14px;
+}
+.history-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 4px;
+}
+.history-row .name {
+  flex: 1;
+  min-width: 200px;
+}
+.history-row small {
+  font-weight: 400;
+}
+.history-row.active {
+  border-left: 4px solid var(--accent);
+  padding-left: 10px;
 }
 
 /* =========================================================================
@@ -562,27 +739,57 @@ button.danger {
   font-size: 14px;
 }
 
-/* Paramètres de la palanquée : 3 colonnes. */
-.group-params {
+/* Paramètres de la palanquée : 3 colonnes (prévus), 2 colonnes (heures, réalisés). */
+.group-params,
+.group-times {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0 10px;
 }
+.group-times,
+.group-done .group-params {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .group-params > *,
-.time-field > * {
+.group-times > * {
   min-width: 0;
 }
-.group-params label {
+.group-params label,
+.group-times label {
   margin-top: 6px;
 }
-.time-field {
-  display: flex;
+/* Heure : sans l'icône d'horloge du navigateur, qui cachait une partie de l'heure sur téléphone. */
+input[type='time']::-webkit-calendar-picker-indicator {
+  display: none;
 }
-.time-field button {
-  min-height: 42px;
-  padding: 0 10px;
-  border-width: 0 0 2px;
-  border-color: var(--line);
+/* « ⏱ Mise à l'eau », « ⏱ Sortie de l'eau » : grands boutons, faciles à toucher au bord de l'eau. */
+.time-button {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 10px;
+  font-weight: 700;
+}
+.group-times .time-button {
+  margin-top: 0;
+}
+/* Remarque du DP (fiche de sécurité) : petit bouton tant qu'il n'y en a pas, sinon un champ. */
+.remark-button {
+  margin-top: 10px;
+  min-height: 40px;
+  border-style: dashed;
+  font-weight: 400;
+}
+.group-remark label {
+  margin-top: 6px;
+}
+/* Résumé des paramètres prévus et « Modifier » : téléphone seulement (voir la section Smartphone). */
+.group-plan-summary {
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.group-plan-summary > span {
+  flex: 1;
 }
 
 /* Résultats des contrôles réglementaires. */
@@ -636,6 +843,7 @@ body.dragging {
 #safety-sheet {
   overflow-x: auto;
   padding-bottom: 8px;
+  --sheet-row-height: 5.6mm; /* hauteur d'une ligne : 6 lignes × 5 palanquées tiennent sur une page */
 }
 #safety-sheet .sheet-page {
   width: 281mm;
@@ -704,7 +912,7 @@ body.dragging {
 }
 #safety-sheet .sheet-table td {
   border: 0.2mm solid #777;
-  height: 5.6mm; /* 6 lignes × 5 palanquées tiennent sur une page */
+  height: var(--sheet-row-height);
   padding: 0 1.2mm;
   vertical-align: middle;
   overflow: hidden;
@@ -733,6 +941,15 @@ body.dragging {
 #safety-sheet .sheet-table .group-cell small {
   font-size: 7pt;
   color: #333;
+}
+/* Remarque du DP sous le numéro (hauteur limitée en ligne, voir renderSheetRemark). */
+#safety-sheet .sheet-remark {
+  margin-top: 1mm;
+  font-size: 7pt;
+  font-style: italic;
+  line-height: 1.2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 #safety-sheet .sheet-footer {
   margin-top: auto;
@@ -823,9 +1040,67 @@ body.dragging {
   .hide-on-phone {
     display: none;
   }
+  /* Fiche d'un plongeur : tout l'écran. */
+  .modal .panel {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+  }
+  /* Palanquées : paramètres prévus repliés derrière leur résumé ; réalisés seulement une fois à l'eau. */
+  .group-plan:not(.open),
+  .group-card.before-dive .group-done {
+    display: none;
+  }
+  /* Sortie : résumé à la place des champs, repliés tant qu'on ne touche pas « Modifier ». */
+  .only-on-phone,
+  .outing-summary {
+    display: flex;
+  }
+  .outing-form:not(.open) {
+    display: none;
+  }
+  /* Outils des participants : filtre pleine largeur, puis les deux boutons côte à côte. */
+  .participant-tools .segmented {
+    width: 100%;
+  }
+  .participant-tools .segmented button {
+    flex: 1;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .participant-tools > button {
+    flex: 1;
+  }
+  .participant-tools .spacer {
+    display: none;
+  }
+  /* Recherche pleine largeur (le style en ligne la limite sur grand écran). */
+  #search {
+    max-width: none !important;
+  }
   /* Petits boutons carrés de la barre d'actions (+ / −) : ne s'étirent pas. */
   .action-bar button.square {
     flex: 0 0 48px;
+  }
+  .settings .segmented {
+    width: 100%;
+  }
+  .settings .segmented button {
+    flex: 1 1 auto; /* largeur selon le libellé : « Désactivée » à côté de « 0 », « 5 »… */
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  /* Menu d'actions : feuille posée en bas de l'écran, pleine largeur. */
+  nav .menu-button {
+    margin: 0;
+  }
+  .menu-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .action-menu {
+    width: 100%;
+    max-height: 88%;
   }
 }
 

@@ -411,3 +411,27 @@ test('version de test : numéro affiché dans l\'encart en haut à droite', asyn
   assert.equal(await page.evaluate(() => appVersion()), '', 'pas de numéro en local (non remplacé au déploiement)');
   assert.deepEqual(errors, []);
 });
+
+test('fiche de sécurité : une palanquée de plus de 6 lignes (dérogation) n\'est jamais coupée', async t => {
+  const { page, errors } = await open(t);
+  await page.click('[data-action=generate]');
+  // P1 : 9 plongeurs + l'encadrant, sous dérogation du DP.
+  const names = await page.evaluate(() => {
+    const outing = currentOuting();
+    const moved = outing.pals.slice(1).flatMap(group => group.m).slice(0, 9 - outing.pals[0].m.length);
+    outing.pals.forEach(group => { group.m = group.m.filter(id => !moved.includes(id)); });
+    outing.pals[0].m.push(...moved);
+    outing.pals[0].der = true;
+    saveState();
+    return outing.pals.flatMap(group => [group.g, ...group.m]).filter(Boolean).map(id => findDiver(id).nom.toUpperCase());
+  });
+  await page.click('[data-screen=fiche]');
+  for (const orientation of ['paysage', 'portrait']) {
+    await page.click(`[data-sheet-orientation=${orientation}]`);
+    const overflow = await page.evaluate(() => [...document.querySelectorAll('.sheet-page')].filter(p => p.querySelector('.sheet-content').scrollHeight > p.clientHeight).length);
+    assert.equal(overflow, 0, `${orientation} : aucune page ne déborde`);
+    const sheet = await page.locator('#safety-sheet').innerText();
+    for (const name of names) assert.ok(sheet.includes(name), `${orientation} : ${name} sur la fiche`);
+  }
+  assert.deepEqual(errors, []);
+});

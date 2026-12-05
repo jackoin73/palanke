@@ -30,7 +30,7 @@ Vanilla JS, **aucun build, aucune dépendance runtime** : garder ça.
 1. Sur une branche `release/vX.Y.Z` depuis `dev` : version dans `package.json`, section « Non publié » du CHANGELOG renommée `[X.Y.Z] – date`. PR vers `dev`, fusion.
 2. `gh pr create --base main --head dev --title "Release vX.Y.Z"` ; CI verte → `gh pr merge --merge` (**merge commit**, pas squash, pour que main et dev gardent le même historique).
 3. `gh release create vX.Y.Z --target main --title vX.Y.Z --notes "<section du CHANGELOG>"`.
-4. Vérifier que le déploiement est vert et que la prod sert la nouvelle version.
+4. `gh workflow run deploy.yml --ref main` (le numéro de dev repart de la nouvelle étiquette), puis vérifier que les déploiements sont verts et que la prod sert la nouvelle version (`curl …/palanke/js/version.js`).
 - Correctif urgent en prod : branche `hotfix/…` depuis `main`, PR vers `main`, puis PR `main` → `dev`.
 
 ## Commandes

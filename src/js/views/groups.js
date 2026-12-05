@@ -48,6 +48,50 @@ function makeLeader(group, diverId) {
   group.g = diverId;
 }
 
+/**
+ * Modifie un champ d'une palanquée. Les nombres restent dans les limites de GROUP_NUMBER_FIELDS (js/data.js) :
+ * trop petit (profondeur négative, O₂ sous 21 %…), la valeur par défaut ; trop grand, refusé, la valeur
+ * précédente est gardée (255 tapé pour 25 ne doit pas effacer la profondeur et ses contrôles).
+ * @param {Group} group
+ * @param {string} field nom du champ enregistré
+ * @param {string|boolean} value
+ * @returns {?string} message à afficher si la valeur est refusée
+ */
+function setGroupField(group, field, value) {
+  if (field === 'rq') {
+    setGroupRemark(group, value);
+    return null;
+  }
+  if (!(field in GROUP_NUMBER_FIELDS)) {
+    group[field] = value;
+    return null;
+  }
+  const refusal = tooLargeNumberMessage(value, GROUP_NUMBER_FIELDS[field][1]);
+  if (!refusal) group[field] = cleanGroupNumber(field, value);
+  return refusal;
+}
+
+/**
+ * Remarque du DP sur une palanquée (fiche de sécurité). Effacée, le champ disparaît de la palanquée.
+ * @param {Group} group
+ * @param {string} text
+ */
+function setGroupRemark(group, text) {
+  const remark = String(text).trim().slice(0, MAX_REMARK_LENGTH);
+  if (remark) group.rq = remark;
+  else delete group.rq;
+}
+
+/**
+ * Ouvre le champ « Remarque » d'une palanquée qui n'en a pas encore, curseur dedans.
+ * @param {Group} group
+ */
+function openGroupRemark(group) {
+  openedRemarkGroupIds.add(group.id);
+  render();
+  $(`[data-group-id="${CSS.escape(group.id)}"] [data-group-field=rq]`)?.focus();
+}
+
 /** Ajoute une palanquée d'exploration vide, à la profondeur du site et à la durée de référence. */
 function addEmptyGroup(outing) {
   outing.pals.push(newGroup('PE', null, [], Math.min(+outing.prof || 60, 60), +outing.duree || DEFAULT_DURATION));
@@ -81,9 +125,9 @@ function renderDiverChip(diverId, group, isLeader) {
   const classes = ['chip', isLeader ? 'leader' : '', selectedDiverId == diverId ? 'selected' : ''].join(' ');
   const leaderButton =
     group && !isLeader
-      ? `<button data-action="make-leader" data-diver-id="${diverId}" title="Désigner ${group.t === 'ENS' ? 'moniteur' : 'guide'}">★</button>`
+      ? `<button data-action="make-leader" data-diver-id="${escapeHtml(diverId)}" title="Désigner ${group.t === 'ENS' ? 'moniteur' : 'guide'}">★</button>`
       : '';
-  return `<div class="${classes}" data-action="select-diver" data-diver-id="${diverId}"><span class="name">${isLeader ? '★ ' : ''}${escapeHtml(displayName(diver))}</span>${diverTags(diver)}${leaderButton}</div>`;
+  return `<div class="${classes}" data-action="select-diver" data-diver-id="${escapeHtml(diverId)}"><span class="name">${isLeader ? '★ ' : ''}${escapeHtml(displayName(diver))}</span>${diverTags(diver)}${leaderButton}</div>`;
 }
 
 /**
@@ -112,7 +156,9 @@ function renderGroupsScreen() {
 
   const hint = selectedDiverId
     ? 'Touchez une palanquée, ou ici pour retirer.'
-    : 'Glissez un plongeur vers sa palanquée (appui long sur écran tactile), ou touchez-le puis touchez la palanquée.';
+    : unplaced.length
+      ? 'Touchez un plongeur puis sa palanquée, ou glissez-le (appui long sur écran tactile).'
+      : '✔ Tout le monde est placé.';
   /** Activité du plongeur à placer, et pourquoi il ne peut pas plonger le cas échéant. */
   const unplacedNote = (id) => ACTIVITY_LABELS[outing.parts[id]] + (hasValidCertificate(findDiver(id), outing.date) ? '' : ' · CACI expiré');
   const pool = unplaced
@@ -121,7 +167,7 @@ function renderGroupsScreen() {
 
   const compliant = blocking ? '' : `<div class="finding" style="color:var(--ok)">✔ Conforme</div>`;
 
-  const content = `<h2>Palanquées <small>${formatDate(outing.date)} · ${escapeHtml(outing.site)} · plongée ${outing.n}</small></h2><div class="board"><div>
+  const content = `<h2>Palanquées <small>${escapeHtml(formatDate(outing.date))} · ${escapeHtml(outing.site)} · plongée ${escapeHtml(outing.n)}</small></h2><div class="board"><div>
 <div class="panel ${selectedDiverId ? 'drop-hint' : ''}" data-action="drop-in-pool"><h3>À placer <small>(${unplaced.length})</small></h3><small>${hint}</small>${pool}</div>
 <div class="panel"><h3>Sortie</h3>${renderFindings(outingFindings)}${compliant}</div></div>
 <div class="group-grid">${outing.pals.map((group, index) => renderGroupCard(group, index, outing)).join('')}</div></div>`;
@@ -130,7 +176,7 @@ function renderGroupsScreen() {
     ? `<b style="color:var(--error)">✖ ${blocking} point(s) bloquant(s)</b>`
     : '<b style="color:var(--ok)">✔ Conforme</b>';
   const actions =
-    `<span class="muted">${outing.pals.length} palanquée(s)</span>${status}<span class="spacer"></span>` +
+    `<span class="muted hide-on-phone">${outing.pals.length} palanquée(s)</span>${status}<span class="spacer"></span>` +
     `<button data-action="generate">${outing.pals.length ? 'Regénérer' : 'Générer'}</button>` +
     (unplaced.length && outing.pals.length ? `<button data-action="complete-groups" title="Place les plongeurs restants : dans une palanquée existante qui a de la place, sinon dans de nouvelles palanquées conformes">Compléter</button>` : '') +
     `<button class="primary" data-action="add-group">+ Palanquée</button>`;
@@ -139,13 +185,68 @@ function renderGroupsScreen() {
 
 /** Champ numérique ou texte d'une palanquée (`data-group-field` porte le nom du champ enregistré). */
 function groupInput(group, field, label, type = 'number') {
-  const numericKeyboard = type === 'number' ? 'inputmode="numeric"' : '';
+  const numericKeyboard = type === 'number' ? `inputmode="numeric" min="0" max="${GROUP_NUMBER_FIELDS[field][1]}"` : '';
   return `<div><label>${label}</label><input type="${type}" data-group-field="${field}" value="${escapeHtml(group[field])}" ${numericKeyboard}></div>`;
 }
 
-/** Champ heure d'une palanquée, avec un bouton ⏱ pour mettre l'heure actuelle. */
+/** Les paramètres prévus d'une palanquée sont-ils ouverts sur téléphone ? (Par défaut : s'il en manque un.) */
+const isGroupPlanShown = (group) => groupPlanChoices.get(group.id) ?? (group.pp === '' || group.dp === '');
+
+/**
+ * Fige l'ouverture des paramètres prévus tant qu'on les remplit : sans cela, saisir la durée (dernier champ
+ * manquant) les replierait d'un coup sur téléphone.
+ */
+function keepGroupPlanAsShown(group) {
+  if (!groupPlanChoices.has(group.id)) groupPlanChoices.set(group.id, isGroupPlanShown(group));
+}
+
+/**
+ * Paramètres prévus (profondeur, durée, O₂). Sur téléphone, un résumé « Prévu : 40 m · 45 min · air » avec
+ * « Modifier » remplace les champs une fois remplis (voir .group-plan dans app.css).
+ */
+function renderGroupPlan(group) {
+  const isOpen = isGroupPlanShown(group);
+  const gas = +group.gaz > 21 ? `nitrox ${group.gaz} %` : 'air';
+  const summary = [group.pp === '' ? 'profondeur ?' : `${group.pp} m`, group.dp === '' ? 'durée ?' : `${group.dp} min`, gas].join(' · ');
+  return (
+    `<div class="group-plan-summary only-on-phone"><span>Prévu : <b>${escapeHtml(summary)}</b></span>` +
+    `<button data-action="toggle-group-plan" aria-expanded="${isOpen}">${isOpen ? 'Fermer' : 'Modifier'}</button></div>` +
+    `<div class="group-params group-plan ${isOpen ? 'open' : ''}">${groupInput(group, 'pp', 'Prof. prévue')}${groupInput(group, 'dp', 'Durée prévue')}${groupInput(group, 'gaz', 'O₂ %')}</div>`
+  );
+}
+
+/** Champ heure d'une palanquée (modifiable une fois l'heure mise avec le bouton ⏱). */
 function groupTimeInput(group, field, label) {
-  return `<div><label>${label}</label><div class="time-field"><input type="time" data-group-field="${field}" value="${group[field]}"><button data-action="set-time" data-time-field="${field}" title="Maintenant">⏱</button></div></div>`;
+  return `<div><label>${label}</label><input type="time" data-group-field="${field}" value="${escapeHtml(group[field])}"></div>`;
+}
+
+/**
+ * Heures d'immersion et de sortie : un grand bouton « ⏱ Mise à l'eau » qui met l'heure actuelle, puis
+ * l'heure (modifiable) et « ⏱ Sortie de l'eau ». Effacer l'heure fait revenir le bouton.
+ */
+function renderGroupTimes(group) {
+  const timeButton = (field, label) => `<button class="time-button" data-action="set-time" data-time-field="${field}">⏱ ${label}</button>`;
+  if (!group.hi && !group.hs) return timeButton('hi', "Mise à l'eau");
+  const exit = group.hs ? groupTimeInput(group, 'hs', 'Sortie') : `<div><label>Sortie</label>${timeButton('hs', "Sortie de l'eau")}</div>`;
+  return `<div class="group-times">${groupTimeInput(group, 'hi', 'Immersion')}${exit}</div>`;
+}
+
+/** Paramètres réalisés : profondeur, durée, paliers (sur téléphone, seulement une fois la palanquée à l'eau). */
+const renderGroupDone = (group) =>
+  `<div class="group-done"><div class="group-params">${groupInput(group, 'pr', 'Prof. réelle')}${groupInput(group, 'dr', 'Durée réelle')}</div>${groupInput(group, 'pl', 'Paliers', 'text')}</div>`;
+
+/**
+ * Remarque du DP (reportée sur la fiche de sécurité, sans effet sur les contrôles). Sans remarque, un petit
+ * bouton « ✎ Remarque » ouvre le champ, pour garder la carte courte.
+ */
+function renderGroupRemark(group) {
+  if (!group.rq && !openedRemarkGroupIds.has(group.id)) {
+    return `<button class="remark-button" data-action="open-group-remark">✎ Remarque</button>`;
+  }
+  return (
+    `<div class="group-remark"><label>Remarque <small>(fiche de sécurité)</small></label>` +
+    `<input data-group-field="rq" maxlength="${MAX_REMARK_LENGTH}" value="${escapeHtml(group.rq ?? '')}" placeholder="Ex. : bouée orange, retour par le mouillage"></div>`
+  );
 }
 
 /**
@@ -174,12 +275,13 @@ function renderGroupCard(group, index, outing) {
     : '';
   const stampColor = status === 'non-compliant' ? 'var(--error)' : status ? 'var(--warning)' : 'var(--ok)';
   const stampText = status === 'non-compliant' ? 'NON CONFORME' : status ? 'DÉROGATION' : 'CONFORME';
+  const isBeforeDive = !group.hi && !group.hs && !group.pr && !group.dr && !group.pl;
 
-  return `<div class="group-card ${status} ${selectedDiverId ? 'drop-hint' : ''}" style="--kind-color:var(--kind-${kind})" data-action="drop-in-group" data-group-id="${group.id}">
+  return `<div class="group-card ${status} ${isBeforeDive ? 'before-dive' : ''} ${selectedDiverId ? 'drop-hint' : ''}" style="--kind-color:var(--kind-${kind})" data-action="drop-in-group" data-group-id="${escapeHtml(group.id)}">
 <header><span class="group-number">P${index + 1}</span>${segmentedButtons(GROUP_TYPE_LABELS, group.t === 'ENS' ? 'ENS' : 'PE', 'data-group-type')}<small class="group-kind">${GROUP_KIND_SHORT_LABELS[kind]}</small><span class="spacer"></span><button class="icon" data-action="delete-group" title="Supprimer">✕</button></header><div class="group-body">
 <div data-leader-slot><label>${leaderLabel}</label>${group.g ? renderDiverChip(group.g, group, true) : noLeader}</div>
 <label>${membersLabel}</label>${members}
-<div class="group-params">${groupInput(group, 'pp', 'Prof. prévue')}${groupInput(group, 'dp', 'Durée prévue')}${groupInput(group, 'gaz', 'O₂ %')}${groupTimeInput(group, 'hi', 'Immersion')}${groupTimeInput(group, 'hs', 'Sortie')}<div></div>${groupInput(group, 'pr', 'Prof. réelle')}${groupInput(group, 'dr', 'Durée réelle')}</div>${groupInput(group, 'pl', 'Paliers', 'text')}
+${renderGroupPlan(group)}${renderGroupTimes(group)}${renderGroupDone(group)}${renderGroupRemark(group)}
 <div style="margin-top:8px">${renderFindings(findings)}</div>
 ${derogation}
 <div style="height:18px"></div><span class="stamp" style="color:${stampColor}">${stampText}</span></div></div>`;

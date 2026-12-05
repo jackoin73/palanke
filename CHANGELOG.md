@@ -1,6 +1,38 @@
 # Changelog
 
-## [Non publié]
+## [1.1.0] – 2026-12-05
+
+### Nouveautés
+- **Fiche de sécurité en vrai PDF**, dessiné par l'appli (« Imprimer / PDF ») : toujours au bon format A4 (paysage ou portrait), sans l'adresse de la page ni les informations ajoutées par l'impression du navigateur, identique sur ordinateur et téléphone (menu de partage sur téléphone : imprimer, enregistrer, envoyer). Sur téléphone, la fiche paysage ne sort plus de la page. L'impression par le navigateur reste dans le menu.
+- **Fiche de sécurité vierge** (menu de l'écran Fiche sécu) : PDF au format choisi, avec le nom du club, à remplir à la main (2 pages : 9 palanquées en paysage, 14 en portrait), même sans sortie.
+- **Sites favoris** : en tête de l'écran Sortie, un bouton par site favori remplit le site, sa profondeur max (reportée sur les palanquées) et le bateau en un geste ; « ☆ Ajouter aux favoris » pour le site de la sortie ; liste et « Retirer » dans les Paramètres.
+- **Menu** sur tous les écrans (bouton « Menu » de la navigation) : actions de l'écran (dont **tout supprimer** : plongeurs, sorties, palanquées ; remettre tout le monde « À placer ») et actions générales : paramètres, sauvegarder, restaurer, **effacer toutes les données**.
+- **Paramètres** : **PpO₂ maximale** au nitrox (1,2 à 1,6 bar, profondeur max contrôlée en conséquence), délai de l'**alerte de retard** (ou alerte désactivée), affichage de l'**âge** (mineurs, tous, jamais), du **nitrox** et des **formations en cours**, profondeur et durée d'une nouvelle sortie, club et format de la fiche. Le club passe de l'écran Sortie aux Paramètres.
+- Palanquées : **remarque du DP** sur une palanquée (« ✎ Remarque »), écrite sur la fiche de sécurité sous le numéro de la palanquée, comme une annotation au stylo ; elle n'a aucun effet sur les contrôles ni sur la génération, et n'est pas reprise pour la plongée suivante.
+
+### Ergonomie
+- Sortie : bouton **« Toutes »** pour retrouver n'importe quelle sortie (seules les 8 plus récentes étaient accessibles, les anciennes fiches de sécurité ne l'étaient plus).
+- Sortie sur téléphone : résumé de la sortie (date, site, profondeur, durée, DP) avec « Modifier » à la place des champs, pour voir tout de suite les participants.
+- Participants : filtre **Tous / Présents / Absents**, boutons **« Tous présents »** et **« Tous absents »**.
+- Palanquées : grands boutons **« ⏱ Mise à l'eau »** puis **« ⏱ Sortie de l'eau »** (l'heure reste modifiable ; l'heure n'est plus coupée sur téléphone). Sur téléphone, fiches plus courtes : paramètres prévus résumés (« Prévu : 40 m · 45 min · air ») avec « Modifier », paramètres réalisés affichés une fois la palanquée à l'eau. « À placer » indique quand tout le monde est placé.
+- Fiche d'un plongeur : plein écran sur téléphone, boutons **Annuler / Enregistrer** toujours visibles en bas ; elle ne remonte plus en haut à chaque choix ; **Échap** la ferme (clavier) ; nouveau plongeur : curseur directement dans « Prénom ».
+- Recherche d'un plongeur sans tenir compte des accents ni des majuscules, prénom et nom dans n'importe quel ordre.
+- Étiquettes des plongeurs sans séparateur « · » en trop.
+
+### Corrections
+- Paramètres : une profondeur ou une durée saisie avec une virgule (« 25,5 ») n'est plus perdue.
+- « Données d'exemple » (fichier des plongeurs vide) : les sorties restantes ne sont remplacées qu'après confirmation, et les paramètres et sites favoris sont gardés.
+- Écran sans actions : la barre d'actions vide n'est plus affichée.
+- **Sécurité** : une sauvegarde ou une sortie reçue d'un autre appareil est vérifiée avant d'être utilisée ; un fichier piégé ne peut plus exécuter de code dans l'appli ni la bloquer (valeurs invalides écartées, références à des plongeurs inconnus retirées).
+- Sécurité : politique de sécurité du contenu (seuls les scripts de l'appli peuvent s'exécuter, rien n'est chargé depuis un autre site).
+- Données enregistrées illisibles ou enregistrement impossible (mémoire pleine, navigation privée) : l'appli démarre quand même et prévient, au lieu de rester bloquée ou de perdre les modifications sans rien dire ; une copie des données illisibles est gardée.
+- Palanké ouvert dans deux onglets : les modifications faites dans l'un apparaissent dans l'autre, qui ne les écrase plus.
+- **Hors-ligne** : ouvrir la version de test n'efface plus le cache hors-ligne de la production ; l'appli s'ouvre **instantanément depuis son cache**, même avec un réseau très faible (en mer) ; une nouvelle version s'installe en arrière-plan et l'appli se recharge d'elle-même, sur le même écran, jamais pendant une saisie ou un glisser-déposer ; une page d'erreur du serveur ne remplace plus un fichier gardé pour le hors-ligne ; un lien avec des paramètres (« ?… » ajouté par une messagerie) s'ouvre aussi hors-ligne.
+- Âge des plongeurs juste aux Antilles et en Polynésie : il était compté un an de moins le jour de l'anniversaire (âge minimal en autonomie refusé à tort).
+- **Alerte de retard** : « Sortie prévue dépassée » apparaît d'elle-même sur l'écran Palanquées (mise à jour toutes les 30 s), sans avoir à toucher l'écran ; au clavier, le focus reste où il était.
+- Sortie : la date ne peut plus être effacée par erreur (les CACI expirés n'étaient alors plus signalés) ; profondeurs, durées et numéro de plongée négatifs refusés, O₂ sous 21 % ramené à l'air ; onglets dans l'ordre même au-delà de la 9e plongée.
+- Nombre trop grand (faute de frappe, ex. 255 m pour 25 m) : refusé avec un message, la valeur précédente est gardée ; une profondeur prévue n'est plus effacée sans rien dire (ses contrôles disparaissaient). Une valeur acceptée à la saisie ne change plus au rechargement.
+- Fiche de sécurité : une palanquée de plus de 6 lignes (dérogation) passe à la page suivante au lieu d'être coupée à l'impression.
 
 ## [1.0.0] – 2026-12-04
 
