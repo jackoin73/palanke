@@ -48,6 +48,17 @@ function makeLeader(group, diverId) {
   group.g = diverId;
 }
 
+/**
+ * Modifie un champ d'une palanquée ; un nombre hors limites (profondeur négative, O₂ sous 21 %…) est refusé
+ * (voir GROUP_NUMBER_FIELDS dans js/data.js).
+ * @param {Group} group
+ * @param {string} field nom du champ enregistré
+ * @param {string|boolean} value
+ */
+function setGroupField(group, field, value) {
+  group[field] = field in GROUP_NUMBER_FIELDS ? cleanGroupNumber(field, value) : value;
+}
+
 /** Ajoute une palanquée d'exploration vide, à la profondeur du site et à la durée de référence. */
 function addEmptyGroup(outing) {
   outing.pals.push(newGroup('PE', null, [], Math.min(+outing.prof || 60, 60), +outing.duree || DEFAULT_DURATION));
@@ -139,7 +150,7 @@ function renderGroupsScreen() {
 
 /** Champ numérique ou texte d'une palanquée (`data-group-field` porte le nom du champ enregistré). */
 function groupInput(group, field, label, type = 'number') {
-  const numericKeyboard = type === 'number' ? 'inputmode="numeric"' : '';
+  const numericKeyboard = type === 'number' ? 'inputmode="numeric" min="0"' : '';
   return `<div><label>${label}</label><input type="${type}" data-group-field="${field}" value="${escapeHtml(group[field])}" ${numericKeyboard}></div>`;
 }
 

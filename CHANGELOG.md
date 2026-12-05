@@ -10,6 +10,7 @@
 - **Hors-ligne** : ouvrir la version de test n'efface plus le cache hors-ligne de la production ; l'appli s'ouvre **instantanément depuis son cache**, même avec un réseau très faible (en mer) ; une nouvelle version s'installe en arrière-plan et l'appli se recharge d'elle-même ; une page d'erreur du serveur ne remplace plus un fichier gardé pour le hors-ligne ; un lien avec des paramètres (« ?… » ajouté par une messagerie) s'ouvre aussi hors-ligne.
 - Âge des plongeurs juste aux Antilles et en Polynésie : il était compté un an de moins le jour de l'anniversaire (âge minimal en autonomie refusé à tort).
 - **Alerte de retard** : « Sortie prévue dépassée » apparaît d'elle-même sur l'écran Palanquées (mise à jour toutes les 30 s), sans avoir à toucher l'écran.
+- Sortie : la date ne peut plus être effacée par erreur (les CACI expirés n'étaient alors plus signalés) ; profondeurs, durées et numéro de plongée négatifs refusés, O₂ sous 21 % ramené à l'air ; onglets dans l'ordre même au-delà de la 9e plongée.
 
 ## [1.0.0] – 2026-12-04
 

@@ -24,12 +24,12 @@ function newOuting() {
   };
 }
 
+/** @returns {Outing[]} les sorties, de la plus ancienne à la plus récente (date, puis numéro de plongée) */
+const outingsByDate = () => state.sorties.slice().sort((a, b) => a.date.localeCompare(b.date) || a.n - b.n);
+
 /** Onglets des plongées récentes (date · site · numéro), boutons « + Nouvelle » et « Importer » (sortie partagée). */
 function renderOutingTabs() {
-  const recent = state.sorties
-    .slice()
-    .sort((a, b) => (a.date + a.n).localeCompare(b.date + b.n))
-    .slice(-RECENT_OUTINGS_SHOWN);
+  const recent = outingsByDate().slice(-RECENT_OUTINGS_SHOWN);
   const tabs = recent.map(
     (outing) =>
       `<button data-outing-id="${escapeHtml(outing.id)}" class="${outing.id == state.cur ? 'active' : ''}">${escapeHtml(formatDate(outing.date).slice(0, 5))} · ${escapeHtml(outing.site || '?')} · P${escapeHtml(outing.n)}</button>`,
@@ -41,8 +41,8 @@ function renderOutingTabs() {
 function renderOutingFields(outing) {
   return `<div class="fields">
 <div><label>Club</label><input data-setting="club" value="${escapeHtml(state.club)}"></div><div><label>Date</label><input type="date" data-outing-field="date" value="${escapeHtml(outing.date)}"></div>
-<div><label>Site</label><input data-outing-field="site" value="${escapeHtml(outing.site)}"></div><div><label>Plongée n°</label><input type="number" data-outing-field="n" value="${escapeHtml(outing.n)}"></div>
-<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" data-outing-field="prof" value="${escapeHtml(outing.prof)}"></div><div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" data-outing-field="duree" value="${escapeHtml(outing.duree ?? DEFAULT_DURATION)}"></div><div><label>Bateau / lieu</label><input data-outing-field="bateau" value="${escapeHtml(outing.bateau)}"></div></div>`;
+<div><label>Site</label><input data-outing-field="site" value="${escapeHtml(outing.site)}"></div><div><label>Plongée n°</label><input type="number" inputmode="numeric" min="1" data-outing-field="n" value="${escapeHtml(outing.n)}"></div>
+<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" min="0" data-outing-field="prof" value="${escapeHtml(outing.prof)}"></div><div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" min="1" data-outing-field="duree" value="${escapeHtml(outing.duree ?? DEFAULT_DURATION)}"></div><div><label>Bateau / lieu</label><input data-outing-field="bateau" value="${escapeHtml(outing.bateau)}"></div></div>`;
 }
 
 /**
@@ -137,7 +137,7 @@ async function deleteOuting(outing) {
   const description = `du ${formatDate(outing.date)}${outing.site ? ' à ' + outing.site : ''} (plongée n° ${outing.n})`;
   if (!(await askConfirmation(`Supprimer la sortie ${description} et ses palanquées ?`, 'Supprimer'))) return false;
   state.sorties = state.sorties.filter((other) => other !== outing);
-  state.cur = state.sorties.at(-1)?.id || null;
+  state.cur = outingsByDate().at(-1)?.id || null; // la plus récente
   return true;
 }
 
@@ -169,6 +169,21 @@ function setDirectorMode(outing, mode) {
 }
 
 /**
+ * Modifie un champ de la sortie.
+ * La date ne peut pas être effacée : elle sert aux contrôles (CACI, âge) ; effacée, la précédente est gardée.
+ * Le numéro de plongée vaut au moins 1.
+ * @param {Outing} outing
+ * @param {string} field nom du champ enregistré
+ * @param {string} value
+ */
+function setOutingField(outing, field, value) {
+  if (field === 'prof' || field === 'duree') setReferenceValue(outing, field, value);
+  else if (field === 'date') outing.date = value || outing.date;
+  else if (field === 'n') outing.n = Math.max(1, Math.round(+value) || 1);
+  else outing[field] = value;
+}
+
+/**
  * Modifie la profondeur du site ou la durée de référence et reporte la nouvelle valeur sur les palanquées
  * qui avaient la valeur précédente (pas sur celles modifiées à la main). La profondeur reste plafonnée
  * par les prérogatives de chaque palanquée.
@@ -179,13 +194,13 @@ function setDirectorMode(outing, mode) {
 function setReferenceValue(outing, field, value) {
   if (field === 'duree') {
     const previous = +outing.duree || DEFAULT_DURATION;
-    outing.duree = +value || DEFAULT_DURATION;
+    outing.duree = Math.max(0, +value) || DEFAULT_DURATION;
     outing.pals.forEach((group) => {
       if (+group.dp === previous) group.dp = outing.duree;
     });
   } else {
     const previousDepths = outing.pals.map((group) => reachableDepth(group, outing));
-    outing.prof = +value || 0;
+    outing.prof = Math.max(0, +value) || 0;
     outing.pals.forEach((group, index) => {
       if (+group.pp === previousDepths[index]) group.pp = reachableDepth(group, outing);
     });
