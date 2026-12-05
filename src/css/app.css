@@ -59,6 +59,10 @@
 * {
   box-sizing: border-box;
 }
+/* Élément masqué (attribut hidden), même si son style l'affiche (ex. barre d'actions d'un écran sans actions). */
+[hidden] {
+  display: none !important;
+}
 html,
 body {
   margin: 0;
