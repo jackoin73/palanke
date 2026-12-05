@@ -207,3 +207,28 @@ test('paramètres : alerte de retard désactivée, puis réactivée', async (t) 
   assert.equal(await alert.count(), 1, 'réactivée : alerte affichée');
   assert.deepEqual(errors, []);
 });
+
+test('données d\'exemple après « Supprimer tous les plongeurs » : sorties remplacées seulement après confirmation, paramètres gardés', async (t) => {
+  const { page, errors } = await open(t);
+  const demoData = await page.evaluate(() => JSON.parse(JSON.stringify(state)));
+  // En file://, le navigateur refuse de lire le fichier d'exemple : on le fournit comme le ferait le site.
+  await page.evaluate((data) => { window.fetch = async () => ({ json: async () => data }); }, demoData);
+  await page.click('nav [data-screen=plongeurs]');
+  await chooseInMenu(page, 'delete-all-divers');
+  await page.click('.dialog [data-dialog=confirm]');
+  await openSettings(page);
+  await page.click('[data-setting-name=ppo2][data-setting-choice="1.4"]');
+  await page.evaluate(() => { state.sites = [{ id: 'gab', nom: 'La Gabinière', prof: 25, bateau: '' }]; currentOuting().site = 'Ma sortie'; saveState(); });
+
+  await page.click('nav [data-screen=plongeurs]');
+  await page.click('.action-bar [data-action=load-demo]');
+  assert.match(await page.locator('.dialog').innerText(), /Remplacer les 1 sortie/, 'confirmation demandée');
+  await page.click('.dialog [data-dialog=cancel]');
+  assert.deepEqual(await page.evaluate(() => [state.divers.length, currentOuting().site]), [0, 'Ma sortie'], 'annulé : rien de remplacé');
+
+  await page.click('.action-bar [data-action=load-demo]');
+  await page.click('.dialog [data-dialog=confirm]');
+  await page.waitForFunction(() => state.divers.length === 29);
+  assert.deepEqual(await page.evaluate(() => [state.reglages.ppo2, state.sites.length]), [1.4, 1], 'paramètres et sites favoris gardés');
+  assert.deepEqual(errors, []);
+});

@@ -55,8 +55,8 @@ const CLICK_ACTIONS = {
     return AFTER.NOTHING;
   },
   'load-demo': () => {
-    loadDemoData();
-    return AFTER.SAVE;
+    loadDemoData(); // enregistre et redessine elle-même (après confirmation s'il reste des sorties)
+    return AFTER.NOTHING;
   },
   'delete-all-divers': async () => ((await deleteAllDivers()) ? AFTER.SAVE : AFTER.NOTHING),
 
