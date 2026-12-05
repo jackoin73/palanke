@@ -3,8 +3,9 @@
  *
  * Pages A4 de taille fixe, en paysage ou en portrait au choix (voir SHEET_LAYOUTS) : quelques palanquées
  * sur la 1re page (sous l'en-tête), davantage sur les suivantes (sans en-tête). Chaque palanquée occupe
- * toujours 6 lignes (encadrant + 4 + plongeur supplémentaire) et les dernières pages sont complétées par des
- * palanquées vierges : la fiche peut être imprimée avant la plongée et complétée à la main.
+ * 6 lignes (encadrant + 4 + plongeur supplémentaire), davantage si elle compte plus de plongeurs (dérogation) :
+ * elle passe alors à la page suivante si besoin, pour que personne ne soit coupé à l'impression. La dernière
+ * page est complétée par des palanquées vierges : la fiche peut être imprimée avant la plongée et complétée à la main.
  */
 
 /** Lignes par palanquée. */
@@ -66,13 +67,40 @@ const SHEET_LAYOUTS = {
 /** Mise en page choisie (paysage par défaut). */
 const currentSheetLayout = () => SHEET_LAYOUTS[state.sheetOrientation] || SHEET_LAYOUTS.paysage;
 
-/** Nombre de pages nécessaires pour `groupCount` palanquées (au moins une). */
-const sheetPageCount = (groupCount, layout) =>
-  1 + Math.max(0, Math.ceil((groupCount - layout.groupsOnFirstPage) / layout.groupsOnOtherPages));
-/** Index de la première palanquée de la page (0 = première page). */
-const firstGroupOnPage = (page, layout) => (page ? layout.groupsOnFirstPage + (page - 1) * layout.groupsOnOtherPages : 0);
-/** Nombre d'emplacements de palanquée sur la page. */
-const groupsOnPage = (page, layout) => (page ? layout.groupsOnOtherPages : layout.groupsOnFirstPage);
+/** Lignes disponibles sur la page (0 = première page) : ses emplacements de palanquée × 6 lignes. */
+const rowsOnPage = (page, layout) => (page ? layout.groupsOnOtherPages : layout.groupsOnFirstPage) * ROWS_PER_GROUP;
+
+/** Lignes occupées par une palanquée : 6, ou une par plongeur s'ils sont plus nombreux (dérogation). */
+const groupRowCount = (group) => Math.max(ROWS_PER_GROUP, (group.g ? 1 : 0) + group.m.length);
+
+/**
+ * Répartit les palanquées sur les pages, dans l'ordre : une palanquée qui ne tient plus sur la page passe
+ * à la suivante ; la dernière page est complétée par des emplacements vierges (palanquée absente).
+ * @param {Group[]} groups
+ * @param {object} layout mise en page (SHEET_LAYOUTS)
+ * @returns {Array<Array<{group: (Group|undefined), number: number}>>} par page, les palanquées et leur numéro
+ */
+function paginateGroups(groups, layout) {
+  const pages = [];
+  let page = [];
+  let freeRows = rowsOnPage(0, layout);
+  groups.forEach((group, index) => {
+    const rows = groupRowCount(group);
+    if (rows > freeRows && page.length) {
+      pages.push(page);
+      page = [];
+      freeRows = rowsOnPage(pages.length, layout);
+    }
+    page.push({ group, number: index + 1 });
+    freeRows -= rows;
+  });
+  for (let number = groups.length + 1; freeRows >= ROWS_PER_GROUP; number++) {
+    page.push({ group: undefined, number });
+    freeRows -= ROWS_PER_GROUP;
+  }
+  pages.push(page);
+  return pages;
+}
 
 /**
  * Cellules « plongeur » d'une ligne (vides pour une ligne libre) : nom, puis niveau et aptitudes.
@@ -167,13 +195,11 @@ function renderSheetScreen() {
 
   const layout = currentSheetLayout();
   const isPortrait = layout === SHEET_LAYOUTS.portrait;
-  const pageCount = sheetPageCount(outing.pals.length, layout);
+  const groupsByPage = paginateGroups(outing.pals, layout);
+  const pageCount = groupsByPage.length;
   const tableHead = renderSheetTableHead(layout);
-  const pages = Array.from({ length: pageCount }, (_, page) => {
-    const first = firstGroupOnPage(page, layout);
-    const groups = Array.from({ length: groupsOnPage(page, layout) }, (_, slot) =>
-      renderSheetGroup(outing.pals[first + slot], first + slot + 1, layout),
-    );
+  const pages = groupsByPage.map((pageGroups, page) => {
+    const groups = pageGroups.map(({ group, number }) => renderSheetGroup(group, number, layout));
     // .sheet-content : contenu de la page, tourné d'un quart de tour quand une fiche paysage est imprimée en portrait (voir app.css).
     return `<section class="sheet-page"><div class="sheet-content">${page ? '' : renderSheetHeader(outing, pageCount)}<table class="sheet-table">${tableHead}${groups.join('')}</table>
 ${renderSheetFooter(outing, page, pageCount)}</div></section>`;
