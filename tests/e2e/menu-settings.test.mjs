@@ -179,3 +179,31 @@ test('paramètres : affichage de l\'âge, du nitrox et des formations ; valeurs 
   assert.equal(await page.inputValue('[data-setting-field=prof]'), '25');
   assert.deepEqual(errors, []);
 });
+
+test('paramètres : alerte de retard désactivée, puis réactivée', async (t) => {
+  const { ctx, errors } = await open(t);
+  const page = await ctx.newPage();
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.clock.install({ time: new Date('2026-12-05T10:00:00') });
+  await page.goto(url);
+  await openSettings(page);
+  await page.click('[data-setting-name=retard][data-setting-choice=off]');
+  assert.match(await page.locator('.settings').first().innerText(), /Aucune alerte de retard/, 'mise en garde affichée');
+  assert.equal(await page.evaluate(() => state.reglages.retard), 'off');
+  await page.click('nav [data-screen=palanquees]');
+  await page.click('.action-bar [data-action=generate]');
+  await page.evaluate(() => {
+    Object.assign(currentOuting().pals[0], { hi: '10:00', dp: 45 });
+    saveState();
+    render();
+  });
+  const alert = page.locator('.group-card').first().locator('.finding', { hasText: 'Sortie prévue dépassée' });
+  await page.clock.runFor(90 * 60_000); // 45 min de retard
+  assert.equal(await alert.count(), 0, 'désactivée : aucune alerte');
+
+  await openSettings(page);
+  await page.click('[data-setting-name=retard][data-setting-choice="5"]');
+  await page.click('nav [data-screen=palanquees]');
+  assert.equal(await alert.count(), 1, 'réactivée : alerte affichée');
+  assert.deepEqual(errors, []);
+});

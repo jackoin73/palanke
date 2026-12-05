@@ -331,7 +331,8 @@ function cleanOutings(raw, knownIds) {
  * Préférences du DP, enregistrées avec les données (et donc dans les sauvegardes).
  * @typedef {Object} Settings
  * @property {number} ppo2       PpO₂ maximale au nitrox (bar, voir PPO2_CHOICES dans js/rules.js).
- * @property {number} retard     Délai de l'alerte « Sortie prévue dépassée » (min, voir OVERDUE_DELAY_CHOICES).
+ * @property {number|'off'} retard Délai de l'alerte « Sortie prévue dépassée » (min, voir OVERDUE_DELAY_CHOICES),
+ *                               ou 'off' : alerte désactivée.
  * @property {'mineurs'|'tous'|'jamais'} age  Âge affiché à côté des plongeurs : mineurs seulement, tous, jamais.
  * @property {boolean} nitrox    Étiquette « Nitrox » / « Nitrox conf. » affichée à côté des plongeurs.
  * @property {boolean} formation Formation en cours (« → N3 ») affichée à côté des plongeurs.
