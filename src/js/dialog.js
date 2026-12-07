@@ -18,13 +18,13 @@ function showDialog({ message, confirmLabel = 'OK', cancelLabel = null, isDanger
   return new Promise((resolve) => {
     const backdrop = document.createElement('div');
     backdrop.className = 'dialog-backdrop';
-    backdrop.innerHTML =
-      `<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialog-message">` +
-      `<p id="dialog-message">${escapeHtml(message)}</p>` +
-      `<div class="dialog-buttons">` +
-      (cancelLabel ? `<button data-dialog="cancel">${escapeHtml(cancelLabel)}</button>` : '') +
-      `<button data-dialog="confirm" class="${isDanger ? 'danger' : 'primary'}">${escapeHtml(confirmLabel)}</button>` +
-      `</div></div>`;
+    backdrop.innerHTML = html`<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialog-message">
+      <p id="dialog-message">${message}</p>
+      <div class="dialog-buttons">
+        ${cancelLabel && html`<button data-dialog="cancel">${cancelLabel}</button>`}
+        <button data-dialog="confirm" class="${isDanger ? 'danger' : 'primary'}">${confirmLabel}</button>
+      </div>
+    </div>`;
 
     /** Ferme la boîte et donne la réponse. */
     function close(answer) {
