@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — fiche de sécurité en PDF (bouton « Imprimer / PDF » de l'écran Fiche sécu).
  *
@@ -42,10 +43,15 @@ const blankSheetOuting = () => ({ id: '', date: '', site: '', n: '', prof: '', d
 const pdfLineHeight = (size) => (size / PT_PER_MM) * 1.2;
 
 /**
+ * Morceau de texte et son style (voir drawPdfSegments).
+ * @typedef {[string, 'regular'|'bold'|'italic']} PdfSegment
+ */
+
+/**
  * Écrit à la suite des morceaux de texte de styles différents (nom en gras, prénom, fonction…),
  * raccourcis pour tenir dans la largeur.
  * @param {PdfPage} page
- * @param {Array<[string, 'regular'|'bold'|'italic']>} segments
+ * @param {PdfSegment[]} segments
  * @param {number} left mm
  * @param {number} baseline mm
  * @param {number} maxWidth mm
@@ -149,6 +155,7 @@ function drawPdfSheetGroup(page, group, number, columns, left, top, sizes) {
     if (isLeader) page.fillRect(diverLeft, rowTop, diverWidth, PDF_SHEET_ROW_HEIGHT, PDF_SHEET_GRAYS.leaderFill);
     if (diver) {
       const style = isLeader ? 'bold' : 'regular';
+      /** @type {PdfSegment[]} */
       const name = [[diver.nom.toUpperCase(), 'bold'], [` ${diver.prenom}`, style]];
       if (role) name.push([` · ${role}`, 'regular']);
       drawPdfSegments(page, name, diverLeft + 1.2, baseline, nameWidth - 2.4, sizes.body);
@@ -191,17 +198,22 @@ function drawPdfSheetFooter(page, outing, area, sizes, pageIndex, pageCount, tab
   const textWidth = width - PDF_SHEET_SIGNATURE_WIDTH - 6;
   const pageNumber = `page ${pageIndex + 1}/${pageCount}`;
 
-  /** Lignes du pied : morceaux de texte et taille (les dérogations en plus petit, comme à l'écran). */
+  /**
+   * Lignes du pied : morceaux de texte et taille (les dérogations en plus petit, comme à l'écran).
+   * @type {Array<{segments: PdfSegment[], size: number}>}
+   */
   const lines = [];
   if (pageIndex === pageCount - 1) {
     // Fiche vierge : totaux laissés en blanc, à écrire à la main.
     const { divers, groups } = isBlank ? { divers: '        ', groups: '        ' } : sheetTotals(outing);
+    /** @type {PdfSegment[]} */
     const totals = [['Total plongeurs : ', 'bold'], [`${divers} · `, 'regular'], ['Palanquées : ', 'bold'], [`${groups}${pageIndex ? ` — ${pageNumber}` : ''}`, 'regular']];
     lines.push({ segments: totals, size: sizes.body });
     const derogations = sheetDerogations(outing);
     if (derogations.length) {
       const label = 'Dérogations du DP :';
       wrapPdfText(`${label} ${derogations.join(' · ')}`, textWidth, sizes.small).forEach((line, index) => {
+        /** @type {PdfSegment[]} */
         const segments = index ? [[line, 'regular']] : [[label, 'bold'], [line.slice(label.length), 'regular']];
         lines.push({ segments, size: sizes.small });
       });

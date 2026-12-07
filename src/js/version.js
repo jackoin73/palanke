@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — numéro de version de l'appli.
  *

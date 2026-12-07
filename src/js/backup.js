@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — fichiers : sauvegarde complète, restauration, données d'exemple et partage d'une sortie.
  *
@@ -88,7 +89,7 @@ function importFile(file) {
     let data;
     let isSharedOuting;
     try {
-      const raw = JSON.parse(reader.result);
+      const raw = JSON.parse(/** @type {string} */ (reader.result));
       isSharedOuting = raw?.palanke === SHARED_OUTING_TYPE;
       data = isSharedOuting ? cleanSharedOuting(raw) : cleanAppState(raw);
     } catch {

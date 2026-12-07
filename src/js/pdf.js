@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — petit générateur de PDF, sans dépendance : texte, traits et rectangles sur des pages de taille fixe.
  *
@@ -222,7 +223,7 @@ class PdfDocument {
   /**
    * Écrit le fichier PDF (version 1.4, sans compression : quelques dizaines de Ko pour une fiche).
    * Objets : 1 catalogue, 2 liste des pages, 3 à 5 polices, 6 renseignements, puis page et contenu de chaque page.
-   * @returns {Uint8Array}
+   * @returns {Uint8Array<ArrayBuffer>}
    */
   toBytes() {
     const objects = [];
