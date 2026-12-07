@@ -91,9 +91,12 @@ function generalMenuItems() {
   ];
 }
 
-/** Bouton d'une entrée du menu. */
+/**
+ * Bouton d'une entrée du menu.
+ * @returns {SafeHtml}
+ */
 function renderMenuItem({ action, label, isDanger, isDisabled }) {
-  return `<button class="menu-item ${isDanger ? 'danger-text' : ''}" data-action="${action}" ${isDisabled ? 'disabled' : ''}>${escapeHtml(label)}</button>`;
+  return html`<button class="menu-item ${isDanger ? 'danger-text' : ''}" data-action="${action}" ${isDisabled ? 'disabled' : ''}>${label}</button>`;
 }
 
 /** Le menu est-il ouvert ? */
@@ -106,14 +109,14 @@ let focusBeforeMenu = null;
 function openActionMenu() {
   if (isActionMenuOpen()) return;
   const { title, items } = screenMenuItems();
-  const screenSection = items.length ? `<h3>${escapeHtml(title)}</h3>${items.map(renderMenuItem).join('')}` : '';
+  const screenSection = items.length > 0 && html`<h3>${title}</h3>${items.map(renderMenuItem)}`;
   const backdrop = document.createElement('div');
   // .dialog-backdrop : même fond que les boîtes de dialogue, et l'appli sait qu'une fenêtre est ouverte (isUserBusy).
   backdrop.className = 'dialog-backdrop menu-backdrop';
-  backdrop.innerHTML =
-    `<div class="action-menu" role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1">` +
-    `<div class="menu-body">${screenSection}<h3>Général</h3>${generalMenuItems().map(renderMenuItem).join('')}</div>` +
-    `<button class="menu-close" data-menu-close>Fermer</button></div>`;
+  setHtml(
+    backdrop,
+    html`<div class="action-menu" role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1"><div class="menu-body">${screenSection}<h3>Général</h3>${generalMenuItems().map(renderMenuItem)}</div><button class="menu-close" data-menu-close>Fermer</button></div>`,
+  );
 
   // Toucher à côté du menu ou « Fermer » le ferme ; toucher une entrée le ferme puis fait l'action (js/events.js).
   backdrop.addEventListener('click', (event) => {

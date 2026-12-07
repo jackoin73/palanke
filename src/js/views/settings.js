@@ -32,25 +32,25 @@ function settingChoice(name, labels) {
 /** Explication du choix de l'alerte de retard (mise en garde si elle est désactivée). */
 function overdueAlertHelp() {
   if (overdueDelay() === OVERDUE_ALERT_OFF) {
-    return '<small class="setting-help warning-text">Aucune alerte de retard : surveillez vous-même les heures de sortie des palanquées.</small>';
+    return html`<small class="setting-help warning-text">Aucune alerte de retard : surveillez vous-même les heures de sortie des palanquées.</small>`;
   }
-  return "<small class=\"setting-help\">Délai après l'heure de sortie prévue (heure d'immersion + durée prévue de la palanquée).</small>";
+  return html`<small class="setting-help">Délai après l'heure de sortie prévue (heure d'immersion + durée prévue de la palanquée).</small>`;
 }
 
-/** @returns {{content: string}} */
+/** @returns {{content: SafeHtml}} */
 function renderSettingsScreen() {
   const settings = currentSettings();
   const orientation = state.sheetOrientation === 'portrait' ? 'portrait' : 'paysage';
   const orientationLabels = Object.fromEntries(Object.entries(SHEET_LAYOUTS).map(([key, { label }]) => [key, label]));
 
-  const content = `<h2>Paramètres</h2>
+  const content = html`<h2>Paramètres</h2>
 <div class="panel settings"><h3>Sécurité</h3>
 <label>Alerte « Sortie prévue dépassée » (min de retard)</label>${settingChoice('retard', OVERDUE_DELAY_LABELS)}
 ${overdueAlertHelp()}</div>
 
 <div class="panel settings"><h3>Nouvelle sortie</h3><div class="fields">
-<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" min="0" max="${OUTING_NUMBER_FIELDS.prof[1]}" data-setting-field="prof" value="${escapeHtml(settings.prof)}"></div>
-<div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" min="1" max="${OUTING_NUMBER_FIELDS.duree[1]}" data-setting-field="duree" value="${escapeHtml(settings.duree)}"></div></div></div>
+<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" min="0" max="${OUTING_NUMBER_FIELDS.prof[1]}" data-setting-field="prof" value="${settings.prof}"></div>
+<div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" min="1" max="${OUTING_NUMBER_FIELDS.duree[1]}" data-setting-field="duree" value="${settings.duree}"></div></div></div>
 
 <div class="panel settings"><h3>Affichage des plongeurs</h3>
 <label>Âge</label>${settingChoice('age', AGE_DISPLAY_LABELS)}
@@ -58,7 +58,7 @@ ${overdueAlertHelp()}</div>
 <small class="setting-help">À côté des noms, dans les listes et les palanquées. La fiche de sécurité n'est pas modifiée.</small></div>
 
 <div class="panel settings"><h3>Fiche de sécurité</h3><div class="fields">
-<div><label>Club</label><input data-setting="club" value="${escapeHtml(state.club)}" placeholder="Nom du club, en tête de la fiche"></div></div>
+<div><label>Club</label><input data-setting="club" value="${state.club}" placeholder="Nom du club, en tête de la fiche"></div></div>
 <label>Format</label>${segmentedButtons(orientationLabels, orientation, 'data-sheet-orientation')}</div>
 ${renderFavoriteSitesSettings()}`;
   return { content };

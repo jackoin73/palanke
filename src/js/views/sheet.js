@@ -164,11 +164,12 @@ function sheetGroupLines(group) {
  * Cellules « plongeur » d'une ligne (vides pour une ligne libre) : nom, puis niveau et aptitudes.
  * @param {?Diver} diver
  * @param {string} [leaderRole] fonction de l'encadrant (Guide, Moniteur…), affichée après son nom
+ * @returns {SafeHtml}
  */
 function sheetDiverCells(diver, leaderRole) {
-  if (!diver) return '<td></td><td></td>';
-  const role = leaderRole ? ` <span class="leader-role">· ${leaderRole}</span>` : '';
-  return `<td><b>${escapeHtml(diver.nom.toUpperCase())}</b> ${escapeHtml(diver.prenom)}${role}</td><td>${escapeHtml(sheetLevelText(diver))}</td>`;
+  if (!diver) return html`<td></td><td></td>`;
+  const role = leaderRole && html` <span class="leader-role">· ${leaderRole}</span>`;
+  return html`<td><b>${diver.nom.toUpperCase()}</b> ${diver.prenom}${role}</td><td>${sheetLevelText(diver)}</td>`;
 }
 
 /**
@@ -177,26 +178,24 @@ function sheetDiverCells(diver, leaderRole) {
  * @param {Group|undefined} group
  * @param {number} number numéro affiché (P1, P2…)
  * @param {Array} columns colonnes de la fiche (sheetColumns)
+ * @returns {SafeHtml[]} une ligne de tableau par ligne de la palanquée
  */
 function renderSheetGroup(group, number, columns) {
   const kind = group && groupKind(group);
   const lines = sheetGroupLines(group).map(({ diver, role }) => [diver, role]);
-  const span = `rowspan="${lines.length}"`;
+  const rowCount = lines.length;
 
-  const groupCells = columns
-    .slice(DIVER_COLUMN_COUNT)
-    .map(([, , cell]) => `<td ${span}>${GROUP_CELLS[cell](group).map(escapeHtml).join('<br>')}</td>`)
-    .join('');
+  /** Texte d'une case de palanquée : ses lignes, séparées par des retours à la ligne. */
+  const cellLines = (cell) => GROUP_CELLS[cell](group).map((line, index) => (index ? html`<br>${line}` : line));
+  const groupCells = columns.slice(DIVER_COLUMN_COUNT).map(([, , cell]) => html`<td rowspan="${rowCount}">${cellLines(cell)}</td>`);
 
-  return lines
-    .map(([diver, role], index) => {
-      if (index) return `<tr class="">${sheetDiverCells(diver, role)}\n</tr>`;
-      const numberCell = `<td ${span} class="group-cell"><b>P${number}</b><br><small>${group ? GROUP_KIND_LABELS[kind] : ''}</small>${renderSheetRemark(group, lines.length)}</td>`;
-      // Ligne de l'encadrant mise en évidence (fond gris, trait épais en dessous) : voir .leader dans app.css.
-      const leaderClass = role ? ' leader' : '';
-      return `<tr class="group-start${leaderClass}">${numberCell}${sheetDiverCells(diver, role)}\n${groupCells}</tr>`;
-    })
-    .join('');
+  return lines.map(([diver, role], index) => {
+    if (index) return html`<tr class="">${sheetDiverCells(diver, role)}\n</tr>`;
+    const numberCell = html`<td rowspan="${rowCount}" class="group-cell"><b>P${number}</b><br><small>${group ? GROUP_KIND_LABELS[kind] : ''}</small>${renderSheetRemark(group, rowCount)}</td>`;
+    // Ligne de l'encadrant mise en évidence (fond gris, trait épais en dessous) : voir .leader dans app.css.
+    const leaderClass = role ? ' leader' : '';
+    return html`<tr class="group-start${leaderClass}">${numberCell}${sheetDiverCells(diver, role)}\n${groupCells}</tr>`;
+  });
 }
 
 /**
@@ -204,10 +203,11 @@ function renderSheetGroup(group, number, columns) {
  * (moins le numéro et la nature) : une remarque trop longue est coupée, jamais la page.
  * @param {Group|undefined} group
  * @param {number} rowCount lignes de la palanquée
+ * @returns {?SafeHtml} null sans remarque
  */
 function renderSheetRemark(group, rowCount) {
-  if (!group?.rq) return '';
-  return `<div class="sheet-remark" style="max-height:calc(${rowCount} * var(--sheet-row-height) - 7mm)">${escapeHtml(group.rq)}</div>`;
+  if (!group?.rq) return null;
+  return html`<div class="sheet-remark" style="max-height:calc(${rowCount} * var(--sheet-row-height) - 7mm)">${group.rq}</div>`;
 }
 
 /**
@@ -262,17 +262,17 @@ function sheetDerogations(outing) {
 
 /** En-tête de la première page : club, date, site, DP, paramètres de la sortie. */
 function renderSheetHeader(outing, pageCount) {
-  const info = sheetOutingInfo(outing).map(([label, value]) => `<b>${label} :</b> ${escapeHtml(value)}`);
-  return `<div class="sheet-header"><b class="sheet-title">Fiche de sécurité — ${escapeHtml(state.club || 'Club')}</b><span>Page 1/${pageCount}</span></div>
-<table class="sheet-info"><tr>${info.slice(0, 5).map((cell) => `<td>${cell}</td>`).join('')}</tr>
+  const info = sheetOutingInfo(outing).map(([label, value]) => html`<b>${label} :</b> ${value}`);
+  return html`<div class="sheet-header"><b class="sheet-title">Fiche de sécurité — ${state.club || 'Club'}</b><span>Page 1/${pageCount}</span></div>
+<table class="sheet-info"><tr>${info.slice(0, 5).map((cell) => html`<td>${cell}</td>`)}</tr>
 <tr><td colspan="2">${info[5]}</td><td colspan="3">${info[6]}</td></tr></table>`;
 }
 
 /** En-tête du tableau (largeurs de colonnes en mm). */
 function renderSheetTableHead(columns) {
-  const widths = columns.map(([, width]) => `<col style="width:${width}mm">`).join('');
-  const titles = columns.map(([title]) => `<th>${title}</th>`).join('');
-  return `<colgroup>${widths}</colgroup>\n<tr>${titles}</tr>`;
+  const widths = columns.map(([, width]) => html`<col style="width:${width}mm">`);
+  const titles = columns.map(([title]) => html`<th>${title}</th>`);
+  return html`<colgroup>${widths}</colgroup>\n<tr>${titles}</tr>`;
 }
 
 /**
@@ -284,21 +284,20 @@ function renderSheetFooter(outing, page, pageCount) {
   let left;
   if (isLast) {
     const { divers, groups } = sheetTotals(outing);
-    const derogations = sheetDerogations(outing).map(escapeHtml);
+    const derogations = sheetDerogations(outing);
     const pageNumber = page ? ` — page ${page + 1}/${pageCount}` : '';
-    left =
-      `<span><b>Total plongeurs :</b> ${divers} · <b>Palanquées :</b> ${groups}${pageNumber}</span>` +
-      (derogations.length ? `<span class="derogations"><b>Dérogations du DP :</b> ${derogations.join(' · ')}</span>` : '');
+    const derogationList = derogations.length > 0 && html`<span class="derogations"><b>Dérogations du DP :</b> ${derogations.join(' · ')}</span>`;
+    left = html`<span><b>Total plongeurs :</b> ${divers} · <b>Palanquées :</b> ${groups}${pageNumber}</span>${derogationList}`;
   } else {
-    left = `<span>Fiche de sécurité — ${escapeHtml(formatDate(outing.date))} · ${escapeHtml(outing.site)} — page ${page + 1}/${pageCount}</span>`;
+    left = html`<span>Fiche de sécurité — ${formatDate(outing.date)} · ${outing.site} — page ${page + 1}/${pageCount}</span>`;
   }
-  return `<div class="sheet-footer">${left}<span class="sheet-signature"><b>Signature du DP :</b></span></div>`;
+  return html`<div class="sheet-footer">${left}<span class="sheet-signature"><b>Signature du DP :</b></span></div>`;
 }
 
-/** @returns {{content: string, actions?: string}} */
+/** @returns {{content: SafeHtml, actions?: SafeHtml}} */
 function renderSheetScreen() {
   const outing = currentOuting();
-  if (!outing) return { content: '<h2>Fiche de sécurité</h2><p class="muted">Aucune sortie.</p>' };
+  if (!outing) return { content: html`<h2>Fiche de sécurité</h2><p class="muted">Aucune sortie.</p>` };
 
   const layout = currentSheetLayout();
   const isPortrait = layout === SHEET_LAYOUTS.portrait;
@@ -309,16 +308,16 @@ function renderSheetScreen() {
   const pages = groupsByPage.map((pageGroups, page) => {
     const groups = pageGroups.map(({ group, number }) => renderSheetGroup(group, number, columns));
     // .sheet-content : contenu de la page, tourné d'un quart de tour quand une fiche paysage est imprimée en portrait (voir app.css).
-    return `<section class="sheet-page"><div class="sheet-content">${page ? '' : renderSheetHeader(outing, pageCount)}<table class="sheet-table">${tableHead}${groups.join('')}</table>
+    return html`<section class="sheet-page"><div class="sheet-content">${!page && renderSheetHeader(outing, pageCount)}<table class="sheet-table">${tableHead}${groups}</table>
 ${renderSheetFooter(outing, page, pageCount)}</div></section>`;
   });
 
   const orientationLabels = Object.fromEntries(Object.entries(SHEET_LAYOUTS).map(([key, { label }]) => [key, label]));
-  const options = `<div class="row sheet-options"><span class="muted">Format de la fiche</span>${segmentedButtons(orientationLabels, isPortrait ? 'portrait' : 'paysage', 'data-sheet-orientation')}</div>`;
+  const options = html`<div class="row sheet-options"><span class="muted">Format de la fiche</span>${segmentedButtons(orientationLabels, isPortrait ? 'portrait' : 'paysage', 'data-sheet-orientation')}</div>`;
   // Format du papier à l'impression : la règle @page de app.css est en paysage ; celle-ci, plus loin dans la page, la remplace.
-  const pageSize = isPortrait ? '<style>@page { size: A4 portrait; }</style>' : '';
+  const pageSize = isPortrait && html`<style>@page { size: A4 portrait; }</style>`;
   // PDF dessiné par l'appli (js/sheet-pdf.js) : bon format et rien d'ajouté, même sur téléphone. L'impression
   // par le navigateur reste dans le menu.
-  const actions = `<span class="spacer"></span><button class="primary" data-action="pdf" title="Fiche en PDF, prête à imprimer ou à envoyer">Imprimer / PDF</button>`;
-  return { content: `${options}${pageSize}<div id="safety-sheet" class="${isPortrait ? 'portrait' : ''}">${pages.join('')}</div>`, actions };
+  const actions = html`<span class="spacer"></span><button class="primary" data-action="pdf" title="Fiche en PDF, prête à imprimer ou à envoyer">Imprimer / PDF</button>`;
+  return { content: html`${options}${pageSize}<div id="safety-sheet" class="${isPortrait ? 'portrait' : ''}">${pages}</div>`, actions };
 }

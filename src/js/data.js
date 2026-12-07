@@ -5,7 +5,7 @@
  * fichier de sortie reçu d'un autre appareil, données d'exemple. Un fichier peut venir de n'importe qui :
  * on n'en garde que des valeurs du bon type et du bon format (identifiants, dates, heures, nombres,
  * niveaux connus…), et les références à des plongeurs inconnus sont retirées. L'affichage échappe en plus
- * chaque valeur (escapeHtml) : un fichier piégé ne peut ni exécuter de code ni casser l'écran.
+ * chaque valeur (gabarit html`…`, js/utils.js) : un fichier piégé ne peut ni exécuter de code ni casser l'écran.
  *
  * Les anciens formats enregistrés par les versions précédentes sont convertis au passage (migrateDiver,
  * migrateOuting). Dépend de js/utils.js (newId) et de js/rules.js (niveaux, qualifications) ;
