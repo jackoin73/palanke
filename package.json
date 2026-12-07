@@ -7,12 +7,14 @@
   "scripts": {
     "start": "npx --yes serve src -l 8080",
     "lint": "node scripts/lint.mjs",
+    "typecheck": "tsc -p .",
     "test": "node --test tests/unit/*.test.mjs",
     "test:e2e": "node --test tests/e2e/*.test.mjs",
-    "check": "npm run lint && npm test"
+    "check": "npm run lint && npm run typecheck && npm test"
   },
   "devDependencies": {
-    "playwright": "^1.49.0"
+    "playwright": "^1.49.0",
+    "typescript": "^5.9.3"
   },
   "engines": {
     "node": ">=20"

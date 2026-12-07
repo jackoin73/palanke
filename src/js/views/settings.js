@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — écran « Paramètres » : préférences du DP (ouvert depuis le menu, voir js/menu.js).
  *

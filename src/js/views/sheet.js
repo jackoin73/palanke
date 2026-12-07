@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — écran « Fiche sécu » : fiche de sécurité à l'écran, et données communes avec le PDF
  * (js/sheet-pdf.js) : colonnes, répartition sur les pages, texte de chaque case.
@@ -182,7 +183,7 @@ function sheetDiverCells(diver, leaderRole) {
  */
 function renderSheetGroup(group, number, columns) {
   const kind = group && groupKind(group);
-  const lines = sheetGroupLines(group).map(({ diver, role }) => [diver, role]);
+  const lines = sheetGroupLines(group).map(({ diver, role }) => /** @type {[?Diver, string]} */ ([diver, role]));
   const rowCount = lines.length;
 
   /** Texte d'une case de palanquée : ses lignes, séparées par des retours à la ligne. */
