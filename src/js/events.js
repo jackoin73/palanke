@@ -181,10 +181,6 @@ function handleChoiceClick(data, outing, element) {
     setEditedTeaching(data.teaching);
     return AFTER.NOTHING;
   }
-  if ('nitrox' in data) {
-    setEditedNitrox(data.nitrox);
-    return AFTER.NOTHING;
-  }
   if ('training' in data) {
     setEditedTraining(data.training);
     return AFTER.NOTHING;
@@ -301,7 +297,7 @@ document.addEventListener('change', (event) => {
     refusal = setOutingField(outing, data.outingField, field.value);
   } else if (data.groupField) {
     const group = findGroup(outing, field.closest('[data-group-id]').dataset.groupId);
-    if (['pp', 'dp', 'gaz'].includes(data.groupField)) keepGroupPlanAsShown(group);
+    if (['pp', 'dp'].includes(data.groupField)) keepGroupPlanAsShown(group);
     refusal = setGroupField(group, data.groupField, value);
   } else {
     return;

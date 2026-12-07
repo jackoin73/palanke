@@ -23,7 +23,7 @@ dans cet ordre ; ils partagent la même portée globale, chacun peut utiliser ce
 | `js/views/outing.js` | Écran « Sortie » : paramètres, DP, participants. |
 | `js/views/groups.js` | Écran « Palanquées » : cartes, déplacement des plongeurs, contrôles affichés. |
 | `js/views/sheet.js` | Écran « Fiche sécu » : fiche de sécurité en pages A4, et texte des cases (commun avec le PDF). |
-| `js/views/settings.js` | Écran « Paramètres » (ouvert depuis le menu) : PpO₂ max, alerte de retard, affichage, valeurs d'une nouvelle sortie, club. |
+| `js/views/settings.js` | Écran « Paramètres » (ouvert depuis le menu) : alerte de retard, affichage, valeurs d'une nouvelle sortie, club. |
 | `js/views/sites.js` | Sites de plongée favoris : choix sur l'écran Sortie, liste dans les Paramètres. |
 | `js/backup.js` | Fichiers : sauvegarde complète, restauration, données d'exemple, partage et import d'une sortie. |
 | `js/menu.js` | Menu d'actions (bouton « Menu » de la navigation) : actions de l'écran affiché, puis actions générales ; actions « tout supprimer ». |
@@ -42,10 +42,33 @@ dans cet ordre ; ils partagent la même portée globale, chacun peut utiliser ce
   `data-outing-field="site"`…) et `events.js` retrouve l'action correspondante (table `CLICK_ACTIONS`).
 - **Données** : objet `state` enregistré dans `localStorage` (clé `palq`, `palq-dev` pour la version de test).
   Toute donnée lue (stockage, fichier) passe par `cleanAppState` / `cleanSharedOuting` (`data.js`) : seules des
-  valeurs du bon format sont gardées. L'affichage échappe en plus toute valeur insérée dans le HTML (`escapeHtml`).
+  valeurs du bon format sont gardées. L'affichage échappe en plus toute valeur insérée dans le HTML (voir « Construire le HTML » ci-dessous).
   Les paramètres du DP sont dans `state.reglages` (type `Settings`, `data.js`) ; `rules.js` les lit par `currentSettings()`.
   Les noms de champs enregistrés sont courts et en français (`niv`, `enc`, `pals`…) : ne pas les renommer,
   les sauvegardes existantes ne se reliraient plus. Leur description est dans les `@typedef` de `rules.js`.
+
+## Construire le HTML
+
+Les écrans sont du HTML fabriqué en JavaScript. Une donnée (nom de plongeur, site, remarque…) peut venir d'un
+fichier reçu : si elle contenait `<img onerror=…>` et était insérée telle quelle, ce code s'exécuterait.
+D'où le gabarit `html` de `utils.js`, qui **échappe d'office** chaque valeur insérée :
+
+```js
+html`<span class="name">${diver.nom}</span>`                               // nom échappé
+html`<ul>${divers.map((diver) => html`<li>${diver.nom}</li>`)}</ul>`       // morceaux imbriqués gardés
+html`<p>${isNew && html`<em>nouveau</em>`}</p>`                            // false, null, undefined : rien
+```
+
+- Un `html`…`` renvoie un objet `SafeHtml` : inséré dans un autre `html`…``, il n'est pas ré-échappé.
+  Pour l'afficher : `setHtml(élément, html`…`)`, seul endroit qui touche `innerHTML`.
+- Une chaîne ordinaire est toujours échappée, même si elle contient du HTML : en cas d'oubli, on voit des
+  balises à l'écran au lieu d'exécuter du code (erreur visible, jamais dangereuse).
+- `trustedHtml('…')` : seulement pour du HTML écrit en dur dans le code.
+- Pièges : ne pas coller deux morceaux avec `+` (le résultat redevient une chaîne ordinaire, donc échappée
+  plus loin) : tout écrire dans un seul `html`…``, ou passer un tableau. Et `false` ne donne rien : pour un
+  attribut qui vaut `true`/`false`, écrire `aria-expanded="${String(isOpen)}"`.
+- Le lint (`npm run check`) refuse les chaînes HTML ordinaires (`'<b>'`, `` `<div>` `` sans `html` devant),
+  `escapeHtml` hors de `utils.js`, et `innerHTML` / `insertAdjacentHTML` ailleurs que dans `setHtml`.
 
 ## Conventions
 
@@ -71,5 +94,5 @@ rien n'est compilé, `src/` reste publié tel quel.
 
 ## Tests
 
-- `tests/unit/` : règles (`rules.test.mjs`), génération (`planner.test.mjs`), conversion des anciennes données (`migrate.test.mjs`), vérification des données lues (`data.test.mjs`), partage d'une sortie (`backup.test.mjs`), générateur de PDF (`pdf.test.mjs`).
+- `tests/unit/` : règles (`rules.test.mjs`), génération (`planner.test.mjs`), conversion des anciennes données (`migrate.test.mjs`), vérification des données lues (`data.test.mjs`), gabarit `html` (`html.test.mjs`), partage d'une sortie (`backup.test.mjs`), générateur de PDF (`pdf.test.mjs`).
 - `tests/e2e/` : parcours dans Chromium (Playwright) sur ordinateur, smartphone et tactile.

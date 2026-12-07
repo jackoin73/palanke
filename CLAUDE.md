@@ -6,6 +6,7 @@ Vanilla JS, **aucun build, aucune dépendance runtime** : garder ça.
 ## Code
 - `src/` est publié tel quel sur GitHub Pages (workflow `deploy.yml`). Scripts classiques (pas de modules) chargés dans l'ordre utils → rules → planner → state → views/* → drag-drop → events → app ; doit aussi marcher en `file://`. Rôle de chaque fichier : `docs/ARCHITECTURE.md`.
 - **Code lisible par un humain** : noms explicites (code en anglais, commentaires en français), JSDoc sur les fonctions, un fichier par responsabilité, pas de code compacté. Les noms de champs enregistrés (`niv`, `pals`…) ne changent pas (compatibilité des sauvegardes).
+- **HTML** : toujours avec le gabarit html`…` (`utils.js`), qui échappe les valeurs ; jamais de chaîne HTML concaténée avec des données (voir « Construire le HTML » dans `docs/ARCHITECTURE.md`).
 - Règles réglementaires : uniquement dans `src/js/rules.js`, chaque règle commentée avec son article/annexe, documentée dans `docs/REGLES.md`, testée dans `tests/unit/rules.test.mjs`.
 - Interface en français. Doit marcher sur **tout navigateur : ordinateur, tablette, smartphone** (responsive, cibles tactiles larges, lisible au soleil, pas de menus déroulants).
 - Ajouter un fichier servi ? L'ajouter à `index.html` et à `FILES` dans `src/sw.js` (le lint vérifie).

@@ -10,12 +10,9 @@ test('fiche plongeur : choix contraints par le niveau', async t => {
   await page.click('[data-screen=plongeurs]');
   await page.click('[data-action=edit-diver]:not([data-diver-id])');
   await btn(page, 'data-level', 'N1').click();
-  assert.ok(await btn(page, 'data-nitrox', 'PN-C confirmé').isDisabled(), 'N1 : PN-C grisé');
   assert.equal(await page.locator('.modal [data-teaching]').count(), 0, 'N1 : pas de qualification d\'enseignant');
-  await btn(page, 'data-nitrox', 'PN \\(≤ 40 %\\)').click();
-  assert.equal(await page.locator('.modal [data-diver-field=fnx]').count(), 0, 'N1 PN : pas de formation PN-C');
+  assert.equal(await page.locator('.modal [data-nitrox], .modal [data-diver-field=fnx]').count(), 0, 'nitrox retiré de l\'appli');
   await btn(page, 'data-level', 'N2').click();
-  assert.ok(!(await btn(page, 'data-nitrox', 'PN-C confirmé').isDisabled()), 'N2 : PN-C possible');
   assert.equal(await page.locator('.modal [data-teaching]').count(), 2, 'N2 : Aucune / Initiateur');
   await btn(page, 'data-level', 'MF1').click();
   assert.equal(await page.locator('.modal [data-teaching]').count(), 0, 'MF1 : plus de qualification d\'enseignant séparée');

@@ -76,43 +76,24 @@ test('menu : tout supprimer (palanquées, sorties, plongeurs), après confirmati
 test('menu : « Effacer toutes les données » garde les paramètres ; « Sauvegarder » télécharge un fichier', async (t) => {
   const { page, errors } = await open(t);
   await openSettings(page);
-  await page.click('[data-setting-name=ppo2][data-setting-choice="1.4"]');
+  await page.click('[data-setting-name=retard][data-setting-choice="15"]');
   const [download] = await Promise.all([page.waitForEvent('download'), chooseInMenu(page, 'export')]);
   assert.match(download.suggestedFilename(), /^palanke-\d{4}-\d\d-\d\d\.json$/);
 
   await chooseInMenu(page, 'erase-all-data');
   assert.match(await page.locator('.dialog').innerText(), /Sauvegarder/, 'conseille de sauvegarder avant');
   await page.click('.dialog [data-dialog=confirm]');
-  assert.deepEqual(await page.evaluate(() => [state.divers.length, state.sorties.length, state.reglages.ppo2, state.club]), [0, 0, 1.4, 'Club Subaquatique Exemple']);
+  assert.deepEqual(await page.evaluate(() => [state.divers.length, state.sorties.length, state.reglages.retard, state.club]), [0, 0, 15, 'Club Subaquatique Exemple']);
   await page.click('nav [data-action=open-menu]');
   assert.ok(await page.locator('.action-menu [data-action=erase-all-data]').isDisabled(), 'plus rien à effacer');
   assert.deepEqual(errors, []);
 });
 
-test('paramètres : PpO₂ maximale appliquée aux contrôles, enregistrée', async (t) => {
+test('paramètres : plus de réglage nitrox (nitrox retiré de l\'appli)', async (t) => {
   const { page, errors } = await open(t);
-  await page.click('[data-action=generate]');
-  // P1 au nitrox 32 % à 34 m : conforme à 1,6 bar (40 m max), pas à 1,4 bar (33 m max).
-  await page.evaluate(() => {
-    const group = currentOuting().pals.find((other) => findDiver(other.g)?.nx === 'PNC' && other.m.every((id) => findDiver(id).nx === 'PNC'))
-      ?? currentOuting().pals[0];
-    Object.assign(group, { gaz: 32, pp: 34 });
-    window.testGroupId = group.id;
-    saveState();
-  });
-  const ppo2Findings = () => page.evaluate(() => checkGroup(findGroup(currentOuting(), window.testGroupId), currentOuting()).map((finding) => finding.message).filter((message) => /PpO₂/.test(message)));
-  assert.deepEqual(await ppo2Findings(), []);
-
   await openSettings(page);
-  assert.equal(await page.locator('nav [data-action=open-menu].active').count(), 1, 'Menu en évidence dans la navigation');
-  assert.ok(await page.locator('.action-bar').isHidden(), 'pas de barre d\'actions vide');
-  assert.match(await page.locator('main').innerText(), /32 % : 40 m/);
-  await page.click('[data-setting-name=ppo2][data-setting-choice="1.4"]');
-  assert.match(await page.locator('main').innerText(), /32 % : 33 m/, 'exemples mis à jour');
-  assert.deepEqual(await ppo2Findings(), ['Nitrox 32 % : 33 m max (PpO₂ 1,4 bar)']);
-
-  await page.reload();
-  assert.equal(await page.evaluate(() => state.reglages.ppo2), 1.4, 'paramètre enregistré');
+  assert.equal(await page.locator('main [data-setting-name=ppo2], main [data-setting-name=nitrox]').count(), 0);
+  assert.doesNotMatch(await page.locator('main').innerText(), /nitrox|PpO₂/i);
   assert.deepEqual(errors, []);
 });
 
@@ -139,20 +120,17 @@ test('paramètres : délai de l\'alerte de retard', async (t) => {
   assert.deepEqual(errors, []);
 });
 
-test('paramètres : affichage de l\'âge, du nitrox et des formations ; valeurs d\'une nouvelle sortie ; club', async (t) => {
+test('paramètres : affichage de l\'âge et des formations ; valeurs d\'une nouvelle sortie ; club', async (t) => {
   const { page, errors } = await open(t);
   const tags = async (name) => page.locator('.list-row', { hasText: name }).first().innerText();
   await page.click('nav [data-screen=plongeurs]');
-  const nitroxDiver = await page.evaluate(() => displayName(state.divers.find((diver) => diver.nx)).split(' ')[1].toUpperCase());
   const traineeDiver = await page.evaluate(() => displayName(state.divers.find((diver) => diver.form)).split(' ')[1].toUpperCase());
   const adult = await page.evaluate(() => { const diver = state.divers.find((other) => ageAt(other) >= 18); return [diver.nom.toUpperCase(), ageAt(diver)]; });
-  assert.match(await tags(nitroxDiver), /Nitrox/);
   assert.match(await tags(traineeDiver), /→/);
   assert.doesNotMatch(await tags(adult[0]), / ans/, 'par défaut, âge des mineurs seulement');
 
   await openSettings(page);
   await page.click('[data-setting-name=age][data-setting-choice=tous]');
-  await page.click('[data-setting-name=nitrox][data-setting-choice=false]');
   await page.click('[data-setting-name=formation][data-setting-choice=false]');
   for (const [field, value] of [['[data-setting-field=prof]', '25'], ['[data-setting-field=duree]', '50'], ['[data-setting=club]', 'Club de test']]) {
     await page.fill(field, value);
@@ -161,7 +139,6 @@ test('paramètres : affichage de l\'âge, du nitrox et des formations ; valeurs 
 
   await page.click('nav [data-screen=plongeurs]');
   assert.match(await tags(adult[0]), new RegExp(`${adult[1]} ans`), 'âge de tous');
-  assert.doesNotMatch(await tags(nitroxDiver), /Nitrox/, 'nitrox masqué');
   assert.doesNotMatch(await tags(traineeDiver), /→/, 'formation masquée');
 
   await page.click('nav [data-screen=sortie]');
@@ -217,7 +194,7 @@ test('données d\'exemple après « Supprimer tous les plongeurs » : sorties re
   await chooseInMenu(page, 'delete-all-divers');
   await page.click('.dialog [data-dialog=confirm]');
   await openSettings(page);
-  await page.click('[data-setting-name=ppo2][data-setting-choice="1.4"]');
+  await page.click('[data-setting-name=retard][data-setting-choice="15"]');
   await page.evaluate(() => { state.sites = [{ id: 'gab', nom: 'La Gabinière', prof: 25, bateau: '' }]; currentOuting().site = 'Ma sortie'; saveState(); });
 
   await page.click('nav [data-screen=plongeurs]');
@@ -229,6 +206,6 @@ test('données d\'exemple après « Supprimer tous les plongeurs » : sorties re
   await page.click('.action-bar [data-action=load-demo]');
   await page.click('.dialog [data-dialog=confirm]');
   await page.waitForFunction(() => state.divers.length === 29);
-  assert.deepEqual(await page.evaluate(() => [state.reglages.ppo2, state.sites.length]), [1.4, 1], 'paramètres et sites favoris gardés');
+  assert.deepEqual(await page.evaluate(() => [state.reglages.retard, state.sites.length]), [15, 1], 'paramètres et sites favoris gardés');
   assert.deepEqual(errors, []);
 });

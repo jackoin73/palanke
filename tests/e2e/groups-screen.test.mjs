@@ -17,15 +17,16 @@ test('smartphone : paramètres prévus résumés, « Modifier » les affiche', a
   const card = page.locator('.group-card').first();
   const depth = card.locator('[data-group-field=pp]');
   assert.ok(!(await depth.isVisible()), 'champs repliés');
-  assert.match(await card.locator('.group-plan-summary').innerText(), /Prévu : \d+ m · \d+ min · air/);
+  assert.match(await card.locator('.group-plan-summary').innerText(), /Prévu : \d+ m · \d+ min/);
+  assert.doesNotMatch(await card.locator('.group-plan-summary').innerText(), /air|nitrox/, 'nitrox retiré de l\'appli : pas de mélange');
 
   await card.locator('[data-action=toggle-group-plan]').click();
-  await page.locator('.group-card').first().locator('[data-group-field=gaz]').fill('32');
-  await page.locator('.group-card').first().locator('[data-group-field=gaz]').blur();
+  await page.locator('.group-card').first().locator('[data-group-field=pp]').fill('18');
+  await page.locator('.group-card').first().locator('[data-group-field=pp]').blur();
   assert.ok(await page.locator('.group-card').first().locator('[data-group-field=pp]').isVisible(), 'reste ouvert pendant la saisie');
   await page.locator('.group-card').first().locator('[data-action=toggle-group-plan]').click();
   assert.ok(!(await page.locator('.group-card').first().locator('[data-group-field=pp]').isVisible()));
-  assert.match(await page.locator('.group-card').first().locator('.group-plan-summary').innerText(), /nitrox 32 %/);
+  assert.match(await page.locator('.group-card').first().locator('.group-plan-summary').innerText(), /Prévu : 18 m/);
 
   // Palanquée ajoutée sans durée : champs ouverts pour la renseigner, et pas refermés en la saisissant.
   await page.evaluate(() => {
@@ -91,7 +92,7 @@ test('« À placer » : tout le monde placé, c\'est dit', async (t) => {
 test('ordinateur : paramètres prévus et réalisés toujours affichés, pas de résumé', async (t) => {
   const { page, errors } = await openGroups(t);
   const card = page.locator('.group-card').first();
-  for (const field of ['pp', 'dp', 'gaz', 'pr', 'dr', 'pl']) assert.ok(await card.locator(`[data-group-field=${field}]`).isVisible(), field);
+  for (const field of ['pp', 'dp', 'pr', 'dr', 'pl']) assert.ok(await card.locator(`[data-group-field=${field}]`).isVisible(), field);
   assert.ok(!(await card.locator('.group-plan-summary').isVisible()));
   assert.deepEqual(errors, []);
 });
