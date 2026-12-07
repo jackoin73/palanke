@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { load, P } from './load.mjs';
 
 const divers = [
-  P('Mf2', 'N4', { enc: 'MF2', nx: 'PNC' }), P('Mf1', 'N4', { enc: 'MF1' }), P('IniGp', 'N4', { enc: 'INI' }),
-  P('Ini', 'N3', { enc: 'INI' }), P('Gp', 'N4'), P('Gp2', 'N4'), P('Dp', 'N5', { nx: 'PNC' }),
+  P('Mf2', 'N4', { enc: 'MF2' }), P('Mf1', 'N4', { enc: 'MF1' }), P('IniGp', 'N4', { enc: 'INI' }),
+  P('Ini', 'N3', { enc: 'INI' }), P('Gp', 'N4'), P('Gp2', 'N4'), P('Dp', 'N5'),
   P('N3a', 'N3'), P('N3b', 'N3'), P('N2a', 'N2'), P('N2b', 'N2'), P('N2jeune', 'N2', { dn: '2010-03-01' }),
-  P('N1a', 'N1'), P('N1b', 'N1'), P('N1pa12', 'N1', { ext: ['PA12'] }), P('Pn', 'N2', { nx: 'PN' }),
+  P('N1a', 'N1'), P('N1b', 'N1'), P('N1pa12', 'N1', { ext: ['PA12'] }), P('N2c', 'N2'),
   P('Deb', 'DEB'), P('ElN2', 'N1', { form: 'N2' }), P('ElN4', 'N3', { form: 'N4' }), P('Caci', 'N2', { caci: '2026-01-01' }),
 ];
 const R = load({ divers });
@@ -64,20 +64,14 @@ test('enseignement : niveau E selon l\'espace (III-16a), formation N4 : E3 à 40
   ko(R.errors('BAP', 'Ini', ['Deb'], 10), /6 m maximum/);
 });
 
-test('nitrox (III-17, A322-92)', () => {
-  ok(R.errors('PE', 'Mf2', ['Pn'], 30, 32));
-  ko(R.errors('PE', 'Gp', ['Pn'], 30, 32), /PN-C requis/, 'encadrant non PN-C');
-  ko(R.errors('PE', 'Mf2', ['N2a'], 30, 32), /pas d'aptitude nitrox/);
-  ko(R.errors('PE', 'Mf2', ['Pn'], 20, 50), /PN limité à 40 %/);
-  ko(R.errors('PE', 'Mf2', ['Pn'], 40, 36), /PpO₂/, 'PpO2 > 1,6');
-  ko(R.errors('BAP', 'Ini', ['Deb'], 6, 32), /E2 \+ PN-C/, 'baptême nitrox');
-});
-
-test('nitrox confirmé à partir du N2 (FFESSM)', () => {
-  assert.equal(R.isNitroxAllowed('N1', 'PNC'), false); assert.equal(R.isNitroxAllowed('N1', 'PN'), true); assert.equal(R.isNitroxAllowed('N2', 'PNC'), true);
-  assert.equal(R.canTrainNitrox(P('a', 'N1')), true, 'N1 peut se former au PN');
-  assert.equal(R.canTrainNitrox(P('b', 'N1', { nx: 'PN' })), false, 'N1 PN ne peut pas se former au PN-C');
-  assert.equal(R.canTrainNitrox(P('c', 'N2', { nx: 'PN' })), true);
+test('nitrox retiré de l\'appli : un ancien mélange enregistré ne change aucun contrôle', () => {
+  const oldNitrox = { gaz: 32 };
+  ok(R.errors('PE', 'Gp', ['N2c'], 34, oldNitrox), 'encadrant et plongeur sans aptitude nitrox');
+  ok(R.errors('BAP', 'Ini', ['Deb'], 6, oldNitrox), 'baptême par E1');
+  ko(R.errors('PE', 'Mf2', ['N3a', 'N3b', 'N2a', 'N2b', 'Gp'], 45, oldNitrox), /pas de plongeur supplémentaire au-delà de 40 m/);
+  const s = R.sortie;
+  s.dp = R.by('Dp'); s.parts = { [s.dp]: 'PE' }; s.pals = [{ t: 'PE', g: null, m: [], gaz: 32 }];
+  ok(R.checkOuting(s).filter(v => v.isBlocking).map(v => v.message), 'DP N5 sans aptitude nitrox');
 });
 
 test('CACI expiré et 60 m max', () => {
@@ -87,13 +81,11 @@ test('CACI expiré et 60 m max', () => {
 
 test('directeur de plongée (III-15a)', () => {
   const s = R.sortie, dp = n => { s.dp = R.by(n); s.parts = { [s.dp]: 'PE' }; return R.checkOuting(s).filter(v => v.isBlocking).map(v => v.message); };
-  s.pals = [{ t: 'PE', g: null, m: [], gaz: 21 }];
+  s.pals = [{ t: 'PE', g: null, m: [] }];
   ok(dp('Dp'), 'N5 en exploration');
   ko(dp('Gp'), /N5, MF1 ou MF2/);
-  s.pals.push({ t: 'ENS', g: null, m: [], gaz: 21 });
+  s.pals.push({ t: 'ENS', g: null, m: [] });
   ko(dp('Dp'), /MF1 minimum/, 'N5 avec enseignement');
-  s.pals = [{ t: 'PE', g: null, m: [], gaz: 32 }];
-  ko(dp('Mf1'), /PN-C/, 'DP non PN-C en nitrox');
   s.dp = R.by('Dp'); s.parts = {};
   ko(R.checkOuting(s).filter(v => v.isBlocking).map(v => v.message), /absent/, 'DP absent');
 });
@@ -162,9 +154,9 @@ test('messages de non-conformité sans citation d\'article', () => {
   const s = R.sortie;
   const messages = [
     R.errors('PE', 'Mf2', ['N3a'], 65), R.errors('PA', null, ['N2a', 'N2b', 'N3a', 'N3b'], 20),
-    R.errors('PA', null, ['N2jeune', 'N3a'], 40), R.errors('PE', 'Mf2', ['Pn'], 40, 36), R.errors('PE', null, ['Deb'], 6),
+    R.errors('PA', null, ['N2jeune', 'N3a'], 40), R.errors('ENS', 'Mf1', ['ElN4'], 50), R.errors('PE', null, ['Deb'], 6),
   ].flat();
-  s.dp = R.by('Gp'); s.parts = { [s.dp]: 'PE' }; s.pals = [{ t: 'ENS', g: null, m: [], gaz: 32 }];
+  s.dp = R.by('Gp'); s.parts = { [s.dp]: 'PE' }; s.pals = [{ t: 'ENS', g: null, m: [] }];
   messages.push(...R.checkOuting(s).map(f => f.message));
   assert.ok(messages.length >= 8, `${messages.length} messages`);
   for (const message of messages) assert.doesNotMatch(message, /\bart\.|annexe|A322|III-\d/, message);
@@ -184,18 +176,5 @@ test('âge : le jour de l\'anniversaire, quel que soit le fuseau horaire (métro
   } finally {
     if (previousZone === undefined) delete process.env.TZ;
     else process.env.TZ = previousZone;
-  }
-});
-
-test('PpO₂ maximale choisie par le DP : profondeur max au nitrox plus faible, jamais au-delà de 1,6 bar', () => {
-  try {
-    R.setSettings({ ppo2: 1.4 });
-    ko(R.errors('PE', 'Mf2', ['Pn'], 34, 32), /Nitrox 32 % : 33 m max \(PpO₂ 1,4 bar\)/, '1,4 bar : 33 m au nitrox 32 %');
-    ok(R.errors('PE', 'Mf2', ['Pn'], 33, 32), '33 m au nitrox 32 % sous 1,4 bar');
-    R.setSettings({ ppo2: 2 });
-    ok(R.errors('PE', 'Mf2', ['Pn'], 40, 32), 'valeur hors choix : 1,6 bar (40 m au nitrox 32 %)');
-    ko(R.errors('PE', 'Mf2', ['Pn'], 41, 32), /40 m max \(PpO₂ 1,6 bar\)/, 'jamais au-delà de 1,6 bar');
-  } finally {
-    R.setSettings({});
   }
 });

@@ -33,7 +33,7 @@ export function load({ divers, date = '2026-12-05', prof = 40, dp = '' }) {
   }
   vm.runInContext(
     `globalThis.api = {
-      aptitudes, isNitroxAllowed, canTrainNitrox, ageAt, canGuideAt, requiredTeacherLevel, activitiesFor,
+      aptitudes, ageAt, canGuideAt, requiredTeacherLevel, activitiesFor,
       checkGroup, checkOuting, generateGroups, completeGroups, unplacedParticipants, groupKind, reachableDepth,
       setDivers: (divers) => { testDivers = divers; },
       setSettings: (settings) => { testSettings = settings; },
@@ -52,11 +52,11 @@ export function load({ divers, date = '2026-12-05', prof = 40, dp = '' }) {
    * @param {?string} leader nom de l'encadrant
    * @param {string[]} members noms des plongeurs
    * @param {number} depth profondeur prévue
-   * @param {number} [oxygen] % d'O₂
+   * @param {Object} [extra] autres champs de la palanquée (ex. un ancien champ enregistré)
    */
-  api.errors = (type, leader, members, depth, oxygen = 21) =>
+  api.errors = (type, leader, members, depth, extra = {}) =>
     api
-      .checkGroup({ t: type, g: leader && by(leader), m: members.map(by), pp: depth, dp: 45, gaz: oxygen }, sortie)
+      .checkGroup({ t: type, g: leader && by(leader), m: members.map(by), pp: depth, dp: 45, ...extra }, sortie)
       .filter((finding) => finding.isBlocking)
       .map((finding) => finding.message);
   api.sortie = sortie;
@@ -73,9 +73,7 @@ export const P = (nom, niv, options = {}) => ({
   niv,
   enc: '',
   ext: [],
-  nx: '',
   form: '',
-  fnx: false,
   dn: '1980-01-01',
   caci: '2030-01-01',
   ...options,

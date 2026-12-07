@@ -24,16 +24,13 @@ test('sortie : la date ne peut pas être effacée (contrôle du CACI), pas de no
   assert.deepEqual(errors, []);
 });
 
-test('palanquée : profondeur, durée et O₂ impossibles refusés', async (t) => {
+test('palanquée : profondeur impossible refusée, pas de champ O₂', async (t) => {
   const { page, errors } = await open(t);
   await page.click('[data-action=generate]');
   const card = '.group-card >> nth=0 >> ';
   await type(page, card + '[data-group-field=pp]', '-3');
   assert.equal(await page.inputValue(card + '[data-group-field=pp]'), '');
-  await type(page, card + '[data-group-field=gaz]', '15');
-  assert.equal(await page.inputValue(card + '[data-group-field=gaz]'), '21', 'moins de 21 % : air');
-  await type(page, card + '[data-group-field=gaz]', '32');
-  assert.equal(await page.inputValue(card + '[data-group-field=gaz]'), '32');
+  assert.equal(await page.locator(card + '[data-group-field=gaz]').count(), 0, 'nitrox retiré de l\'appli : pas de mélange à saisir');
   assert.deepEqual(errors, []);
 });
 

@@ -17,18 +17,18 @@ Implémentation : [`src/js/rules.js`](../src/js/rules.js) — chaque règle est 
 
 Initiateur = **E1** · Initiateur + GP = **E2** · MF1 = **E3** · MF2 = **E4**. GP / P4 = guide de palanquée.
 
-## Exploration (annexe III-16b, III-17c au nitrox)
+## Exploration (annexe III-16b)
 
 | Espace | Encadrant | Encadrés | Autonomie |
 |---|---|---|---|
 | 0-6 m | E1 ou GP | 4 (+1) | — |
 | 0-12 / 0-20 m | E2 ou GP | 4 (+1) | 3 max |
 | 0-40 m | E3 ou GP | 4 (+1) | 3 max |
-| 0-60 m | **E4** | 4 (+1 au nitrox seulement) | 3 max |
+| 0-60 m | **E4** | 4 | 3 max |
 
 (+1) : plongeur supplémentaire au minimum GP / P4.
 
-## Enseignement (annexe III-16a, III-17b au nitrox)
+## Enseignement (annexe III-16a)
 
 | Espace | Enseignant | Élèves |
 |---|---|---|
@@ -45,20 +45,17 @@ Initiateur = **E1** · Initiateur + GP = **E2** · MF1 = **E3** · MF2 = **E4**.
 
 PA-12 / PA-20 : 16 ans minimum · PA-40 : 17 ans · PA-60 : majeur. 2 à 3 plongeurs.
 
-## Nitrox (art. A322-92, A322-95, annexes III-17)
+## Nitrox : non géré
 
-- PN : mélanges ≤ 40 % d'O₂ ; au-delà : PN-C.
-- L'encadrant doit être PN-C ; enseignement et baptême au nitrox : **E2 + PN-C** minimum.
-- PpO₂ max 1,6 bar ; 60 m max. Le DP peut choisir une PpO₂ maximale plus prudente dans les **Paramètres**
-  (1,2 à 1,6 bar, jamais au-delà) : la profondeur max contrôlée est alors `⌊(PpO₂ / part d'O₂ − 1) × 10⌋`
-  (ex. nitrox 32 % : 40 m à 1,6 bar, 33 m à 1,4 bar).
-- PN accessible dès le N1 ; **PN-C** (et sa formation) **à partir du N2** (conditions d'accès FFESSM).
+Choix de l'utilisateur : l'appli ne gère que la plongée **à l'air** (60 m max, art. A322-76). Pas d'aptitude
+nitrox des plongeurs, pas de mélange sur les palanquées, pas de contrôle nitrox (art. A322-92, A322-95,
+annexes III-17) : le DP les vérifie lui-même s'il organise une plongée au nitrox. Les champs nitrox des
+anciennes sauvegardes (`nx`, `fnx`, `gaz`, paramètres `ppo2` et `nitrox`) sont ignorés au chargement.
 
 ## Directeur de plongée (art. A322-72, annexe III-15a)
 
 - Exploration : N5 (ou MF1 / MF2).
 - Dès qu'il y a de l'enseignement (y compris baptême) : MF1 minimum.
-- Plongée au nitrox : DP PN-C.
 - La fiche de sécurité (noms, aptitudes, fonctions, paramètres prévus et réalisés) est conservée un an.
 
 ## Choix d'interprétation
@@ -73,7 +70,6 @@ PA-12 / PA-20 : 16 ans minimum · PA-40 : 17 ans · PA-60 : majeur. 2 à 3 plong
   - guides choisis selon la profondeur à laquelle ils peuvent guider (un GP avant un Initiateur).
 - Le générateur ne propose que des palanquées **conformes** : un plongeur qui ne peut pas être placé légalement (CACI expiré, encadrant ou enseignant manquant) reste « À placer », au DP de décider. « Compléter » applique la même logique aux seuls plongeurs non placés : ils rejoignent d'abord une palanquée existante qui a de la place (sans en changer la nature ni la profondeur, et en la gardant conforme), ou en redeviennent l'encadrant s'il lui manque ; sinon de nouvelles palanquées sont créées.
 
-- Nitrox dans l'espace 0-6 m (absent des tableaux) : traité comme 0-12 m.
 - Initiateur ouvert à partir du N2 (règle d'accès FFESSM, absente du Code du sport).
 - Le DP peut toujours passer outre une règle bloquante (« dérogation DP ») : elle est inscrite sur la fiche.
 - Alerte « Sortie prévue dépassée » (choix de l'appli, pas une règle du Code du sport) : palanquée encore à l'eau

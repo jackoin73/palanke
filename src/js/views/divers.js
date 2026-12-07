@@ -13,15 +13,14 @@
 const teacherLabel = (diver) => (aptitudes(diver).teacherLevel ? 'E' + aptitudes(diver).teacherLevel : '');
 
 /**
- * Résumé des aptitudes pour la fiche de sécurité, ex. « PE-40 / PA-20 / PN / E2 ».
+ * Résumé des aptitudes pour la fiche de sécurité, ex. « PE-40 / PA-20 / E2 ».
  * @param {Diver} diver
  */
 function aptitudeSummary(diver) {
   const { pe, pa, teacherLevel, isGuide } = aptitudes(diver);
   const autonomy = pa ? ' / PA-' + pa : '';
-  const nitrox = diver.nx ? ' / ' + diver.nx : '';
   const supervision = teacherLevel ? ' / E' + teacherLevel : isGuide ? ' / GP' : '';
-  return `PE-${pe}${autonomy}${nitrox}${supervision}`;
+  return `PE-${pe}${autonomy}${supervision}`;
 }
 
 /**
@@ -49,19 +48,16 @@ function ageTag(diver) {
 }
 
 /**
- * Étiquettes complètes : niveau, qualifications, nitrox, âge, formation en cours (nitrox, âge et formation
+ * Étiquettes complètes : niveau, qualifications, âge, formation en cours (âge et formation
  * selon les paramètres d'affichage).
  * @param {Diver} diver
  */
 function diverTags(diver) {
   const settings = currentSettings();
-  const trainings = [diver.form, diver.fnx && 'Nitrox'].filter(Boolean).join(', ');
-  const nitrox = diver.nx === 'PNC' ? 'Nitrox conf.' : diver.nx ? 'Nitrox' : '';
   const details = [
     (diver.ext || []).join(' '),
-    settings.nitrox ? nitrox : '',
     ageTag(diver),
-    trainings && settings.formation ? '→ ' + trainings : '',
+    diver.form && settings.formation ? '→ ' + diver.form : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -132,7 +128,7 @@ let editedDiver = null;
  * @param {string} [diverId]
  */
 function openDiverEditor(diverId) {
-  const blank = { id: newId(), nom: '', prenom: '', niv: 'N1', enc: '', ext: [], nx: '', form: '', fnx: false, dn: '', caci: '', tel: '' };
+  const blank = { id: newId(), nom: '', prenom: '', niv: 'N1', enc: '', ext: [], form: '', dn: '', caci: '', tel: '' };
   editedDiver = deepCopy(findDiver(diverId) || blank);
   editedDiver._new = !diverId;
   renderDiverEditor();
@@ -165,7 +161,7 @@ function renderDiverEditor() {
     modal.className = 'modal';
     document.body.append(modal);
   }
-  // Redessinée à chaque choix (niveau, nitrox…) : elle garde sa position de défilement.
+  // Redessinée à chaque choix (niveau, qualification…) : elle garde sa position de défilement.
   const scrollTop = modal.querySelector('.editor-body')?.scrollTop ?? 0;
 
   const extras = EXTRA_QUALIFICATIONS[diver.niv];
@@ -180,19 +176,9 @@ function renderDiverEditor() {
     ? `<label>Qualification d'enseignant</label>${segmentedButtons({ '': 'Aucune', INI: 'Initiateur' }, diver.enc, 'data-teaching')} <small>${diver.enc ? '→ ' + teacherLabel(diver) : ''}</small>`
     : '';
 
-  const nitroxOptions = { '': 'Non', PN: 'PN (≤ 40 %)', PNC: 'PN-C confirmé' };
-  const nitroxField =
-    diver.niv !== 'DEB'
-      ? `<label>Nitrox</label>${segmentedButtons(nitroxOptions, diver.nx, 'data-nitrox', (key) => !isNitroxAllowed(diver.niv, key))}`
-      : '';
-
   const trainings = trainingOptions(diver);
   const trainingField = trainings.length
     ? `<label>En formation vers</label>${segmentedButtons({ '': 'Rien', ...Object.fromEntries(trainings.map((code) => [code, code])) }, diver.form, 'data-training')}`
-    : '';
-
-  const nitroxTrainingField = canTrainNitrox(diver)
-    ? `<label class="checkbox"><input type="checkbox" data-diver-field="fnx" ${diver.fnx ? 'checked' : ''}>En formation ${diver.nx === 'PN' ? 'Nitrox confirmé' : 'Nitrox'}</label>`
     : '';
 
   const deleteButton = diver._new ? '' : `<button data-action="delete-diver" style="color:var(--error);border-color:var(--error)">Supprimer</button>`;
@@ -202,9 +188,7 @@ function renderDiverEditor() {
 <label>Niveau</label>${segmentedButtons(DISPLAY_LEVEL_LABELS, displayLevel(diver), 'data-level')}
 ${extrasField}
 ${teachingField}
-${nitroxField}
 ${trainingField}
-${nitroxTrainingField}
 <div class="fields"><div><label>CACI valide jusqu'au</label><input type="date" data-diver-field="caci" value="${escapeHtml(diver.caci)}"></div><div><label>Téléphone</label><input type="tel" data-diver-field="tel" value="${escapeHtml(diver.tel)}"></div></div>
 <div class="fields"><div><label>Date de naissance</label><input type="date" data-diver-field="dn" value="${escapeHtml(diver.dn)}"></div></div></div>
 <div class="row editor-actions">${deleteButton}<span class="spacer"></span><button data-action="close-editor">Annuler</button><button class="dark" data-action="save-diver">Enregistrer</button></div></div>`;
@@ -213,7 +197,7 @@ ${nitroxTrainingField}
 
 /**
  * Change le niveau affiché (N1…N5, MF1, MF2) en gardant le reste de la fiche cohérent :
- * un MF est au moins N4, et les qualifications, formations et nitrox impossibles sont retirés.
+ * un MF est au moins N4, et les qualifications et formations impossibles sont retirés.
  * @param {string} levelKey clé de DISPLAY_LEVEL_LABELS
  */
 function setEditedLevel(levelKey) {
@@ -230,22 +214,12 @@ function setEditedLevel(levelKey) {
   diver.ext = diver.ext.filter((code) => allowedExtras.includes(code));
   if (!isTeachingAllowed(diver.niv, diver.enc)) diver.enc = '';
   if (diver.form && !NEXT_LEVEL[diver.niv].includes(diver.form) && !allowedExtras.includes(diver.form)) diver.form = '';
-  if (diver.niv === 'DEB') diver.nx = '';
-  if (!isNitroxAllowed(diver.niv, diver.nx)) diver.nx = 'PN';
-  if (!canTrainNitrox(diver)) diver.fnx = false;
   renderDiverEditor();
 }
 
 /** @param {''|'INI'} teaching */
 function setEditedTeaching(teaching) {
   editedDiver.enc = teaching;
-  renderDiverEditor();
-}
-
-/** @param {''|'PN'|'PNC'} nitrox */
-function setEditedNitrox(nitrox) {
-  editedDiver.nx = nitrox;
-  if (!canTrainNitrox(editedDiver)) editedDiver.fnx = false;
   renderDiverEditor();
 }
 

@@ -201,17 +201,16 @@ function keepGroupPlanAsShown(group) {
 }
 
 /**
- * Paramètres prévus (profondeur, durée, O₂). Sur téléphone, un résumé « Prévu : 40 m · 45 min · air » avec
+ * Paramètres prévus (profondeur, durée). Sur téléphone, un résumé « Prévu : 40 m · 45 min » avec
  * « Modifier » remplace les champs une fois remplis (voir .group-plan dans app.css).
  */
 function renderGroupPlan(group) {
   const isOpen = isGroupPlanShown(group);
-  const gas = +group.gaz > 21 ? `nitrox ${group.gaz} %` : 'air';
-  const summary = [group.pp === '' ? 'profondeur ?' : `${group.pp} m`, group.dp === '' ? 'durée ?' : `${group.dp} min`, gas].join(' · ');
+  const summary = [group.pp === '' ? 'profondeur ?' : `${group.pp} m`, group.dp === '' ? 'durée ?' : `${group.dp} min`].join(' · ');
   return (
     `<div class="group-plan-summary only-on-phone"><span>Prévu : <b>${escapeHtml(summary)}</b></span>` +
     `<button data-action="toggle-group-plan" aria-expanded="${isOpen}">${isOpen ? 'Fermer' : 'Modifier'}</button></div>` +
-    `<div class="group-params group-plan ${isOpen ? 'open' : ''}">${groupInput(group, 'pp', 'Prof. prévue')}${groupInput(group, 'dp', 'Durée prévue')}${groupInput(group, 'gaz', 'O₂ %')}</div>`
+    `<div class="group-params group-plan ${isOpen ? 'open' : ''}">${groupInput(group, 'pp', 'Prof. prévue')}${groupInput(group, 'dp', 'Durée prévue')}</div>`
   );
 }
 

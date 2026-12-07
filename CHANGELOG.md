@@ -1,5 +1,10 @@
 # Changelog
 
+## Non publié
+
+### Retiré
+- **Nitrox** : l'appli ne gère plus que la plongée à l'air. Plus de choix nitrox (PN / PN-C) ni de « formation nitrox » sur la fiche d'un plongeur, plus de champ « O₂ % » sur les palanquées, plus de réglages PpO₂ maximale et affichage du nitrox dans les Paramètres, plus de contrôles nitrox. Les informations nitrox des anciennes sauvegardes sont ignorées.
+
 ## [1.1.0] – 2026-12-05
 
 ### Nouveautés

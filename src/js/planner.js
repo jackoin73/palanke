@@ -64,7 +64,6 @@ function newGroup(type, leader, members, depth, duration = 45) {
     m: members.map((diver) => diver.id),
     pp: depth,
     dp: duration,
-    gaz: 21,
     hi: '',
     hs: '',
     pr: '',
@@ -212,7 +211,7 @@ function planGroups(outing, divers, existingGroups = []) {
 
   /** Classement des encadrants : le niveau d'enseignant prime, puis la qualification de guide. */
   const supervisionScore = (diver) => aptitudes(diver).teacherLevel * 10 + aptitudes(diver).isGuide;
-  const isAvailableTeacher = (diver) => aptitudes(diver).teacherLevel && !diver.form && !diver.fnx;
+  const isAvailableTeacher = (diver) => aptitudes(diver).teacherLevel && !diver.form;
   const canSupervise = (diver) => aptitudes(diver).isGuide || aptitudes(diver).teacherLevel;
   const autonomousDepth = (diver) => maxAutonomousDepth(diver, outing.date);
 
@@ -243,7 +242,7 @@ function planGroups(outing, divers, existingGroups = []) {
   //    n'est pas renseignée, par niveau (pas de débutant avec un N2).
   const studentsByTraining = new Map();
   for (const student of trainees.filter((d) => !isAvailableTeacher(d))) {
-    const training = student.form || (student.fnx ? 'NX' : `niveau ${student.niv}`);
+    const training = student.form || `niveau ${student.niv}`;
     if (!studentsByTraining.has(training)) studentsByTraining.set(training, []);
     studentsByTraining.get(training).push(student);
   }
