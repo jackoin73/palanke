@@ -16,15 +16,23 @@ Vanilla JS, **aucun build, aucune dépendance runtime** : garder ça.
 - Numéros : la prod affiche la version de `package.json` ; dev affiche `X.Y.Z+dev.N` (dernière étiquette `vX.Y.Z` + N commits de dev depuis), calculé au déploiement par `scripts/version.mjs` dans `js/version.js`. Rien à faire à la main : il suffit d'étiqueter chaque release (`gh release create`).
 - Les deux sont protégées par des rulesets (PR obligatoire + check « Lint et tests »). Ne jamais modifier rulesets ni réglages de sécurité : c'est à l'utilisateur.
 
+## Issues et taille des PR
+Pourquoi ces règles : `docs/WORKFLOW.md`.
+- **Toute idée, bug ou règle à vérifier devient une issue** (modèles dans `.github/ISSUE_TEMPLATE/` : idée, bug, règle). Une idée évoquée en conversation et non traitée tout de suite : proposer d'ouvrir l'issue. Avant de proposer une idée, chercher dans les issues **fermées** : une idée refusée y est (*not planned* / `wontfix`) avec la raison ; ne pas la reproposer.
+- Idée refusée par l'utilisateur : fermer l'issue en *not planned* avec la raison en commentaire.
+- **Une PR = une issue = un seul changement.** Viser **moins de 300 lignes modifiées hors tests** ; au-delà, découper en PR successives qui laissent chacune `dev` fonctionnel (préparation sans effet visible, puis fonctionnalité, puis finitions). Ne pas glisser de changement sans rapport dans une PR : ouvrir une issue à la place.
+- Issue trop grosse : issue parent avec une liste de cases (`- [ ] #13`) vers des issues plus petites.
+
 ## Workflow quotidien
-1. `git switch dev && git pull`, puis branche `feat/…`, `fix/…`, `regles/…`, `docs/…`, `chore/…`.
+1. Partir d'une issue (la créer au besoin). `git switch dev && git pull`, puis branche `feat/…`, `fix/…`, `regles/…`, `docs/…`, `chore/…` (avec le numéro de l'issue : `feat/12-import-csv`).
 2. **Un commit par changement logique**, message court en français à l'impératif. **Aucune ligne Co-Authored-By** ni mention « Generated with Claude Code » (commits et PR).
 3. Avant chaque commit : `npm run check` ; si l'interface change : `npm run test:e2e`.
    - **Tests à jour et toujours verts** : chaque règle ou fonctionnalité ajoutée ou modifiée a son test (unitaire dans `tests/unit/`, parcours dans `tests/e2e/`).
    - **Ne jamais modifier ni supprimer une assertion existante pour faire passer un changement.** Seule exception : une nouvelle fonctionnalité l'impose, et l'utilisateur l'a explicitement validé ; le signaler alors dans la PR.
 4. Ajouter une ligne dans `CHANGELOG.md` sous « Non publié » si le changement est visible.
-5. Pousser, `gh pr create --base dev`, CI verte → `gh pr merge --squash --delete-branch`.
-6. Dire à l'utilisateur de tester sur /palanke/dev/.
+5. Pousser, `gh pr create --base dev` en remplissant le modèle `.github/pull_request_template.md` (« Issue #N », ce qui change, pour tester, vérifications). CI verte → `gh pr merge --squash --delete-branch`.
+6. **Fermer l'issue** (`gh issue close N --comment "Fait dans #PR"`) : « Closes #N » ne ferme rien automatiquement, nos PR visent `dev` et non la branche par défaut.
+7. Dire à l'utilisateur de tester sur /palanke/dev/.
 
 ## Release (uniquement quand l'utilisateur le demande)
 1. Sur une branche `release/vX.Y.Z` depuis `dev` : version dans `package.json`, section « Non publié » du CHANGELOG renommée `[X.Y.Z] – date`. PR vers `dev`, fusion.

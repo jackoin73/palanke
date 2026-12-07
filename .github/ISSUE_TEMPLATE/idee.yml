@@ -1,0 +1,27 @@
+name: Idée ou amélioration
+description: Une fonctionnalité, une amélioration d'ergonomie, une piste à garder pour plus tard.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Besoin
+      description: Quel problème rencontre le directeur de plongée (ou le plongeur) ? Dans quelle situation ?
+      placeholder: "Sur le bateau, je dois… et c'est pénible parce que…"
+    validations:
+      required: true
+  - type: textarea
+    id: proposition
+    attributes:
+      label: Proposition
+      description: Ce que l'appli pourrait faire. Une esquisse suffit.
+  - type: textarea
+    id: hors-perimetre
+    attributes:
+      label: Hors périmètre
+      description: Ce que cette issue ne couvre pas (utile pour garder la PR petite).
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Liens, captures, idées écartées et pourquoi.
