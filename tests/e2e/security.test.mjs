@@ -77,3 +77,31 @@ test('politique de sécurité : un attribut onerror inséré dans la page ne s\'
   assert.ok(violations.length, 'bloqué par la politique de sécurité');
   assert.deepEqual(errors, []);
 });
+
+test('tous les écrans : ni balise ni entité HTML affichées comme du texte (rien d\'échappé deux fois)', async (t) => {
+  const { page, errors } = await open(t);
+  await page.click('[data-action=generate]');
+  // Caractères échappés par le gabarit html`…` : affichés tels quels, une seule fois échappés.
+  await page.evaluate(() => {
+    const outing = currentOuting();
+    const diver = state.divers.find((other) => outing.pals.some((group) => group.m.includes(other.id) || group.g === other.id));
+    diver.nom = "D'Artagnan & Cie";
+    outing.site = 'Roche "Rouge" & Co';
+    render();
+  });
+  const leaked = /<\/?[a-z][^>]*>|&(amp|lt|gt|quot|#39);/i;
+  const visibleText = () => page.evaluate(() => document.body.innerText);
+  for (const screen of ['sortie', 'palanquees', 'fiche', 'plongeurs']) {
+    await page.click(`nav [data-screen=${screen}]`);
+    assert.doesNotMatch(await visibleText(), leaked, `écran ${screen}`);
+  }
+  assert.match(await visibleText(), /D'ARTAGNAN & CIE/);
+  await page.click('.list-row[data-action=edit-diver]');
+  assert.doesNotMatch(await visibleText(), leaked, 'fiche d\'un plongeur');
+  await page.click('[data-action=close-editor]');
+  await page.click('nav [data-action=open-menu]');
+  assert.doesNotMatch(await visibleText(), leaked, 'menu');
+  await page.click('.action-menu [data-action=open-settings]');
+  assert.doesNotMatch(await visibleText(), leaked, 'paramètres');
+  assert.deepEqual(errors, []);
+});
