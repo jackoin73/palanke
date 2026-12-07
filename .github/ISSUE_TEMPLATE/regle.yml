@@ -1,0 +1,32 @@
+name: Règle réglementaire
+description: Une règle du Code du sport ou de la FFESSM à ajouter, corriger ou préciser.
+labels: [règles]
+body:
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Article, annexe ou texte fédéral, avec sa date.
+      placeholder: "Code du sport, art. A322-77 ; annexe III-14"
+    validations:
+      required: true
+  - type: textarea
+    id: regle
+    attributes:
+      label: Ce que dit le texte
+      description: Citation ou résumé fidèle.
+    validations:
+      required: true
+  - type: textarea
+    id: ecart
+    attributes:
+      label: Ce que fait l'appli aujourd'hui
+      description: L'écart constaté, avec un exemple de palanquée si possible.
+  - type: textarea
+    id: cas
+    attributes:
+      label: Cas à tester
+      description: Exemples à transformer en tests unitaires (tests/unit/rules.test.mjs).
+      placeholder: |
+        - N2 + N2 à 25 m, sans GP → refusé
+        - …
