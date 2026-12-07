@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — constitution automatique des palanquées.
  *
@@ -210,7 +211,7 @@ function planGroups(outing, divers, existingGroups = []) {
   const leftovers = [];
 
   /** Classement des encadrants : le niveau d'enseignant prime, puis la qualification de guide. */
-  const supervisionScore = (diver) => aptitudes(diver).teacherLevel * 10 + aptitudes(diver).isGuide;
+  const supervisionScore = (diver) => aptitudes(diver).teacherLevel * 10 + Number(aptitudes(diver).isGuide);
   const isAvailableTeacher = (diver) => aptitudes(diver).teacherLevel && !diver.form;
   const canSupervise = (diver) => aptitudes(diver).isGuide || aptitudes(diver).teacherLevel;
   const autonomousDepth = (diver) => maxAutonomousDepth(diver, outing.date);
@@ -343,6 +344,7 @@ function planGroups(outing, divers, existingGroups = []) {
     // Un élève rejoint une formation comme élève ; les autres une exploration ; un enseignant peut aussi
     // redevenir le moniteur d'une formation qui n'en a plus.
     const isStudent = outing.parts[diver.id] === 'ENS' && !isAvailableTeacher(diver);
+    /** @type {{asLeader: Array<'PE'|'ENS'>, asMember: Array<'PE'|'ENS'>}} */
     const roles = isStudent
       ? { asLeader: [], asMember: ['ENS'] }
       : { asLeader: aptitudes(diver).teacherLevel ? ['ENS', 'PE'] : ['PE'], asMember: ['PE'] };

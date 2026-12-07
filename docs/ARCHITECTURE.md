@@ -85,9 +85,10 @@ rien n'est compilé, `src/` reste publié tel quel.
 
 - Un fichier n'est vérifié que s'il commence par `// @ts-check` : on l'ajoute fichier par fichier, en corrigeant
   ses erreurs dans la même PR. Les fichiers pas encore vérifiés servent quand même à connaître les types.
-- Fichiers vérifiés : `version.js`, `pdf-fonts.js`, `pdf.js`, `dialog.js`, `state.js`, `backup.js`, `menu.js`,
-  `sheet-pdf.js`, `drag-drop.js`, `app.js`. Restent : `utils.js`, `rules.js`, `planner.js`, `data.js`,
-  `events.js` et `views/*`.
+- Tous les fichiers de `src/js` sont vérifiés ; un nouveau fichier commence aussi par `// @ts-check`
+  (le lint le vérifie).
+- Données lues d'un fichier ou d'une ancienne version (`data.js`) : typées `*` tant qu'elles ne sont pas
+  nettoyées, puis avec leur type (`Diver`, `Group`…) une fois vérifiées.
 - Quand TypeScript ne peut pas deviner le type d'un élément de la page, on le précise par une conversion
   JSDoc : `/** @type {HTMLElement} */ (element)`.
 - Dans VS Code, les erreurs s'affichent directement dans l'éditeur.

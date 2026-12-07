@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — gestion des clics et des saisies.
  *
@@ -21,7 +22,7 @@ const AFTER = {
 /**
  * Actions des éléments `data-action`. Chacune reçoit le contexte du clic et renvoie une valeur de AFTER
  * (ou une promesse de cette valeur, pour les actions qui demandent confirmation).
- * @type {Object<string, (ctx: {outing?: Outing, group?: Group, data: DOMStringMap}) => string>}
+ * @type {Object<string, (ctx: {outing?: Outing, group?: Group, data: DOMStringMap}) => (string|Promise<string>)>}
  */
 const CLICK_ACTIONS = {
   // Menu (js/menu.js) et paramètres (js/views/settings.js)
@@ -245,7 +246,8 @@ function after(result) {
 
 document.addEventListener('click', (event) => {
   if (ignoreNextClick) return; // clic émis par le navigateur juste après un glisser-déposer
-  const element = event.target.closest('button, [data-action]');
+  const target = /** @type {Element} */ (event.target);
+  const element = /** @type {?HTMLElement} */ (target.closest('button, [data-action]'));
   if (!element) return;
   const data = element.dataset;
   const outing = currentOuting();
@@ -254,18 +256,18 @@ document.addEventListener('click', (event) => {
   if (choice) return after(choice);
 
   // Un clic dans un champ ou une case à cocher d'une zone cliquable (carte de palanquée) n'est pas un clic sur la zone.
-  const clickedInField = event.target.closest('input, label') && !event.target.closest('button');
+  const clickedInField = target.closest('input, label') && !target.closest('button');
   if (element.matches('input, label') || clickedInField) return;
 
   const action = CLICK_ACTIONS[data.action];
   if (!action) return;
-  const groupElement = element.closest('[data-group-id]');
+  const groupElement = /** @type {?HTMLElement} */ (element.closest('[data-group-id]'));
   const group = groupElement && outing ? findGroup(outing, groupElement.dataset.groupId) : undefined;
   after(action({ outing, group, data }));
 });
 
 document.addEventListener('change', (event) => {
-  const field = event.target;
+  const field = /** @type {HTMLInputElement} */ (event.target);
   const data = field.dataset;
   const outing = currentOuting();
   const value = field.type === 'checkbox' ? field.checked : field.value;
@@ -291,12 +293,12 @@ document.addEventListener('change', (event) => {
   if (data.setting) {
     state[data.setting] = field.value;
   } else if (data.settingField) {
-    refusal = setSettingField(data.settingField, field.value);
+    refusal = setSettingField(/** @type {'prof'|'duree'} */ (data.settingField), field.value);
   } else if (data.outingField) {
     keepOutingFormAsShown(outing);
     refusal = setOutingField(outing, data.outingField, field.value);
   } else if (data.groupField) {
-    const group = findGroup(outing, field.closest('[data-group-id]').dataset.groupId);
+    const group = findGroup(outing, /** @type {HTMLElement} */ (field.closest('[data-group-id]')).dataset.groupId);
     if (['pp', 'dp'].includes(data.groupField)) keepGroupPlanAsShown(group);
     refusal = setGroupField(group, data.groupField, value);
   } else {
@@ -308,10 +310,11 @@ document.addEventListener('change', (event) => {
 
 // Recherche : filtre en direct, en gardant le curseur dans le champ redessiné.
 document.addEventListener('input', (event) => {
-  if (event.target.id !== 'search') return;
-  searchQuery = event.target.value;
+  const field = /** @type {HTMLInputElement} */ (event.target);
+  if (field.id !== 'search') return;
+  searchQuery = field.value;
   render();
-  const search = $('#search');
+  const search = /** @type {HTMLInputElement} */ ($('#search'));
   search.focus();
   search.setSelectionRange(searchQuery.length, searchQuery.length);
 });

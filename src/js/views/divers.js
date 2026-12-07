@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — écran « Plongeurs » : liste du fichier du club et fiche d'édition d'un plongeur.
  *

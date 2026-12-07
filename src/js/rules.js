@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — référentiel réglementaire et contrôles des palanquées.
  *
@@ -427,7 +428,7 @@ function checkPlannedDepth(ctx, outing, warning) {
  */
 function checkOverdue(group, outing, error) {
   const delay = overdueDelay();
-  if (delay === OVERDUE_ALERT_OFF) return;
+  if (typeof delay !== 'number') return; // OVERDUE_ALERT_OFF : alerte désactivée
   if (!group.hi || group.hs || !group.dp || outing.date !== todayIso()) return;
   const [hours, minutes] = group.hi.split(':');
   const now = new Date();
