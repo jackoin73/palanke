@@ -59,12 +59,16 @@ html`<ul>${divers.map((diver) => html`<li>${diver.nom}</li>`)}</ul>`       // mo
 html`<p>${isNew && html`<em>nouveau</em>`}</p>`                            // false, null, undefined : rien
 ```
 
-- Un `html`…`` renvoie un objet `SafeHtml` : inséré dans un autre `html`…``, il n'est pas ré-échappé ;
-  affecté à `innerHTML`, il devient du texte tout seul.
+- Un `html`…`` renvoie un objet `SafeHtml` : inséré dans un autre `html`…``, il n'est pas ré-échappé.
+  Pour l'afficher : `setHtml(élément, html`…`)`, seul endroit qui touche `innerHTML`.
 - Une chaîne ordinaire est toujours échappée, même si elle contient du HTML : en cas d'oubli, on voit des
   balises à l'écran au lieu d'exécuter du code (erreur visible, jamais dangereuse).
 - `trustedHtml('…')` : seulement pour du HTML écrit en dur dans le code.
-- Ne plus écrire `escapeHtml(…)` dans les vues : la migration vers `html` se fait fichier par fichier.
+- Pièges : ne pas coller deux morceaux avec `+` (le résultat redevient une chaîne ordinaire, donc échappée
+  plus loin) : tout écrire dans un seul `html`…``, ou passer un tableau. Et `false` ne donne rien : pour un
+  attribut qui vaut `true`/`false`, écrire `aria-expanded="${String(isOpen)}"`.
+- Le lint (`npm run check`) refuse les chaînes HTML ordinaires (`'<b>'`, `` `<div>` `` sans `html` devant),
+  `escapeHtml` hors de `utils.js`, et `innerHTML` / `insertAdjacentHTML` ailleurs que dans `setHtml`.
 
 ## Conventions
 

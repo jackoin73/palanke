@@ -20,10 +20,10 @@ function render() {
     button.classList.toggle('active', screen === currentScreen);
   });
   const { content, actions } = SCREENS[currentScreen]();
-  $('main').innerHTML = content;
+  setHtml($('main'), content);
   const actionBar = $('.action-bar');
   actionBar.hidden = !actions;
-  actionBar.innerHTML = actions || '';
+  setHtml(actionBar, actions);
 }
 
 /**

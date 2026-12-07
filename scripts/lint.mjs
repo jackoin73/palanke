@@ -2,7 +2,8 @@
  * Vérifications légères, sans dépendance (lancées par `npm run check` et la CI) :
  *  1. syntaxe de tous les fichiers JavaScript de src/js (sous-dossiers compris) ;
  *  2. validité des fichiers JSON livrés ;
- *  3. présence des fichiers référencés par index.html et mis en cache par sw.js.
+ *  3. présence des fichiers référencés par index.html et mis en cache par sw.js ;
+ *  4. HTML construit uniquement avec le gabarit html`…` (voir « Construire le HTML » dans docs/ARCHITECTURE.md).
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -48,6 +49,24 @@ for (const path of cached) {
 }
 for (const path of scripts) {
   if (!cached.includes(`js/${path}`)) fail(`sw.js ne met pas en cache js/${path}`);
+}
+
+// 4. HTML construit avec html`…`, qui échappe les valeurs : aucune chaîne HTML ordinaire (une valeur oubliée
+//    y serait insérée sans être échappée), pas d'escapeHtml hors de utils.js, HTML inséré seulement par setHtml.
+const htmlRules = [
+  [/(?<!html)[`'"]\s*<[a-zA-Z/]/, 'chaîne HTML ordinaire : écrire html`…`'],
+  [/\bescapeHtml\(/, 'escapeHtml : inutile avec html`…`, qui échappe déjà'],
+  [/\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b|\bdocument\.write\b/, 'HTML inséré directement : passer par setHtml(élément, html`…`)'],
+];
+for (const path of scripts) {
+  const lines = readFileSync(`src/js/${path}`, 'utf8').split('\n');
+  lines.forEach((line, index) => {
+    if (/^\s*(\*|\/\/|\/\*)/.test(line)) return; // commentaire
+    for (const [pattern, message] of htmlRules) {
+      const allowed = path === 'utils.js' && !message.startsWith('chaîne'); // escapeHtml et setHtml y sont définis
+      if (pattern.test(line) && !allowed) fail(`${path}:${index + 1} : ${message}`);
+    }
+  });
 }
 
 if (errorCount) process.exit(1);
