@@ -130,7 +130,7 @@ function renderDirectorChoice(outing) {
   if (!candidates.length) return '<small>Aucun N5, MF1 ou MF2 parmi les participants.</small>';
 
   const options = Object.fromEntries(
-    candidates.map((diver) => [diver.id, escapeHtml(displayName(diver)) + ' · ' + (isMonitorLevel(diver.enc) ? diver.enc : 'N5')]),
+    candidates.map((diver) => [diver.id, displayName(diver) + ' · ' + (isMonitorLevel(diver.enc) ? diver.enc : 'N5')]),
   );
   const modeChoice = outing.dp
     ? '<div style="margin-top:8px">' +
@@ -149,7 +149,7 @@ function renderParticipants(outing) {
 
   const rows = divers.map((diver) => {
     const options = { '': '—', ...Object.fromEntries(activitiesFor(diver).map((activity) => [activity, ACTIVITY_LABELS[activity]])) };
-    const choice = segmentedButtons(options, outing.parts[diver.id], 'data-activity', undefined, `data-diver-id="${escapeHtml(diver.id)}"`);
+    const choice = segmentedButtons(options, outing.parts[diver.id], 'data-activity', undefined, { 'data-diver-id': diver.id });
     return `<div class="list-row participant-row ${outing.parts[diver.id] ? '' : 'absent'}"><span class="name">${escapeHtml(displayName(diver))}</span>${diverTags(diver)}<span class="spacer"></span>${choice}</div>`;
   });
   return `<div class="list">${rows.join('')}</div>`;

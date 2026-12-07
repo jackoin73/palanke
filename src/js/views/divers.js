@@ -27,11 +27,12 @@ function aptitudeSummary(diver) {
  * Étiquette(s) de niveau : « MF1 » seule pour un moniteur, sinon le niveau suivi éventuellement
  * de la qualification d'Initiateur (« N4 / GP » + « E2 Initiateur »).
  * @param {Diver} diver
+ * @returns {SafeHtml}
  */
 function levelBadge(diver) {
-  if (isMonitorLevel(diver.enc)) return `<span class="badge dark">${escapeHtml(diver.enc)}</span>`;
-  const teaching = diver.enc ? ` <span class="badge dark">${teacherLabel(diver)} ${TEACHING_LABELS[diver.enc]}</span>` : '';
-  return `<span class="badge">${escapeHtml(LEVEL_LABELS[diver.niv])}</span>${teaching}`;
+  if (isMonitorLevel(diver.enc)) return html`<span class="badge dark">${diver.enc}</span>`;
+  const teaching = diver.enc && html` <span class="badge dark">${teacherLabel(diver)} ${TEACHING_LABELS[diver.enc]}</span>`;
+  return html`<span class="badge">${LEVEL_LABELS[diver.niv]}</span>${teaching}`;
 }
 
 /**
@@ -51,6 +52,7 @@ function ageTag(diver) {
  * Étiquettes complètes : niveau, qualifications, âge, formation en cours (âge et formation
  * selon les paramètres d'affichage).
  * @param {Diver} diver
+ * @returns {SafeHtml}
  */
 function diverTags(diver) {
   const settings = currentSettings();
@@ -61,7 +63,7 @@ function diverTags(diver) {
   ]
     .filter(Boolean)
     .join(' · ');
-  return levelBadge(diver) + (details ? ` <small>${escapeHtml(details)}</small>` : '');
+  return html`${levelBadge(diver)}${details && html` <small>${details}</small>`}`;
 }
 
 /**
@@ -86,31 +88,30 @@ function matchesDiverFilters(diver) {
   return diverMatchesSearch(diver, searchQuery) && matchesLevel;
 }
 
-/** Date de fin du certificat médical, en rouge s'il est expiré. */
+/**
+ * Date de fin du certificat médical, en rouge s'il est expiré.
+ * @returns {SafeHtml}
+ */
 function caciLabel(diver) {
-  if (!diver.caci) return '<small>CACI ?</small>';
+  if (!diver.caci) return html`<small>CACI ?</small>`;
   const expiredStyle = diver.caci < todayIso() ? 'color:var(--error);font-weight:700' : '';
-  return `<small style="${expiredStyle}">CACI ${escapeHtml(formatDate(diver.caci))}</small>`;
+  return html`<small style="${expiredStyle}">CACI ${formatDate(diver.caci)}</small>`;
 }
 
-/** @returns {{content: string, actions: string}} */
+/** @returns {{content: SafeHtml, actions: SafeHtml}} */
 function renderDiversScreen() {
   const divers = state.divers.filter(matchesDiverFilters).sort((a, b) => a.nom.localeCompare(b.nom));
 
   const rows = divers.map(
     (diver) =>
-      `<div class="list-row" data-action="edit-diver" data-diver-id="${escapeHtml(diver.id)}" style="cursor:pointer">` +
-      `<span class="name">${escapeHtml(diver.nom.toUpperCase())} ${escapeHtml(diver.prenom)}</span>${diverTags(diver)}` +
-      `<span class="spacer"></span>${caciLabel(diver)}</div>`,
+      html`<div class="list-row" data-action="edit-diver" data-diver-id="${diver.id}" style="cursor:pointer"><span class="name">${diver.nom.toUpperCase()} ${diver.prenom}</span>${diverTags(diver)}<span class="spacer"></span>${caciLabel(diver)}</div>`,
   );
 
-  const content = `<h2>Plongeurs <small>(${state.divers.length})</small></h2><div class="row" style="margin-bottom:12px"><input id="search" placeholder="Rechercher un nom…" value="${escapeHtml(searchQuery)}" style="max-width:300px">${segmentedButtons(LEVEL_FILTERS, levelFilter, 'data-level-filter')}</div>
-<div class="list">${rows.join('')}</div>${divers.length ? '' : '<p class="muted">Aucun plongeur.</p>'}`;
+  const content = html`<h2>Plongeurs <small>(${state.divers.length})</small></h2><div class="row" style="margin-bottom:12px"><input id="search" placeholder="Rechercher un nom…" value="${searchQuery}" style="max-width:300px">${segmentedButtons(LEVEL_FILTERS, levelFilter, 'data-level-filter')}</div>
+<div class="list">${rows}</div>${!divers.length && html`<p class="muted">Aucun plongeur.</p>`}`;
 
-  const demoButton = state.divers.length ? '' : `<button data-action="load-demo">Données d'exemple</button>`;
-  const actions =
-    `<button class="primary" data-action="edit-diver">+ Nouveau plongeur</button><span class="spacer"></span>${demoButton}` +
-    `<button data-action="export">Sauvegarder</button><button data-action="open-import">Restaurer</button>`;
+  const demoButton = !state.divers.length && html`<button data-action="load-demo">Données d'exemple</button>`;
+  const actions = html`<button class="primary" data-action="edit-diver">+ Nouveau plongeur</button><span class="spacer"></span>${demoButton}<button data-action="export">Sauvegarder</button><button data-action="open-import">Restaurer</button>`;
 
   return { content, actions };
 }
@@ -165,32 +166,31 @@ function renderDiverEditor() {
   const scrollTop = modal.querySelector('.editor-body')?.scrollTop ?? 0;
 
   const extras = EXTRA_QUALIFICATIONS[diver.niv];
-  const extrasField = extras
-    ? `<label>Qualifications complémentaires</label><div>${extras
-        .map((code) => `<label class="checkbox"><input type="checkbox" data-extra="${code}" ${diver.ext.includes(code) ? 'checked' : ''}>${code}</label>`)
-        .join('')}</div>`
-    : '';
+  const extraCheckboxes = (extras || []).map(
+    (code) => html`<label class="checkbox"><input type="checkbox" data-extra="${code}" ${diver.ext.includes(code) ? 'checked' : ''}>${code}</label>`,
+  );
+  const extrasField = extras && html`<label>Qualifications complémentaires</label><div>${extraCheckboxes}</div>`;
 
   const canBeInitiator = diver.niv !== 'DEB' && diver.niv !== 'N1' && !isMonitorLevel(diver.enc);
-  const teachingField = canBeInitiator
-    ? `<label>Qualification d'enseignant</label>${segmentedButtons({ '': 'Aucune', INI: 'Initiateur' }, diver.enc, 'data-teaching')} <small>${diver.enc ? '→ ' + teacherLabel(diver) : ''}</small>`
-    : '';
+  const teachingField =
+    canBeInitiator &&
+    html`<label>Qualification d'enseignant</label>${segmentedButtons({ '': 'Aucune', INI: 'Initiateur' }, diver.enc, 'data-teaching')} <small>${diver.enc ? '→ ' + teacherLabel(diver) : ''}</small>`;
 
   const trainings = trainingOptions(diver);
-  const trainingField = trainings.length
-    ? `<label>En formation vers</label>${segmentedButtons({ '': 'Rien', ...Object.fromEntries(trainings.map((code) => [code, code])) }, diver.form, 'data-training')}`
-    : '';
+  const trainingField =
+    trainings.length > 0 &&
+    html`<label>En formation vers</label>${segmentedButtons({ '': 'Rien', ...Object.fromEntries(trainings.map((code) => [code, code])) }, diver.form, 'data-training')}`;
 
-  const deleteButton = diver._new ? '' : `<button data-action="delete-diver" style="color:var(--error);border-color:var(--error)">Supprimer</button>`;
+  const deleteButton = !diver._new && html`<button data-action="delete-diver" style="color:var(--error);border-color:var(--error)">Supprimer</button>`;
 
-  modal.innerHTML = `<div class="panel diver-editor" role="dialog" aria-modal="true" aria-labelledby="editor-title" tabindex="-1"><h3 id="editor-title">${diver._new ? 'Nouveau plongeur' : escapeHtml(displayName(diver))}</h3>
-<div class="editor-body"><div class="fields"><div><label>Prénom</label><input data-diver-field="prenom" value="${escapeHtml(diver.prenom)}"></div><div><label>Nom</label><input data-diver-field="nom" value="${escapeHtml(diver.nom)}"></div></div>
+  modal.innerHTML = html`<div class="panel diver-editor" role="dialog" aria-modal="true" aria-labelledby="editor-title" tabindex="-1"><h3 id="editor-title">${diver._new ? 'Nouveau plongeur' : displayName(diver)}</h3>
+<div class="editor-body"><div class="fields"><div><label>Prénom</label><input data-diver-field="prenom" value="${diver.prenom}"></div><div><label>Nom</label><input data-diver-field="nom" value="${diver.nom}"></div></div>
 <label>Niveau</label>${segmentedButtons(DISPLAY_LEVEL_LABELS, displayLevel(diver), 'data-level')}
 ${extrasField}
 ${teachingField}
 ${trainingField}
-<div class="fields"><div><label>CACI valide jusqu'au</label><input type="date" data-diver-field="caci" value="${escapeHtml(diver.caci)}"></div><div><label>Téléphone</label><input type="tel" data-diver-field="tel" value="${escapeHtml(diver.tel)}"></div></div>
-<div class="fields"><div><label>Date de naissance</label><input type="date" data-diver-field="dn" value="${escapeHtml(diver.dn)}"></div></div></div>
+<div class="fields"><div><label>CACI valide jusqu'au</label><input type="date" data-diver-field="caci" value="${diver.caci}"></div><div><label>Téléphone</label><input type="tel" data-diver-field="tel" value="${diver.tel}"></div></div>
+<div class="fields"><div><label>Date de naissance</label><input type="date" data-diver-field="dn" value="${diver.dn}"></div></div></div>
 <div class="row editor-actions">${deleteButton}<span class="spacer"></span><button data-action="close-editor">Annuler</button><button class="dark" data-action="save-diver">Enregistrer</button></div></div>`;
   modal.querySelector('.editor-body').scrollTop = scrollTop;
 }

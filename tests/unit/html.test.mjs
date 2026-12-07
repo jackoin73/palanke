@@ -8,9 +8,9 @@ import vm from 'node:vm';
 function loadUtils() {
   const context = vm.createContext({});
   vm.runInContext(readFileSync(new URL('../../src/js/utils.js', import.meta.url), 'utf8'), context);
-  return vm.runInContext('({ html, trustedHtml, escapeHtml })', context);
+  return vm.runInContext('({ html, trustedHtml, escapeHtml, segmentedButtons })', context);
 }
-const { html, trustedHtml, escapeHtml } = loadUtils();
+const { html, trustedHtml, escapeHtml, segmentedButtons } = loadUtils();
 
 /** Code injecté typique d'un fichier piégé. */
 const trap = `"><img src=x onerror="alert('pirate')">`;
@@ -64,4 +64,19 @@ test('trustedHtml : HTML écrit en dur gardé tel quel', () => {
 test('html`…` se convertit en texte tout seul (innerHTML, concaténation)', () => {
   assert.equal(`${html`<b>${'<'}</b>`}`, '<b>&lt;</b>');
   assert.equal('' + html`<i></i>`, '<i></i>');
+});
+
+test('segmentedButtons : libellés, clés et attributs ajoutés échappés ; bouton actif et grisé', () => {
+  const result = String(segmentedButtons({ a: 'Léa', [trap]: trap }, 'a', 'data-choice', (key) => key !== 'a', { 'data-diver-id': trap }));
+  assert.equal(
+    result,
+    '<div class="segmented">' +
+      `<button type="button" data-diver-id="${escapedTrap}" data-choice="a" class="active">Léa</button>` +
+      `<button type="button" data-diver-id="${escapedTrap}" data-choice="${escapedTrap}" class="" disabled>${escapedTrap}</button>` +
+      '</div>',
+  );
+});
+
+test('segmentedButtons : aucune clé sélectionnée vaut la clé vide', () => {
+  assert.match(String(segmentedButtons({ '': 'Tous', x: 'X' }, null, 'data-filter')), /data-filter="" class="active">Tous/);
 });
