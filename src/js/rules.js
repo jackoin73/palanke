@@ -27,9 +27,7 @@
  * @property {'DEB'|'N1'|'N2'|'N3'|'N4'|'N5'} niv  Niveau de plongeur (DEB = débutant, jamais breveté).
  * @property {''|'INI'|'MF1'|'MF2'} enc               Qualification d'enseignant (Initiateur, MF1, MF2).
  * @property {string[]} ext                           Qualifications complémentaires (PA12, PA20, PE40, PA40, PE60).
- * @property {''|'PN'|'PNC'} nx                       Nitrox : PN (≤ 40 % d'O₂) ou PN-C (confirmé).
  * @property {string} form                            Brevet ou qualification en cours de formation ('' si aucun).
- * @property {boolean} fnx                            En formation nitrox (PN, ou PN-C s'il est déjà PN).
  * @property {string} dn                              Date de naissance (AAAA-MM-JJ) ou ''.
  * @property {string} caci                            Fin de validité du certificat médical (AAAA-MM-JJ) ou ''.
  * @property {string} tel
@@ -45,7 +43,6 @@
  * @property {string[]} m       Identifiants des autres plongeurs.
  * @property {number|string} pp  Profondeur prévue (m).
  * @property {number|string} dp  Durée prévue (min).
- * @property {number|string} gaz Pourcentage d'oxygène (21 = air).
  * @property {string} hi        Heure d'immersion (HH:MM).
  * @property {string} hs        Heure de sortie (HH:MM).
  * @property {number|string} pr  Profondeur réelle (m).
@@ -78,12 +75,6 @@
  * Le DP peut être plus prudent que la réglementation, jamais moins.
  * ========================================================================= */
 
-/** PpO₂ maximale au nitrox (bar) : 1,6 bar, maximum admis (art. A322-92 ; voir docs/REGLES.md). */
-const REGULATORY_MAX_PPO2 = 1.6;
-
-/** PpO₂ maximales proposées au DP (bar). */
-const PPO2_CHOICES = [1.2, 1.3, 1.4, 1.5, 1.6];
-
 /** Délai par défaut de l'alerte « Sortie prévue dépassée » (min après l'heure de sortie prévue). */
 const DEFAULT_OVERDUE_DELAY = 5;
 
@@ -94,15 +85,6 @@ const OVERDUE_ALERT_OFF = 'off';
 const OVERDUE_DELAY_CHOICES = [0, 5, 10, 15, OVERDUE_ALERT_OFF];
 
 /**
- * PpO₂ maximale retenue par le DP (bar), jamais au-dessus du maximum réglementaire.
- * @returns {number}
- */
-function maxOxygenPressure() {
-  const chosen = +currentSettings()?.ppo2;
-  return PPO2_CHOICES.includes(chosen) ? chosen : REGULATORY_MAX_PPO2;
-}
-
-/**
  * Délai de l'alerte de retard choisi par le DP (min), ou OVERDUE_ALERT_OFF s'il l'a désactivée.
  * @returns {number|string}
  */
@@ -110,22 +92,6 @@ function overdueDelay() {
   const chosen = currentSettings()?.retard;
   return OVERDUE_DELAY_CHOICES.includes(chosen) ? chosen : DEFAULT_OVERDUE_DELAY;
 }
-
-/**
- * Profondeur maximale d'un nitrox pour une PpO₂ donnée (arrondie au mètre inférieur) :
- * PpO₂ = (profondeur / 10 + 1) × part d'O₂, d'où profondeur = (PpO₂ / part d'O₂ − 1) × 10.
- * Calcul en dixièmes de bar, pour éviter les erreurs d'arrondi (1,6 × 100 ≠ 160 en virgule flottante).
- * @param {number} oxygen pourcentage d'O₂
- * @param {number} ppo2 bar
- * @returns {number} m
- */
-function maxNitroxDepth(oxygen, ppo2) {
-  const tenthsOfBar = Math.round(ppo2 * 10);
-  return Math.floor((tenthsOfBar * 100) / oxygen - 10);
-}
-
-/** PpO₂ écrite à la française : 1.4 → « 1,4 ». */
-const formatPressure = (ppo2) => String(ppo2).replace('.', ',');
 
 /**
  * Résultat d'un contrôle réglementaire.
@@ -174,21 +140,6 @@ const isMonitorLevel = (key) => key === 'MF1' || key === 'MF2';
  * @returns {string} clé de DISPLAY_LEVEL_LABELS
  */
 const displayLevel = (diver) => (isMonitorLevel(diver.enc) ? diver.enc : diver.niv);
-
-/**
- * Nitrox confirmé (PN-C) : accessible à partir du N2 (conditions d'accès FFESSM).
- * @param {string} level  niveau de plongeur
- * @param {string} nitrox ''|'PN'|'PNC'
- */
-const isNitroxAllowed = (level, nitrox) => nitrox !== 'PNC' || !['DEB', 'N1'].includes(level);
-
-/**
- * Le plongeur peut-il être « en formation nitrox » ? Pas un débutant, pas un PN-C (rien au-dessus),
- * et pas un N1 déjà PN (la formation suivante serait le PN-C, réservé aux N2 et plus).
- * @param {Diver} diver
- */
-const canTrainNitrox = (diver) =>
-  diver.niv !== 'DEB' && diver.nx !== 'PNC' && !(diver.niv === 'N1' && diver.nx === 'PN');
 
 /**
  * La qualification d'enseignant est-elle compatible avec le niveau ?
@@ -251,7 +202,7 @@ function ageAt(diver, date) {
 const minAgeForAutonomy = (depth) => (depth <= 20 ? 16 : depth <= 40 ? 17 : 18);
 
 /**
- * Le plongeur peut-il guider une exploration à cette profondeur (annexes III-16b / III-17c) ?
+ * Le plongeur peut-il guider une exploration à cette profondeur (annexe III-16b) ?
  * 0-6 m : E1 ou GP ; 0-20 m : E2 ou GP ; 0-40 m : E3 ou GP ; au-delà : E4 uniquement.
  * @param {Diver} diver
  * @param {number} depth
@@ -265,15 +216,12 @@ function canGuideAt(diver, depth) {
 }
 
 /**
- * Niveau d'enseignant requis pour enseigner à une profondeur (annexes III-16a / III-17b).
- * Au nitrox, E2 minimum.
+ * Niveau d'enseignant requis pour enseigner à une profondeur (annexe III-16a).
  * @param {number} depth
- * @param {boolean} [isNitrox]
  * @returns {number} 1 à 4
  */
-function requiredTeacherLevel(depth, isNitrox) {
-  const byDepth = depth <= 6 ? 1 : depth <= 20 ? 2 : depth <= 40 ? 3 : 4;
-  return Math.max(isNitrox ? 2 : 1, byDepth);
+function requiredTeacherLevel(depth) {
+  return depth <= 6 ? 1 : depth <= 20 ? 2 : depth <= 40 ? 3 : 4;
 }
 
 /* =========================================================================
@@ -336,18 +284,15 @@ function checkGroup(group, outing) {
     depth: +group.pp || 0,
     leader: findDiver(group.g),
     members: group.m.map(findDiver).filter(Boolean),
-    oxygen: +group.gaz || 21,
   };
-  ctx.isNitrox = ctx.oxygen > 21;
 
   if (!ctx.members.length) error('Aucun plongeur');
-  if (ctx.depth > 60) error('Air et nitrox : 60 m maximum'); // art. A322-76
+  if (ctx.depth > 60) error('Air : 60 m maximum'); // art. A322-76
 
   if (ctx.kind === 'PE') checkSupervisedExploration(ctx, error);
   if (ctx.kind === 'PA') checkAutonomy(ctx, outing, error, warning);
   if (ctx.kind === 'ENS') checkTraining(ctx, error);
   if (ctx.kind === 'BAP') checkBaptism(ctx, error, warning);
-  if (ctx.isNitrox) checkNitrox(ctx, error);
 
   checkMedicalCertificates(ctx, outing, error, warning);
   checkPlannedDepth(ctx, outing, warning);
@@ -356,26 +301,22 @@ function checkGroup(group, outing) {
 }
 
 /**
- * Effectif : `limit` plongeurs, plus éventuellement un plongeur supplémentaire au moins GP / N4
- * (PN-C au nitrox, sauf en exploration). Pas de plongeur supplémentaire au-delà de 40 m,
- * sauf en exploration au nitrox (annexes III-16 / III-17).
+ * Effectif : `limit` plongeurs, plus éventuellement un plongeur supplémentaire au moins GP / N4.
+ * Pas de plongeur supplémentaire au-delà de 40 m (annexe III-16).
  */
 function isHeadcountAllowed(ctx, limit) {
-  const { members, depth, isNitrox, kind } = ctx;
+  const { members, depth } = ctx;
   if (members.length <= limit) return true;
   if (members.length > limit + 1) return false;
-  if (depth > 40 && !(isNitrox && kind === 'PE')) return false;
-  return members.some((d) => aptitudes(d).isGuide && (!isNitrox || kind === 'PE' || d.nx === 'PNC'));
+  if (depth > 40) return false;
+  return members.some((d) => aptitudes(d).isGuide);
 }
 
 /** Message d'erreur d'effectif correspondant à isHeadcountAllowed. */
 function headcountMessage(ctx, limit) {
-  const { depth, isNitrox, kind } = ctx;
+  const { depth, kind } = ctx;
   const who = kind === 'BAP' ? 'baptisé' : kind === 'ENS' ? 'élèves' : 'plongeurs';
-  const extra =
-    depth > 40 && !(isNitrox && kind === 'PE')
-      ? ' (pas de plongeur supplémentaire au-delà de 40 m)'
-      : ' + 1 plongeur supplémentaire GP/N4' + (isNitrox && kind !== 'PE' ? ' PN-C' : '');
+  const extra = depth > 40 ? ' (pas de plongeur supplémentaire au-delà de 40 m)' : ' + 1 plongeur supplémentaire GP/N4';
   return `${limit} ${who} max${extra}`;
 }
 
@@ -428,15 +369,15 @@ function checkAutonomy(ctx, outing, error, warning) {
 
 /** Formation : niveau de l'enseignant, effectif, profondeur permise par la formation de chaque élève. */
 function checkTraining(ctx, error) {
-  const { leader, depth, isNitrox } = ctx;
-  const required = requiredTeacherLevel(depth, isNitrox);
+  const { leader, depth } = ctx;
+  const required = requiredTeacherLevel(depth);
   if (!leader) {
     error('Enseignant requis');
   } else {
     const level = aptitudes(leader).teacherLevel;
     if (level < required) {
       const actual = level ? `il est E${level}` : 'pas enseignant';
-      error(`${displayName(leader)} : E${required}${isNitrox ? ' + PN-C' : ''} requis à ${depth} m (${actual})`);
+      error(`${displayName(leader)} : E${required} requis à ${depth} m (${actual})`);
     }
   }
   if (!isHeadcountAllowed(ctx, 4)) error(headcountMessage(ctx, 4));
@@ -449,41 +390,19 @@ function checkTraining(ctx, error) {
   }
 }
 
-/** Baptême : un baptisé par enseignant E1 (E2 + PN-C au nitrox), 6 m maximum. */
+/** Baptême : un baptisé par enseignant E1, 6 m maximum. */
 function checkBaptism(ctx, error, warning) {
-  const { leader, isNitrox, depth } = ctx;
+  const { leader, depth } = ctx;
   if (!leader) {
     error('Baptême : enseignant requis (Initiateur minimum)');
-  } else if (aptitudes(leader).teacherLevel < (isNitrox ? 2 : 1)) {
-    error(`${displayName(leader)} : ${isNitrox ? 'E2 + PN-C' : 'E1 minimum'} pour un baptême`);
+  } else if (aptitudes(leader).teacherLevel < 1) {
+    error(`${displayName(leader)} : E1 minimum pour un baptême`);
   }
   if (!isHeadcountAllowed(ctx, 1)) error(headcountMessage(ctx, 1));
   for (const diver of ctx.members) {
     if (!aptitudes(diver).isGuide && diver.niv !== 'DEB') warning(`${displayName(diver)} n'est pas débutant`);
   }
   if (depth > 6) error('Baptême : 6 m maximum');
-}
-
-/**
- * Nitrox (art. A322-92, A322-95, annexes III-17) : profondeur max pour la PpO₂ maximale (1,6 bar, ou moins
- * si le DP l'a choisi dans les paramètres), encadrant PN-C, aptitude nitrox des plongeurs (les élèves
- * et baptisés en sont dispensés).
- */
-function checkNitrox(ctx, error) {
-  const { oxygen, depth, leader, kind } = ctx;
-  const ppo2 = maxOxygenPressure();
-  const maxDepth = maxNitroxDepth(oxygen, ppo2);
-  if (depth > maxDepth) error(`Nitrox ${oxygen} % : ${maxDepth} m max (PpO₂ ${formatPressure(ppo2)} bar)`); // art. A322-92
-  if (leader && leader.nx !== 'PNC') error(`${displayName(leader)} : PN-C requis pour encadrer au nitrox`);
-
-  for (const diver of ctx.members) {
-    const isExempt = (kind === 'ENS' || kind === 'BAP') && !aptitudes(diver).isGuide;
-    if (isExempt) continue;
-    const isQualified = diver.nx === 'PNC' || (diver.nx === 'PN' && oxygen <= 40);
-    if (!isQualified) {
-      error(`${displayName(diver)} : ${diver.nx === 'PN' ? "PN limité à 40 % d'O₂" : "pas d'aptitude nitrox"}`);
-    }
-  }
 }
 
 /** Certificat médical (CACI) de chaque plongeur ; pour un baptême, seul l'enseignant est concerné. */
@@ -539,9 +458,6 @@ function checkOuting(outing) {
 
     const hasTeaching = outing.pals.some((group) => ['ENS', 'BAP'].includes(groupKind(group)));
     if (hasTeaching && teacherLevel < 3) error('Enseignement / baptême : DP MF1 minimum'); // annexe III-15a
-
-    const hasNitrox = outing.pals.some((group) => +group.gaz > 21);
-    if (hasNitrox && director.nx !== 'PNC') error('Plongée nitrox : DP PN-C requis'); // art. A322-72
   }
 
   const unplaced = unplacedParticipants(outing).length;

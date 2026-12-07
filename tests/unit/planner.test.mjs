@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load, P } from './load.mjs';
 
 const divers = [
-  P('Mf2', 'N4', { enc: 'MF2', nx: 'PNC' }), P('Mf1', 'N4', { enc: 'MF1' }), P('Ini', 'N3', { enc: 'INI' }),
+  P('Mf2', 'N4', { enc: 'MF2' }), P('Mf1', 'N4', { enc: 'MF1' }), P('Ini', 'N3', { enc: 'INI' }),
   P('Gp', 'N4'), P('Gp2', 'N4'), P('N3a', 'N3'), P('N3b', 'N3'), P('N3c', 'N3'),
   P('N2a', 'N2'), P('N2b', 'N2'), P('N2c', 'N2'), P('N2d', 'N2'), P('N2jeune', 'N2', { dn: '2010-03-01' }),
   P('N1a', 'N1'), P('N1b', 'N1'), P('N1c', 'N1'), P('N1d', 'N1'), P('N1e', 'N1'), P('N1f', 'N1'), P('N1pa12', 'N1', { ext: ['PA12'] }),
@@ -79,7 +79,7 @@ test('un autonome seul rejoint une palanquée guidée qui a de la place, sans en
 });
 
 test('Compléter : les palanquées existantes sont gardées telles quelles, les autres plongeurs placés', () => {
-  const mine = { id: 'perso', t: 'PE', g: id('Mf2'), m: [id('N3a')], pp: 55, dp: 50, gaz: 21, hi: '', hs: '', pr: '', dr: '', pl: '', der: false };
+  const mine = { id: 'perso', t: 'PE', g: id('Mf2'), m: [id('N3a')], pp: 55, dp: 50, hi: '', hs: '', pr: '', dr: '', pl: '', der: false };
   const s = outing(40, explore('Mf2', 'N3a', 'Gp', 'N1a', 'N2a', 'N2b', 'N3b', 'N3c'), [structuredClone(mine)]);
   const groups = R.completeGroups(s);
   assert.deepEqual(JSON.parse(JSON.stringify(groups[0])), mine, 'palanquée du DP inchangée');
@@ -141,7 +141,7 @@ test('Compléter : un encadrant retiré redevient l\'encadrant de sa palanquée 
 });
 
 test('Compléter : un moniteur n\'est jamais ajouté comme élève d\'une formation', () => {
-  const mine = { id: 'f', t: 'ENS', g: id('Mf2'), m: [id('ElN2')], pp: 20, dp: 45, gaz: 21, hi: '', hs: '', pr: '', dr: '', pl: '', der: false };
+  const mine = { id: 'f', t: 'ENS', g: id('Mf2'), m: [id('ElN2')], pp: 20, dp: 45, hi: '', hs: '', pr: '', dr: '', pl: '', der: false };
   const s = outing(20, { Mf2: 'ENS', ElN2: 'ENS', Mf1: 'ENS' }, [mine]);
   const groups = R.completeGroups(s);
   assert.deepEqual([...groups[0].m], [id('ElN2')], 'Mf1 pas ajouté comme élève');

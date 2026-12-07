@@ -112,9 +112,7 @@ function cleanDiver(raw) {
     niv: cleanText(raw.niv, 10),
     enc: cleanText(raw.enc, 10),
     ext: Array.isArray(raw.ext) ? raw.ext.map((code) => cleanText(code, 10)) : undefined,
-    nx: cleanText(raw.nx, 10),
     form: cleanText(raw.form, 20),
-    fnx: raw.fnx === true,
     dn: cleanDate(raw.dn),
     caci: cleanDate(raw.caci),
     tel: cleanText(raw.tel, 40),
@@ -129,12 +127,10 @@ function cleanDiver(raw) {
   diver.niv = cleanChoice(diver.niv, Object.keys(LEVEL_LABELS), 'N1');
   diver.enc = cleanChoice(diver.enc, Object.keys(TEACHING_LABELS), '');
   if (!isTeachingAllowed(diver.niv, diver.enc)) diver.enc = '';
-  diver.nx = cleanChoice(diver.nx, ['', 'PN', 'PNC'], '');
-  if (!isNitroxAllowed(diver.niv, diver.nx)) diver.nx = 'PN';
   const allowedExtras = EXTRA_QUALIFICATIONS[diver.niv] || [];
   diver.ext = [...new Set(diver.ext.filter((code) => allowedExtras.includes(code)))];
-  diver.form = cleanChoice(diver.form, Object.keys(TRAINING_DEPTH), ''); // brevet ou qualification connu
-  if (!canTrainNitrox(diver)) diver.fnx = false;
+  // Brevet ou qualification connu (l'ancienne formation « Nitrox » disparaît, comme le nitrox, retiré de l'appli).
+  diver.form = cleanChoice(diver.form, Object.keys(TRAINING_DEPTH), '');
   return diver;
 }
 
@@ -158,20 +154,8 @@ function migrateDiver(diver) {
   diver.enc = { E1: 'INI', E2: 'INI', E3: 'MF1', E4: 'MF2' }[diver.enc] || diver.enc || '';
   if (!isTeachingAllowed(diver.niv, diver.enc)) diver.enc = '';
 
-  diver.nx = { NX: 'PN', NXC: 'PNC' }[diver.nx] || diver.nx || '';
   diver.ext ??= oldAptitudes.filter((code) => (EXTRA_QUALIFICATIONS[diver.niv] || []).includes(code));
   diver.dn ??= '';
-
-  // Formation : l'ancien champ texte pouvait contenir le nitrox.
-  if (diver.form === 'Nitrox conf.') diver.form = '';
-  if (diver.form === 'Nitrox') {
-    diver.fnx = true;
-    diver.form = '';
-  }
-
-  // Nitrox confirmé et sa formation réservés aux N2 et plus.
-  if (!isNitroxAllowed(diver.niv, diver.nx)) diver.nx = 'PN';
-  if (!canTrainNitrox(diver)) diver.fnx = false;
 }
 
 /**
@@ -204,13 +188,13 @@ const OUTING_NUMBER_FIELDS = { n: [1, 99, 1], prof: [0, 200, ''], duree: [1, 999
 
 /**
  * Valeurs permises des champs numériques d'une palanquée : [minimum, maximum, valeur si invalide].
- * Profondeurs en m, durées en min, oxygène en % (21 = air).
+ * Profondeurs en m, durées en min.
  */
-const GROUP_NUMBER_FIELDS = { pp: [0, 200, ''], dp: [0, 999, ''], gaz: [21, 100, 21], pr: [0, 200, ''], dr: [0, 999, ''] };
+const GROUP_NUMBER_FIELDS = { pp: [0, 200, ''], dp: [0, 999, ''], pr: [0, 200, ''], dr: [0, 999, ''] };
 
 /**
  * Champ numérique d'une palanquée (saisi ou lu d'un fichier), dans ses limites.
- * @param {'pp'|'dp'|'gaz'|'pr'|'dr'} field
+ * @param {'pp'|'dp'|'pr'|'dr'} field
  * @param {*} value
  */
 const cleanGroupNumber = (field, value) => cleanNumber(value, ...GROUP_NUMBER_FIELDS[field]);
@@ -249,7 +233,6 @@ function cleanGroup(raw, knownIds, placedIds) {
     m: (Array.isArray(raw.m) ? raw.m : []).filter(takeDiver),
     pp: cleanGroupNumber('pp', raw.pp),
     dp: cleanGroupNumber('dp', raw.dp),
-    gaz: cleanGroupNumber('gaz', raw.gaz),
     hi: cleanTime(raw.hi),
     hs: cleanTime(raw.hs),
     pr: cleanGroupNumber('pr', raw.pr),
@@ -338,11 +321,9 @@ function cleanOutings(raw, knownIds) {
 /**
  * Préférences du DP, enregistrées avec les données (et donc dans les sauvegardes).
  * @typedef {Object} Settings
- * @property {number} ppo2       PpO₂ maximale au nitrox (bar, voir PPO2_CHOICES dans js/rules.js).
  * @property {number|'off'} retard Délai de l'alerte « Sortie prévue dépassée » (min, voir OVERDUE_DELAY_CHOICES),
  *                               ou 'off' : alerte désactivée.
  * @property {'mineurs'|'tous'|'jamais'} age  Âge affiché à côté des plongeurs : mineurs seulement, tous, jamais.
- * @property {boolean} nitrox    Étiquette « Nitrox » / « Nitrox conf. » affichée à côté des plongeurs.
  * @property {boolean} formation Formation en cours (« → N3 ») affichée à côté des plongeurs.
  * @property {number} prof       Profondeur max du site d'une nouvelle sortie (m).
  * @property {number} duree      Durée de référence d'une nouvelle sortie (min).
@@ -353,10 +334,8 @@ const AGE_DISPLAY_CHOICES = ['mineurs', 'tous', 'jamais'];
 
 /** @returns {Settings} paramètres par défaut (ceux de l'appli avant l'écran Paramètres) */
 const defaultSettings = () => ({
-  ppo2: REGULATORY_MAX_PPO2,
   retard: DEFAULT_OVERDUE_DELAY,
   age: 'mineurs',
-  nitrox: true,
   formation: true,
   prof: 40,
   duree: DEFAULT_DURATION,
@@ -370,10 +349,8 @@ const defaultSettings = () => ({
 function cleanSettings(raw) {
   const settings = defaultSettings();
   if (!isPlainObject(raw)) return settings;
-  if (PPO2_CHOICES.includes(raw.ppo2)) settings.ppo2 = raw.ppo2;
   if (OVERDUE_DELAY_CHOICES.includes(raw.retard)) settings.retard = raw.retard;
   settings.age = cleanChoice(raw.age, AGE_DISPLAY_CHOICES, settings.age);
-  if (typeof raw.nitrox === 'boolean') settings.nitrox = raw.nitrox;
   if (typeof raw.formation === 'boolean') settings.formation = raw.formation;
   settings.prof = toNumber(cleanNumber(raw.prof, ...OUTING_NUMBER_FIELDS.prof.slice(0, 2), settings.prof));
   settings.duree = toNumber(cleanNumber(raw.duree, ...OUTING_NUMBER_FIELDS.duree.slice(0, 2), settings.duree));

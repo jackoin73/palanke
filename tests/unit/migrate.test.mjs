@@ -18,15 +18,14 @@ const d = (id, o) => ({ id, nom: id, prenom: '', niv: 'N2', ...o });
 test('anciens formats de plongeur convertis', () => {
   const { S } = boot({ divers: [
     d('e3', { niv: 'E3' }), d('ini', { niv: 'N3', apt: ['E1'] }), d('nxc', { nx: 'NXC' }),
-    d('n1pnc', { niv: 'N1', nx: 'PNC' }), d('n1fnx', { niv: 'N1', nx: 'PN', fnx: true }), d('form', { form: 'Nitrox' }),
+    d('n1fnx', { niv: 'N1', nx: 'PN', fnx: true }), d('form', { form: 'Nitrox' }),
   ], sorties: [] });
   const x = id => S.divers.find(v => v.id == id);
   assert.equal(x('e3').niv, 'N4'); assert.equal(x('e3').enc, 'MF1');
   assert.equal(x('ini').enc, 'INI');
-  assert.equal(x('nxc').nx, 'PNC');
-  assert.equal(x('n1pnc').nx, 'PN', 'N1 PN-C → PN');
-  assert.equal(x('n1fnx').fnx, false, 'N1 PN : pas de formation PN-C');
-  assert.equal(x('form').fnx, true); assert.equal(x('form').form, '');
+  // Nitrox retiré de l'appli : aptitude, formation nitrox et ancienne formation « Nitrox » abandonnées.
+  for (const id of ['nxc', 'n1fnx', 'form']) assert.ok(!('nx' in x(id)) && !('fnx' in x(id)), id);
+  assert.equal(x('form').form, '');
 });
 
 test('rôle Encadrant converti en exploration encadrée', () => {

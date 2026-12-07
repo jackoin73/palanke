@@ -70,7 +70,7 @@ test('fichier piégé : identifiants, dates, heures, nombres et niveaux invalide
   assert.equal(lea.niv, 'N1', 'niveau inconnu → N1');
   assert.equal(lea.enc, '');
   assert.deepEqual(lea.ext, ['PA20'], 'qualifications connues seulement');
-  assert.equal(lea.nx, '');
+  assert.ok(!('nx' in lea) && !('fnx' in lea), 'nitrox retiré de l\'appli : ancien champ abandonné');
   assert.equal(lea.form, '');
   assert.equal(lea.dn, '');
   assert.equal(lea.caci, '', 'mois 13 : pas une date');
@@ -89,8 +89,9 @@ test('fichier piégé : identifiants, dates, heures, nombres et niveaux invalide
   assert.deepEqual(outing.parts, { ok1: 'PE' }, 'participants : plongeurs connus seulement');
   assert.equal(outing.pals.length, 2);
   assert.deepEqual(outing.pals[0], {
-    id: 'p1', t: 'PE', g: null, m: ['ok1'], pp: '20', dp: 45, gaz: 21, hi: '', hs: '', pr: '', dr: '', pl: PIEGE, der: false,
+    id: 'p1', t: 'PE', g: null, m: ['ok1'], pp: '20', dp: 45, hi: '', hs: '', pr: '', dr: '', pl: PIEGE, der: false,
   });
+  assert.ok(!('gaz' in outing.pals[0]), 'mélange (nitrox retiré de l\'appli) : ancien champ abandonné');
   assert.deepEqual(outing.pals[1].m, [], 'un plongeur ne peut être que dans une palanquée');
   assert.equal(clean.cur, outing.id, 'sortie affichée : une sortie qui existe');
   assert.equal(clean.sheetOrientation, undefined);
@@ -127,12 +128,14 @@ test('remarque d\'une palanquée : texte gardé (raccourci), absente si vide ou 
 });
 
 test('paramètres du DP : valeurs par défaut si absents (anciennes sauvegardes), valeurs invalides écartées', () => {
-  const defaults = { ppo2: 1.6, retard: 5, age: 'mineurs', nitrox: true, formation: true, prof: 40, duree: 45 };
+  const defaults = { retard: 5, age: 'mineurs', formation: true, prof: 40, duree: 45 };
   assert.deepEqual(plain(cleanAppState({ divers: [] }).reglages), defaults, 'sauvegarde sans paramètres');
-  const chosen = { ppo2: 1.4, retard: 10, age: 'tous', nitrox: false, formation: false, prof: 25, duree: 50 };
+  const chosen = { retard: 10, age: 'tous', formation: false, prof: 25, duree: 50 };
   assert.deepEqual(plain(cleanAppState({ divers: [], reglages: chosen }).reglages), chosen, 'paramètres valides gardés');
-  const invalid = { ppo2: 1.8, retard: 7, age: '<b>', nitrox: 'oui', formation: 1, prof: 500, duree: -3 };
-  assert.deepEqual(plain(cleanAppState({ divers: [], reglages: invalid }).reglages), defaults, 'PpO₂ au-delà de 1,6 bar et valeurs inconnues refusées');
+  const invalid = { retard: 7, age: '<b>', formation: 1, prof: 500, duree: -3 };
+  assert.deepEqual(plain(cleanAppState({ divers: [], reglages: invalid }).reglages), defaults, 'valeurs inconnues refusées');
+  const oldNitrox = { ...chosen, ppo2: 1.4, nitrox: false };
+  assert.deepEqual(plain(cleanAppState({ divers: [], reglages: oldNitrox }).reglages), chosen, 'anciens paramètres nitrox abandonnés');
   assert.deepEqual(plain(cleanAppState({ divers: [], reglages: 'texte' }).reglages), defaults);
 });
 

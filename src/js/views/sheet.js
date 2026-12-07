@@ -173,7 +173,7 @@ function sheetDiverCells(diver, leaderRole) {
 
 /**
  * Lignes d'une palanquée (ou d'un emplacement vierge si `group` est absent).
- * Les cellules communes à la palanquée (n°, gaz, prévu, réalisé…) s'étendent sur toutes ses lignes.
+ * Les cellules communes à la palanquée (n°, prévu, réalisé…) s'étendent sur toutes ses lignes.
  * @param {Group|undefined} group
  * @param {number} number numéro affiché (P1, P2…)
  * @param {Array} columns colonnes de la fiche (sheetColumns)
