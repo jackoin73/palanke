@@ -23,20 +23,20 @@ const favoriteSiteDescription = (site) => [site.nom, site.prof !== '' ? `${site.
  * Sites favoris sur l'écran Sortie : un bouton par site (le site de la sortie en évidence), puis
  * « ☆ Ajouter aux favoris » ou « ★ Retirer des favoris » pour le site de la sortie.
  * @param {Outing} outing
+ * @returns {?SafeHtml} null s'il n'y a rien à afficher
  */
 function renderFavoriteSites(outing) {
   const current = outing.site.trim() ? findFavoriteSite(outing.site) : undefined;
   const buttons = state.sites.map(
     (site) =>
-      `<button type="button" data-favorite-site="${escapeHtml(site.id)}" class="${site === current ? 'active' : ''}" title="${escapeHtml(favoriteSiteDescription(site))}">` +
-      `${escapeHtml(site.nom)}${site.prof !== '' ? ` <small>${escapeHtml(site.prof)} m</small>` : ''}</button>`,
+      html`<button type="button" data-favorite-site="${site.id}" class="${site === current ? 'active' : ''}" title="${favoriteSiteDescription(site)}">${site.nom}${site.prof !== '' && html` <small>${site.prof} m</small>`}</button>`,
   );
-  let toggle = '';
-  if (current) toggle = `<button type="button" class="favorite-toggle" data-action="toggle-favorite-site">★ Retirer des favoris</button>`;
-  else if (outing.site.trim()) toggle = `<button type="button" class="favorite-toggle" data-action="toggle-favorite-site">☆ Ajouter « ${escapeHtml(outing.site.trim())} » aux favoris</button>`;
-  if (!buttons.length && !toggle) return '';
+  let toggle = null;
+  if (current) toggle = html`<button type="button" class="favorite-toggle" data-action="toggle-favorite-site">★ Retirer des favoris</button>`;
+  else if (outing.site.trim()) toggle = html`<button type="button" class="favorite-toggle" data-action="toggle-favorite-site">☆ Ajouter « ${outing.site.trim()} » aux favoris</button>`;
+  if (!buttons.length && !toggle) return null;
   // En tête du formulaire : sur téléphone, c'est la première chose qu'on voit en créant une sortie.
-  return `<div class="favorite-sites-block"><label>Sites favoris</label><div class="favorite-sites">${buttons.join('')}${toggle}</div></div>`;
+  return html`<div class="favorite-sites-block"><label>Sites favoris</label><div class="favorite-sites">${buttons}${toggle}</div></div>`;
 }
 
 /**
@@ -68,15 +68,17 @@ function toggleFavoriteSite(outing) {
   state.sites.sort((a, b) => a.nom.localeCompare(b.nom));
 }
 
-/** Liste des sites favoris dans les Paramètres, avec « Retirer » pour chacun. */
+/**
+ * Liste des sites favoris dans les Paramètres, avec « Retirer » pour chacun.
+ * @returns {SafeHtml}
+ */
 function renderFavoriteSitesSettings() {
   const rows = state.sites.map(
     (site) =>
-      `<div class="list-row"><span class="name">${escapeHtml(site.nom)}</span><small>${escapeHtml([site.prof !== '' ? `${site.prof} m` : '', site.bateau].filter(Boolean).join(' · '))}</small>` +
-      `<span class="spacer"></span><button data-action="delete-favorite-site" data-site-id="${escapeHtml(site.id)}">Retirer</button></div>`,
+      html`<div class="list-row"><span class="name">${site.nom}</span><small>${[site.prof !== '' ? `${site.prof} m` : '', site.bateau].filter(Boolean).join(' · ')}</small><span class="spacer"></span><button data-action="delete-favorite-site" data-site-id="${site.id}">Retirer</button></div>`,
   );
-  const help = '<small class="setting-help">Pour ajouter un site : écran Sortie, saisissez le site (et sa profondeur, son bateau), puis « ☆ Ajouter aux favoris ».</small>';
-  return `<div class="panel settings"><h3>Sites favoris <small>(${state.sites.length})</small></h3>${rows.length ? `<div class="list">${rows.join('')}</div>` : ''}${help}</div>`;
+  const help = html`<small class="setting-help">Pour ajouter un site : écran Sortie, saisissez le site (et sa profondeur, son bateau), puis « ☆ Ajouter aux favoris ».</small>`;
+  return html`<div class="panel settings"><h3>Sites favoris <small>(${state.sites.length})</small></h3>${rows.length > 0 && html`<div class="list">${rows}</div>`}${help}</div>`;
 }
 
 /**

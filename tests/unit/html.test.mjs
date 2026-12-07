@@ -8,9 +8,9 @@ import vm from 'node:vm';
 function loadUtils() {
   const context = vm.createContext({});
   vm.runInContext(readFileSync(new URL('../../src/js/utils.js', import.meta.url), 'utf8'), context);
-  return vm.runInContext('({ html, trustedHtml, escapeHtml, segmentedButtons })', context);
+  return vm.runInContext('({ html, trustedHtml, escapeHtml, segmentedButtons, setHtml })', context);
 }
-const { html, trustedHtml, escapeHtml, segmentedButtons } = loadUtils();
+const { html, trustedHtml, escapeHtml, segmentedButtons, setHtml } = loadUtils();
 
 /** Code injecté typique d'un fichier piégé. */
 const trap = `"><img src=x onerror="alert('pirate')">`;
@@ -79,4 +79,14 @@ test('segmentedButtons : libellés, clés et attributs ajoutés échappés ; bou
 
 test('segmentedButtons : aucune clé sélectionnée vaut la clé vide', () => {
   assert.match(String(segmentedButtons({ '': 'Tous', x: 'X' }, null, 'data-filter')), /data-filter="" class="active">Tous/);
+});
+
+test('setHtml : met le HTML de html`…` dans l\'élément ; un texte ordinaire est échappé ; null vide l\'élément', () => {
+  const element = { innerHTML: 'ancien' };
+  setHtml(element, html`<b>${'<i>'}</b>`);
+  assert.equal(element.innerHTML, '<b>&lt;i&gt;</b>');
+  setHtml(element, '<img onerror=x>');
+  assert.equal(element.innerHTML, '&lt;img onerror=x&gt;');
+  setHtml(element, null);
+  assert.equal(element.innerHTML, '');
 });

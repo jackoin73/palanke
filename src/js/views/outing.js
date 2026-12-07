@@ -33,15 +33,15 @@ function renderOutingTabs() {
   const recent = outingsByDate().slice(-RECENT_OUTINGS_SHOWN);
   const hasHistory = state.sorties.length > RECENT_OUTINGS_SHOWN;
   const isHistoryOpen = isOutingHistoryShown();
-  const historyButton = hasHistory
-    ? `<button data-action="toggle-outing-history" class="${isHistoryOpen ? 'active' : ''}" aria-expanded="${isHistoryOpen}">Toutes (${state.sorties.length})</button>`
-    : '';
+  const historyButton =
+    hasHistory &&
+    html`<button data-action="toggle-outing-history" class="${isHistoryOpen ? 'active' : ''}" aria-expanded="${String(isHistoryOpen)}">Toutes (${state.sorties.length})</button>`;
   const tabs = recent.map(
     (outing) =>
-      `<button data-outing-id="${escapeHtml(outing.id)}" class="${outing.id == state.cur ? 'active' : ''}">${escapeHtml(formatDate(outing.date).slice(0, 5))} · ${escapeHtml(outing.site || '?')} · P${escapeHtml(outing.n)}</button>`,
+      html`<button data-outing-id="${outing.id}" class="${outing.id == state.cur ? 'active' : ''}">${formatDate(outing.date).slice(0, 5)} · ${outing.site || '?'} · P${outing.n}</button>`,
   );
-  const history = isHistoryOpen ? renderOutingHistory() : '';
-  return `<div class="outing-tabs">${tabs.join('')}${historyButton}<button data-action="new-outing">+ Nouvelle</button><button data-action="open-import" title="Ajouter une sortie reçue d'un autre appareil (fichier .json)">Importer</button></div>${history}`;
+  const history = isHistoryOpen && renderOutingHistory();
+  return html`<div class="outing-tabs">${tabs}${historyButton}<button data-action="new-outing">+ Nouvelle</button><button data-action="open-import" title="Ajouter une sortie reçue d'un autre appareil (fichier .json)">Importer</button></div>${history}`;
 }
 
 /** La liste de toutes les sorties est-elle ouverte ? (Seulement s'il y a plus de sorties que d'onglets.) */
@@ -58,21 +58,17 @@ function renderOutingHistory() {
     .map((outing) => {
       const divers = Object.keys(outing.parts).length;
       const summary = `${divers} plongeur${divers > 1 ? 's' : ''} · ${outing.pals.length} palanquée${outing.pals.length > 1 ? 's' : ''}`;
-      return (
-        `<button class="history-row ${outing.id == state.cur ? 'active' : ''}" data-outing-id="${escapeHtml(outing.id)}">` +
-        `<span class="name">${escapeHtml(formatDate(outing.date))} · ${escapeHtml(outing.site || '?')} · plongée ${escapeHtml(outing.n)}</span>` +
-        `<small>${summary}</small></button>`
-      );
+      return html`<button class="history-row ${outing.id == state.cur ? 'active' : ''}" data-outing-id="${outing.id}"><span class="name">${formatDate(outing.date)} · ${outing.site || '?'} · plongée ${outing.n}</span><small>${summary}</small></button>`;
     });
-  return `<div class="panel outing-history"><h3>Toutes les sorties <small>(${state.sorties.length})</small></h3>${rows.join('')}</div>`;
+  return html`<div class="panel outing-history"><h3>Toutes les sorties <small>(${state.sorties.length})</small></h3>${rows}</div>`;
 }
 
 /** Champs de la sortie. `data-outing-field` porte le nom du champ enregistré. */
 function renderOutingFields(outing) {
-  return `<div class="fields">
-<div><label>Date</label><input type="date" data-outing-field="date" value="${escapeHtml(outing.date)}"></div>
-<div><label>Site</label><input data-outing-field="site" value="${escapeHtml(outing.site)}"></div><div><label>Plongée n°</label><input type="number" inputmode="numeric" min="1" max="${OUTING_NUMBER_FIELDS.n[1]}" data-outing-field="n" value="${escapeHtml(outing.n)}"></div>
-<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" min="0" max="${OUTING_NUMBER_FIELDS.prof[1]}" data-outing-field="prof" value="${escapeHtml(outing.prof)}"></div><div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" min="1" max="${OUTING_NUMBER_FIELDS.duree[1]}" data-outing-field="duree" value="${escapeHtml(outing.duree ?? DEFAULT_DURATION)}"></div><div><label>Bateau / lieu</label><input data-outing-field="bateau" value="${escapeHtml(outing.bateau)}"></div></div>`;
+  return html`<div class="fields">
+<div><label>Date</label><input type="date" data-outing-field="date" value="${outing.date}"></div>
+<div><label>Site</label><input data-outing-field="site" value="${outing.site}"></div><div><label>Plongée n°</label><input type="number" inputmode="numeric" min="1" max="${OUTING_NUMBER_FIELDS.n[1]}" data-outing-field="n" value="${outing.n}"></div>
+<div><label>Profondeur max du site (m)</label><input type="number" inputmode="numeric" min="0" max="${OUTING_NUMBER_FIELDS.prof[1]}" data-outing-field="prof" value="${outing.prof}"></div><div><label>Durée de référence (min)</label><input type="number" inputmode="numeric" min="1" max="${OUTING_NUMBER_FIELDS.duree[1]}" data-outing-field="duree" value="${outing.duree ?? DEFAULT_DURATION}"></div><div><label>Bateau / lieu</label><input data-outing-field="bateau" value="${outing.bateau}"></div></div>`;
 }
 
 /** Les champs de la sortie sont-ils ouverts sur téléphone ? (Par défaut : tant que le site ou le DP manque.) */
@@ -95,13 +91,10 @@ function renderOutingSummary(outing) {
   const director = findDiver(outing.dp);
   const details = [formatDate(outing.date), outing.site || 'site ?', `plongée ${outing.n}`, outing.prof ? `${outing.prof} m` : '', `${outing.duree ?? DEFAULT_DURATION} min`];
   const directorText = director
-    ? `DP : ${escapeHtml(displayName(director))}${outing.dpS ? ' (surface)' : ''}`
-    : '<span class="warning-text">DP à choisir</span>';
+    ? html`DP : ${displayName(director)}${outing.dpS ? ' (surface)' : ''}`
+    : html`<span class="warning-text">DP à choisir</span>`;
   const isOpen = isOutingFormShown(outing);
-  return (
-    `<div class="outing-summary only-on-phone"><div><b>${escapeHtml(details.filter(Boolean).join(' · '))}</b><br>${directorText}</div>` +
-    `<button data-action="toggle-outing-form" aria-expanded="${isOpen}">${isOpen ? 'Fermer' : 'Modifier'}</button></div>`
-  );
+  return html`<div class="outing-summary only-on-phone"><div><b>${details.filter(Boolean).join(' · ')}</b><br>${directorText}</div><button data-action="toggle-outing-form" aria-expanded="${String(isOpen)}">${isOpen ? 'Fermer' : 'Modifier'}</button></div>`;
 }
 
 /**
@@ -112,11 +105,7 @@ function renderParticipantTools(outing) {
   const present = Object.keys(outing.parts).length;
   const absent = state.divers.length - present;
   const filters = { '': `Tous (${state.divers.length})`, present: `Présents (${present})`, absent: `Absents (${absent})` };
-  return (
-    `<div class="row participant-tools">${segmentedButtons(filters, participantFilter, 'data-participant-filter')}<span class="spacer"></span>` +
-    `<button data-action="mark-all-present" ${absent ? '' : 'disabled'}>Tous présents</button>` +
-    `<button data-action="mark-all-absent" ${present ? '' : 'disabled'}>Tous absents</button></div>`
-  );
+  return html`<div class="row participant-tools">${segmentedButtons(filters, participantFilter, 'data-participant-filter')}<span class="spacer"></span><button data-action="mark-all-present" ${absent ? '' : 'disabled'}>Tous présents</button><button data-action="mark-all-absent" ${present ? '' : 'disabled'}>Tous absents</button></div>`;
 }
 
 /**
@@ -127,17 +116,15 @@ function renderDirectorChoice(outing) {
   const candidates = state.divers.filter(
     (diver) => outing.parts[diver.id] && (diver.niv === 'N5' || aptitudes(diver).teacherLevel >= 3),
   );
-  if (!candidates.length) return '<small>Aucun N5, MF1 ou MF2 parmi les participants.</small>';
+  if (!candidates.length) return html`<small>Aucun N5, MF1 ou MF2 parmi les participants.</small>`;
 
   const options = Object.fromEntries(
     candidates.map((diver) => [diver.id, displayName(diver) + ' · ' + (isMonitorLevel(diver.enc) ? diver.enc : 'N5')]),
   );
-  const modeChoice = outing.dp
-    ? '<div style="margin-top:8px">' +
-      segmentedButtons({ P: 'Le DP plonge', S: 'Le DP reste en surface' }, outing.dpS ? 'S' : 'P', 'data-director-mode') +
-      '</div>'
-    : '';
-  return segmentedButtons(options, outing.dp, 'data-director') + modeChoice;
+  const modeChoice =
+    outing.dp &&
+    html`<div style="margin-top:8px">${segmentedButtons({ P: 'Le DP plonge', S: 'Le DP reste en surface' }, outing.dpS ? 'S' : 'P', 'data-director-mode')}</div>`;
+  return html`${segmentedButtons(options, outing.dp, 'data-director')}${modeChoice}`;
 }
 
 /** Liste de tous les plongeurs (présents en premier) avec le choix absent / exploration / formation. */
@@ -150,32 +137,27 @@ function renderParticipants(outing) {
   const rows = divers.map((diver) => {
     const options = { '': '—', ...Object.fromEntries(activitiesFor(diver).map((activity) => [activity, ACTIVITY_LABELS[activity]])) };
     const choice = segmentedButtons(options, outing.parts[diver.id], 'data-activity', undefined, { 'data-diver-id': diver.id });
-    return `<div class="list-row participant-row ${outing.parts[diver.id] ? '' : 'absent'}"><span class="name">${escapeHtml(displayName(diver))}</span>${diverTags(diver)}<span class="spacer"></span>${choice}</div>`;
+    return html`<div class="list-row participant-row ${outing.parts[diver.id] ? '' : 'absent'}"><span class="name">${displayName(diver)}</span>${diverTags(diver)}<span class="spacer"></span>${choice}</div>`;
   });
-  return `<div class="list">${rows.join('')}</div>`;
+  return html`<div class="list">${rows}</div>`;
 }
 
-/** @returns {{content: string, actions?: string}} */
+/** @returns {{content: SafeHtml, actions?: SafeHtml}} */
 function renderOutingScreen() {
   const outing = currentOuting();
   const tabs = renderOutingTabs();
-  if (!outing) return { content: `<h2>Sortie</h2>${tabs}<p class="muted">Créez une sortie pour commencer.</p>` };
+  if (!outing) return { content: html`<h2>Sortie</h2>${tabs}<p class="muted">Créez une sortie pour commencer.</p>` };
 
   const count = Object.keys(outing.parts).length;
   // Sur téléphone, les champs sont repliés derrière un résumé (voir .outing-form dans app.css).
   const formClass = isOutingFormShown(outing) ? 'open' : '';
-  const content = `<h2>Sortie</h2>${tabs}${renderOutingSummary(outing)}<div class="panel outing-form ${formClass}">${renderFavoriteSites(outing)}${renderOutingFields(outing)}
+  const content = html`<h2>Sortie</h2>${tabs}${renderOutingSummary(outing)}<div class="panel outing-form ${formClass}">${renderFavoriteSites(outing)}${renderOutingFields(outing)}
 <label>Directeur de plongée</label>${renderDirectorChoice(outing)}</div>
-<div class="row"><h3 class="spacer">Participants <small>(${count})</small></h3><input id="search" placeholder="Rechercher…" value="${escapeHtml(searchQuery)}" style="max-width:260px"></div>
+<div class="row"><h3 class="spacer">Participants <small>(${count})</small></h3><input id="search" placeholder="Rechercher…" value="${searchQuery}" style="max-width:260px"></div>
 ${renderParticipantTools(outing)}${renderParticipants(outing)}`;
 
-  const actions =
-    `<span class="muted hide-on-phone">${count} participant(s)</span><span class="spacer"></span>` +
-    // + / − : boutons compacts (la barre reste sur deux lignes au plus sur téléphone).
-    `<button class="square" data-action="next-dive" title="Plongée suivante (même site, même équipe)" aria-label="Plongée suivante">+</button>` +
-    `<button class="square" data-action="delete-outing" title="Supprimer la sortie" aria-label="Supprimer la sortie">−</button>` +
-    `<button data-action="share-outing" title="Fichier de la sortie et de ses palanquées, à envoyer à un autre appareil">Partager</button>` +
-    `<button class="primary" data-action="generate">Générer<span class="hide-on-phone"> les palanquées</span> →</button>`;
+  // + / − : boutons compacts (la barre reste sur deux lignes au plus sur téléphone).
+  const actions = html`<span class="muted hide-on-phone">${count} participant(s)</span><span class="spacer"></span><button class="square" data-action="next-dive" title="Plongée suivante (même site, même équipe)" aria-label="Plongée suivante">+</button><button class="square" data-action="delete-outing" title="Supprimer la sortie" aria-label="Supprimer la sortie">−</button><button data-action="share-outing" title="Fichier de la sortie et de ses palanquées, à envoyer à un autre appareil">Partager</button><button class="primary" data-action="generate">Générer<span class="hide-on-phone"> les palanquées</span> →</button>`;
   return { content, actions };
 }
 

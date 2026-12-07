@@ -75,6 +75,16 @@ function html(strings, ...values) {
 }
 
 /**
+ * Remplace le contenu d'un élément par un HTML construit avec html`…` (seul endroit qui touche innerHTML).
+ * Un texte ordinaire passé par erreur est échappé : il s'affiche, balises comprises, sans jamais s'exécuter.
+ * @param {Element} element
+ * @param {?SafeHtml} content  null ou undefined : élément vidé
+ */
+function setHtml(element, content) {
+  element.innerHTML = htmlValue(content);
+}
+
+/**
  * Déclare sûr un HTML écrit en dur dans le code (pour le passer à html`…` sans qu'il soit échappé).
  * Jamais avec une donnée saisie ou lue d'un fichier : utiliser html`…` à la place.
  * @param {string} text
