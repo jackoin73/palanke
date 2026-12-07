@@ -183,7 +183,9 @@ function renderDiverEditor() {
 
   const deleteButton = !diver._new && html`<button data-action="delete-diver" style="color:var(--error);border-color:var(--error)">Supprimer</button>`;
 
-  modal.innerHTML = html`<div class="panel diver-editor" role="dialog" aria-modal="true" aria-labelledby="editor-title" tabindex="-1"><h3 id="editor-title">${diver._new ? 'Nouveau plongeur' : displayName(diver)}</h3>
+  setHtml(
+    modal,
+    html`<div class="panel diver-editor" role="dialog" aria-modal="true" aria-labelledby="editor-title" tabindex="-1"><h3 id="editor-title">${diver._new ? 'Nouveau plongeur' : displayName(diver)}</h3>
 <div class="editor-body"><div class="fields"><div><label>Prénom</label><input data-diver-field="prenom" value="${diver.prenom}"></div><div><label>Nom</label><input data-diver-field="nom" value="${diver.nom}"></div></div>
 <label>Niveau</label>${segmentedButtons(DISPLAY_LEVEL_LABELS, displayLevel(diver), 'data-level')}
 ${extrasField}
@@ -191,7 +193,8 @@ ${teachingField}
 ${trainingField}
 <div class="fields"><div><label>CACI valide jusqu'au</label><input type="date" data-diver-field="caci" value="${diver.caci}"></div><div><label>Téléphone</label><input type="tel" data-diver-field="tel" value="${diver.tel}"></div></div>
 <div class="fields"><div><label>Date de naissance</label><input type="date" data-diver-field="dn" value="${diver.dn}"></div></div></div>
-<div class="row editor-actions">${deleteButton}<span class="spacer"></span><button data-action="close-editor">Annuler</button><button class="dark" data-action="save-diver">Enregistrer</button></div></div>`;
+<div class="row editor-actions">${deleteButton}<span class="spacer"></span><button data-action="close-editor">Annuler</button><button class="dark" data-action="save-diver">Enregistrer</button></div></div>`,
+  );
   modal.querySelector('.editor-body').scrollTop = scrollTop;
 }
 
