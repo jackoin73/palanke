@@ -16,9 +16,71 @@ const $ = (selector) => document.querySelector(selector);
  * @returns {string}
  */
 function escapeHtml(value) {
-  const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
-  return String(value ?? '').replace(/[&<>"]/g, (char) => entities[char]);
+  const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(value ?? '').replace(/[&<>"']/g, (char) => entities[char]);
 }
+
+/**
+ * Morceau de HTML sûr : écrit dans le code ou produit par html`…` (donc déjà échappé).
+ * Inséré dans un autre html`…`, il est gardé tel quel au lieu d'être échappé une seconde fois.
+ * Se convertit en texte tout seul : `element.innerHTML = html`…`` fonctionne directement.
+ */
+class SafeHtml {
+  /** @param {string} text HTML déjà sûr */
+  constructor(text) {
+    this.text = text;
+  }
+
+  /** @returns {string} le HTML */
+  toString() {
+    return this.text;
+  }
+}
+
+/**
+ * Valeur insérée dans html`…`, convertie en HTML sûr :
+ *  - SafeHtml (un autre html`…`) : gardé tel quel ;
+ *  - tableau : chaque élément converti, puis mis bout à bout (pratique avec .map()) ;
+ *  - null, undefined, false : rien (pratique pour `${condition && html`…`}`) ;
+ *  - tout le reste (texte, nombre…) : échappé.
+ * @param {*} value
+ * @returns {string}
+ */
+function htmlValue(value) {
+  if (value instanceof SafeHtml) return value.text;
+  if (Array.isArray(value)) return value.map(htmlValue).join('');
+  if (value === null || value === undefined || value === false) return '';
+  return escapeHtml(value);
+}
+
+/**
+ * Gabarit HTML qui échappe d'office les valeurs insérées : c'est ce qui empêche un nom de plongeur
+ * comme `<img onerror=…>` (fichier piégé) d'exécuter du code. S'écrit comme un gabarit JavaScript
+ * ordinaire, précédé de `html` :
+ *
+ *   html`<span class="name">${diver.nom}</span>`                  → le nom est échappé
+ *   html`<div>${divers.map((d) => html`<b>${d.nom}</b>`)}</div>`  → morceaux imbriqués gardés tels quels
+ *
+ * Le texte écrit dans le gabarit lui-même (les balises) n'est pas échappé : il vient du code, pas des données.
+ * @param {TemplateStringsArray} strings  parties fixes du gabarit
+ * @param {...*} values                   valeurs insérées (voir htmlValue)
+ * @returns {SafeHtml}
+ */
+function html(strings, ...values) {
+  let result = strings[0];
+  values.forEach((value, index) => {
+    result += htmlValue(value) + strings[index + 1];
+  });
+  return new SafeHtml(result);
+}
+
+/**
+ * Déclare sûr un HTML écrit en dur dans le code (pour le passer à html`…` sans qu'il soit échappé).
+ * Jamais avec une donnée saisie ou lue d'un fichier : utiliser html`…` à la place.
+ * @param {string} text
+ * @returns {SafeHtml}
+ */
+const trustedHtml = (text) => new SafeHtml(text);
 
 /** Identifiant court et aléatoire (7 caractères), suffisant pour un fichier de club. */
 const newId = () => Math.random().toString(36).slice(2, 9);
