@@ -26,7 +26,7 @@ const SHOWN_LABELS = { true: 'Affiché', false: 'Masqué' };
  * @param {Object<string, string>} labels valeur → libellé
  */
 function settingChoice(name, labels) {
-  return segmentedButtons(labels, String(currentSettings()[name]), 'data-setting-choice', undefined, `data-setting-name="${name}"`);
+  return segmentedButtons(labels, String(currentSettings()[name]), 'data-setting-choice', undefined, { 'data-setting-name': name });
 }
 
 /** Explication du choix de l'alerte de retard (mise en garde si elle est désactivée). */

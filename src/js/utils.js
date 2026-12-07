@@ -152,18 +152,18 @@ const deepCopy = (data) => JSON.parse(JSON.stringify(data));
  * Rangée de boutons à choix unique (remplace les listes déroulantes, plus pratiques au doigt).
  * Chaque bouton porte l'attribut `attribute="clé"` : c'est lui que lit le gestionnaire de clics.
  *
- * @param {Object<string, string>} options  clé (échappée ici) → libellé (HTML : à échapper par l'appelant)
+ * @param {Object<string, *>} options       clé → libellé (texte, échappé ici ; ou morceau html`…`)
  * @param {?string} selected                clé du bouton actif (undefined/null valent '')
- * @param {string} attribute                nom de l'attribut data-* porté par chaque bouton
+ * @param {string} attribute                nom de l'attribut data-* porté par chaque bouton (écrit dans le code)
  * @param {(key: string) => boolean} [isDisabled]  boutons grisés
- * @param {string} [extraAttributes]        attributs HTML ajoutés à chaque bouton
- * @returns {string} HTML
+ * @param {Object<string, string>} [extraAttributes]  attributs ajoutés à chaque bouton : nom (écrit dans le code) → valeur (échappée)
+ * @returns {SafeHtml}
  */
-function segmentedButtons(options, selected, attribute, isDisabled = () => false, extraAttributes = '') {
+function segmentedButtons(options, selected, attribute, isDisabled = () => false, extraAttributes = {}) {
+  const extra = Object.entries(extraAttributes).map(([name, value]) => html` ${trustedHtml(name)}="${value}"`);
   const buttons = Object.entries(options).map(([key, label]) => {
     const active = key == (selected ?? '') ? 'active' : '';
-    const disabled = isDisabled(key) ? 'disabled' : '';
-    return `<button type="button" ${extraAttributes} ${attribute}="${escapeHtml(key)}" class="${active}" ${disabled}>${label}</button>`;
+    return html`<button type="button"${extra} ${trustedHtml(attribute)}="${key}" class="${active}"${isDisabled(key) && trustedHtml(' disabled')}>${label}</button>`;
   });
-  return `<div class="segmented">${buttons.join('')}</div>`;
+  return html`<div class="segmented">${buttons}</div>`;
 }
