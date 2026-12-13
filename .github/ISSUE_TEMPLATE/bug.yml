@@ -1,0 +1,32 @@
+name: Bug
+description: Quelque chose ne marche pas comme prévu.
+labels: [bug]
+body:
+  - type: textarea
+    id: constat
+    attributes:
+      label: Ce qui se passe
+      description: Ce que l'appli fait, et ce qu'elle devrait faire.
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Pour reproduire
+      placeholder: |
+        1. Écran Palanquées
+        2. Toucher…
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version et appareil
+      description: Numéro affiché par l'appli (prod ou « VERSION DE TEST »), navigateur, téléphone / tablette / ordinateur.
+      placeholder: "1.1.0 · Safari · iPhone"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Capture d'écran, sauvegarde .json anonymisée, message d'erreur.
