@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — écran « Palanquées » : plongeurs à placer, contrôle de la sortie et cartes des palanquées.
  *
@@ -59,15 +60,16 @@ function makeLeader(group, diverId) {
  */
 function setGroupField(group, field, value) {
   if (field === 'rq') {
-    setGroupRemark(group, value);
+    setGroupRemark(group, String(value));
     return null;
   }
   if (!(field in GROUP_NUMBER_FIELDS)) {
     group[field] = value;
     return null;
   }
-  const refusal = tooLargeNumberMessage(value, GROUP_NUMBER_FIELDS[field][1]);
-  if (!refusal) group[field] = cleanGroupNumber(field, value);
+  const numberField = /** @type {'pp'|'dp'|'pr'|'dr'} */ (field);
+  const refusal = tooLargeNumberMessage(String(value), GROUP_NUMBER_FIELDS[numberField][1]);
+  if (!refusal) group[numberField] = cleanGroupNumber(numberField, value);
   return refusal;
 }
 

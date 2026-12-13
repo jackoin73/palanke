@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — point d'entrée : affichage des écrans et démarrage (fichiers : voir js/backup.js).
  * Chargé en dernier (voir index.html) : toutes les autres fonctions sont déjà définies.
@@ -15,7 +16,7 @@ const SCREENS = {
 /** Redessine l'écran courant et sa barre d'actions (masquée si l'écran n'en a pas). */
 function render() {
   // Onglet de l'écran affiché en évidence ; « Menu » pour les Paramètres, qu'on ouvre depuis le menu.
-  document.querySelectorAll('nav button').forEach((button) => {
+  document.querySelectorAll('nav button').forEach((/** @type {HTMLElement} */ button) => {
     const screen = button.dataset.screen ?? (button.dataset.action === 'open-menu' ? 'parametres' : null);
     button.classList.toggle('active', screen === currentScreen);
   });
@@ -37,7 +38,7 @@ function focusedElementSelector() {
   const attributes = element?.getAttributeNames().filter((name) => name.startsWith('data-')) ?? [];
   if (!area || !attributes.length) return null;
   const own = element.localName + attributes.map((name) => `[${name}="${CSS.escape(element.getAttribute(name))}"]`).join('');
-  const group = element.parentElement.closest('[data-group-id]');
+  const group = /** @type {?HTMLElement} */ (element.parentElement.closest('[data-group-id]'));
   const inGroup = group ? `[data-group-id="${CSS.escape(group.dataset.groupId)}"] ` : '';
   return `${area.matches('main') ? 'main' : '.action-bar'} ${inGroup}${own}`;
 }
@@ -49,7 +50,7 @@ function focusedElementSelector() {
 function renderKeepingFocus() {
   const selector = focusedElementSelector();
   render();
-  if (selector) document.querySelector(selector)?.focus({ preventScroll: true });
+  if (selector) document.querySelector(/** @type {'body'} */ (selector))?.focus({ preventScroll: true });
 }
 
 /**

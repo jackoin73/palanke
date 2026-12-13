@@ -3,7 +3,8 @@
  *  1. syntaxe de tous les fichiers JavaScript de src/js (sous-dossiers compris) ;
  *  2. validité des fichiers JSON livrés ;
  *  3. présence des fichiers référencés par index.html et mis en cache par sw.js ;
- *  4. HTML construit uniquement avec le gabarit html`…` (voir « Construire le HTML » dans docs/ARCHITECTURE.md).
+ *  4. HTML construit uniquement avec le gabarit html`…` (voir « Construire le HTML » dans docs/ARCHITECTURE.md) ;
+ *  5. chaque fichier de src/js commence par « // @ts-check » (types vérifiés, voir docs/ARCHITECTURE.md).
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -67,6 +68,11 @@ for (const path of scripts) {
       if (pattern.test(line) && !allowed) fail(`${path}:${index + 1} : ${message}`);
     }
   });
+}
+
+// 5. Types vérifiés partout : chaque script commence par « // @ts-check » (npm run typecheck).
+for (const path of scripts) {
+  if (!readFileSync(`src/js/${path}`, 'utf8').startsWith('// @ts-check')) fail(`${path} : doit commencer par « // @ts-check »`);
 }
 
 if (errorCount) process.exit(1);

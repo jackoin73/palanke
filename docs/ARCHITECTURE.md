@@ -77,6 +77,22 @@ html`<p>${isNew && html`<em>nouveau</em>`}</p>`                            // fa
 - Un fichier par responsabilité ; ajouter un fichier servi ? l'ajouter à `index.html` et à `FILES` dans `sw.js`
   (le lint vérifie les deux).
 
+## Vérification des types (JSDoc)
+
+Les types décrits dans la JSDoc (`@param`, `@returns`, `@type`, `@typedef`) sont vérifiés par TypeScript
+(`npm run typecheck`, compris dans `npm run check` et la CI). TypeScript n'est qu'un outil de développement :
+rien n'est compilé, `src/` reste publié tel quel.
+
+- Un fichier n'est vérifié que s'il commence par `// @ts-check` : on l'ajoute fichier par fichier, en corrigeant
+  ses erreurs dans la même PR. Les fichiers pas encore vérifiés servent quand même à connaître les types.
+- Tous les fichiers de `src/js` sont vérifiés ; un nouveau fichier commence aussi par `// @ts-check`
+  (le lint le vérifie).
+- Données lues d'un fichier ou d'une ancienne version (`data.js`) : typées `*` tant qu'elles ne sont pas
+  nettoyées, puis avec leur type (`Diver`, `Group`…) une fois vérifiées.
+- Quand TypeScript ne peut pas deviner le type d'un élément de la page, on le précise par une conversion
+  JSDoc : `/** @type {HTMLElement} */ (element)`.
+- Dans VS Code, les erreurs s'affichent directement dans l'éditeur.
+
 ## Tests
 
 - `tests/unit/` : règles (`rules.test.mjs`), génération (`planner.test.mjs`), conversion des anciennes données (`migrate.test.mjs`), vérification des données lues (`data.test.mjs`), gabarit `html` (`html.test.mjs`), partage d'une sortie (`backup.test.mjs`), générateur de PDF (`pdf.test.mjs`).

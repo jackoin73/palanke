@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — petits utilitaires génériques (DOM, texte, dates, identifiants).
  * Aucun lien avec la plongée ni avec l'état de l'application.

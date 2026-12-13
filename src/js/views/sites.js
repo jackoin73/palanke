@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — sites de plongée favoris : choix en un geste sur l'écran Sortie, liste dans les Paramètres.
  *

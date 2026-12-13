@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — données lues : vérification, nettoyage et mise à niveau.
  *
@@ -84,11 +85,13 @@ const toNumber = (value) => (typeof value === 'number' ? value : Number(value.re
 
 /**
  * Valeur parmi les clés autorisées, sinon `fallback`.
+ * @template {string} T
  * @param {*} value
- * @param {string[]} allowed
- * @param {string} fallback
+ * @param {readonly string[]} allowed
+ * @param {T} fallback
+ * @returns {T}
  */
-const cleanChoice = (value, allowed, fallback) => (typeof value === 'string' && allowed.includes(value) ? value : fallback);
+const cleanChoice = (value, allowed, fallback) => (typeof value === 'string' && allowed.includes(value) ? /** @type {T} */ (value) : fallback);
 
 /** Objet simple (ni tableau, ni null) ? */
 const isPlainObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -105,6 +108,7 @@ const isPlainObject = (value) => typeof value === 'object' && value !== null && 
  */
 function cleanDiver(raw) {
   if (!isPlainObject(raw)) return null;
+  /** @type {*} plongeur en cours de nettoyage (peut encore avoir les champs d'un ancien format) */
   const diver = {
     id: isValidId(raw.id) ? raw.id : newId(),
     nom: cleanText(raw.nom),
@@ -136,7 +140,7 @@ function cleanDiver(raw) {
 
 /**
  * Met à niveau un plongeur enregistré par une ancienne version de l'appli (sans effet sur une fiche à jour).
- * @param {Diver} diver modifié sur place
+ * @param {*} diver plongeur lu, peut-être dans un ancien format (modifié sur place)
  */
 function migrateDiver(diver) {
   // Anciennes versions : E2 / E3 / E4 étaient des niveaux de plongeur.
@@ -181,15 +185,22 @@ function cleanDivers(raw) {
 const DEFAULT_DURATION = 45;
 
 /**
+ * Limites d'un champ numérique : [minimum, maximum, valeur si invalide].
+ * @typedef {[number, number, (number|'')]} NumberLimits
+ */
+
+/**
  * Valeurs permises des champs numériques d'une sortie : [minimum, maximum, valeur si invalide].
  * Profondeur en m, durée en min.
  */
+/** @type {Record<'n'|'prof'|'duree', NumberLimits>} */
 const OUTING_NUMBER_FIELDS = { n: [1, 99, 1], prof: [0, 200, ''], duree: [1, 999, DEFAULT_DURATION] };
 
 /**
  * Valeurs permises des champs numériques d'une palanquée : [minimum, maximum, valeur si invalide].
  * Profondeurs en m, durées en min.
  */
+/** @type {Record<'pp'|'dp'|'pr'|'dr', NumberLimits>} */
 const GROUP_NUMBER_FIELDS = { pp: [0, 200, ''], dp: [0, 999, ''], pr: [0, 200, ''], dr: [0, 999, ''] };
 
 /**
@@ -226,6 +237,7 @@ function cleanGroup(raw, knownIds, placedIds) {
     return true;
   };
   const leader = takeDiver(raw.g) ? raw.g : null;
+  /** @type {Group} */
   const group = {
     id: isValidId(raw.id) ? raw.id : newId(),
     t: raw.t === 'ENS' ? 'ENS' : 'PE', // anciens types PA / BAP : désormais déduits de la composition
@@ -260,6 +272,7 @@ function cleanOuting(raw, knownIds) {
     if (knownIds.has(id) && typeof activity === 'string') parts[id] = activity;
   }
   const placedIds = new Set();
+  /** @type {*} sortie en cours de nettoyage (peut encore avoir les activités d'un ancien format) */
   const outing = {
     id: isValidId(raw.id) ? raw.id : newId(),
     date: cleanDate(raw.date),
@@ -280,7 +293,7 @@ function cleanOuting(raw, knownIds) {
 
 /**
  * Met à niveau une sortie enregistrée par une ancienne version de l'appli.
- * @param {Outing} outing modifiée sur place
+ * @param {*} outing sortie lue, peut-être dans un ancien format (modifiée sur place)
  */
 function migrateOuting(outing) {
   // Anciennes activités : ENC (encadrant), PA, BAP → exploration ; SUR (surface) → interrupteur du DP.
@@ -352,8 +365,8 @@ function cleanSettings(raw) {
   if (OVERDUE_DELAY_CHOICES.includes(raw.retard)) settings.retard = raw.retard;
   settings.age = cleanChoice(raw.age, AGE_DISPLAY_CHOICES, settings.age);
   if (typeof raw.formation === 'boolean') settings.formation = raw.formation;
-  settings.prof = toNumber(cleanNumber(raw.prof, ...OUTING_NUMBER_FIELDS.prof.slice(0, 2), settings.prof));
-  settings.duree = toNumber(cleanNumber(raw.duree, ...OUTING_NUMBER_FIELDS.duree.slice(0, 2), settings.duree));
+  settings.prof = toNumber(cleanNumber(raw.prof, OUTING_NUMBER_FIELDS.prof[0], OUTING_NUMBER_FIELDS.prof[1], settings.prof));
+  settings.duree = toNumber(cleanNumber(raw.duree, OUTING_NUMBER_FIELDS.duree[0], OUTING_NUMBER_FIELDS.duree[1], settings.duree));
   return settings;
 }
 
@@ -389,7 +402,7 @@ function cleanFavoriteSites(raw) {
     const id = isValidId(site.id) && !ids.has(site.id) ? site.id : newId();
     ids.add(id);
     names.add(simplifiedText(name));
-    sites.push({ id, nom: name, prof: cleanNumber(site.prof, ...OUTING_NUMBER_FIELDS.prof.slice(0, 2)), bateau: cleanText(site.bateau).trim() });
+    sites.push({ id, nom: name, prof: cleanNumber(site.prof, OUTING_NUMBER_FIELDS.prof[0], OUTING_NUMBER_FIELDS.prof[1]), bateau: cleanText(site.bateau).trim() });
   }
   return sites;
 }

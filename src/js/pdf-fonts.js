@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — largeur des caractères des polices standard du PDF (Helvetica et Helvetica-Bold), pour mesurer
  * le texte de la fiche de sécurité (voir js/pdf.js). Helvetica-Oblique a les mêmes largeurs que Helvetica.

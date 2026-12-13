@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — écran « Sortie » : choix de la plongée, paramètres, directeur de plongée et participants.
  */
@@ -23,7 +24,7 @@ function newOuting() {
 }
 
 /** @returns {Outing[]} les sorties, de la plus ancienne à la plus récente (date, puis numéro de plongée) */
-const outingsByDate = () => state.sorties.slice().sort((a, b) => a.date.localeCompare(b.date) || a.n - b.n);
+const outingsByDate = () => state.sorties.slice().sort((a, b) => a.date.localeCompare(b.date) || Number(a.n) - Number(b.n));
 
 /**
  * Onglets des plongées récentes (date · site · numéro), bouton « Toutes » s'il y en a d'autres,
@@ -132,7 +133,7 @@ function renderParticipants(outing) {
   const divers = state.divers
     .filter((diver) => diverMatchesSearch(diver, searchQuery))
     .filter((diver) => !participantFilter || (participantFilter === 'present') === !!outing.parts[diver.id])
-    .sort((a, b) => !!outing.parts[b.id] - !!outing.parts[a.id] || a.nom.localeCompare(b.nom));
+    .sort((a, b) => Number(!!outing.parts[b.id]) - Number(!!outing.parts[a.id]) || a.nom.localeCompare(b.nom));
 
   const rows = divers.map((diver) => {
     const options = { '': '—', ...Object.fromEntries(activitiesFor(diver).map((activity) => [activity, ACTIVITY_LABELS[activity]])) };
@@ -281,7 +282,7 @@ function setOutingField(outing, field, value) {
  * par les prérogatives de chaque palanquée.
  * @param {Outing} outing
  * @param {'prof'|'duree'} field
- * @param {string} value
+ * @param {string|number} value
  */
 function setReferenceValue(outing, field, value) {
   if (field === 'duree') {

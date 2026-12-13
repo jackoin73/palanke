@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — menu d'actions, ouvert depuis le bouton « Menu » de la navigation, sur tous les écrans.
  *
@@ -120,16 +121,17 @@ function openActionMenu() {
 
   // Toucher à côté du menu ou « Fermer » le ferme ; toucher une entrée le ferme puis fait l'action (js/events.js).
   backdrop.addEventListener('click', (event) => {
-    if (event.target === backdrop || event.target.closest('[data-menu-close]')) {
+    const eventTarget = /** @type {Element} */ (event.target);
+    if (eventTarget === backdrop || eventTarget.closest('[data-menu-close]')) {
       event.stopPropagation();
       closeActionMenu();
-    } else if (event.target.closest('.menu-item:not(:disabled)')) {
+    } else if (eventTarget.closest('.menu-item:not(:disabled)')) {
       closeActionMenu({ restoreFocus: false });
     }
   });
   focusBeforeMenu = document.activeElement;
   document.body.append(backdrop);
-  backdrop.querySelector('.action-menu').focus();
+  /** @type {HTMLElement} */ (backdrop.querySelector('.action-menu')).focus();
 }
 
 /**

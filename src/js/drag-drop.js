@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — glisser-déposer des plongeurs entre palanquées.
  *
@@ -30,16 +31,19 @@ let drag = null;
 /** Vrai juste après un dépôt : le clic que le navigateur émet ensuite doit être ignoré. */
 let ignoreNextClick = false;
 
-/** Élément sur lequel on peut déposer, sous le point (x, y) de l'écran. */
+/**
+ * Élément sur lequel on peut déposer, sous le point (x, y) de l'écran.
+ * @returns {?HTMLElement}
+ */
 function dropTargetAt(x, y) {
   const element = document.elementFromPoint(x, y);
-  return element && (element.closest('[data-leader-slot]') || element.closest('[data-group-id], [data-action="drop-in-pool"]'));
+  return element && /** @type {?HTMLElement} */ (element.closest('[data-leader-slot]') || element.closest('[data-group-id], [data-action="drop-in-pool"]'));
 }
 
 /** Démarre le glisser : copie flottante de la carte qui suit le pointeur. */
 function startDrag() {
   const rect = drag.source.getBoundingClientRect();
-  const ghost = drag.source.cloneNode(true);
+  const ghost = /** @type {HTMLElement} */ (drag.source.cloneNode(true));
   drag.started = true;
   drag.offsetX = drag.x - rect.left;
   drag.offsetY = drag.y - rect.top;
@@ -105,7 +109,7 @@ function endDrag(shouldDrop) {
   removeFromGroups(outing, finished.diverId);
   selectedDiverId = null;
   if (!target.matches('[data-action="drop-in-pool"]')) {
-    const group = findGroup(outing, target.closest('[data-group-id]').dataset.groupId);
+    const group = findGroup(outing, /** @type {HTMLElement} */ (target.closest('[data-group-id]')).dataset.groupId);
     moveDiverToGroup(outing, group, finished.diverId, target.matches('[data-leader-slot]'));
   }
   saveState();
@@ -113,9 +117,10 @@ function endDrag(shouldDrop) {
 }
 
 document.addEventListener('pointerdown', (event) => {
-  const chip = event.target.closest('.chip[data-diver-id]');
+  const eventTarget = /** @type {Element} */ (event.target);
+  const chip = /** @type {?HTMLElement} */ (eventTarget.closest('.chip[data-diver-id]'));
   // Bouton principal seulement, et pas sur le bouton ★ de la carte.
-  if (!chip || event.button > 0 || event.target.closest('button')) return;
+  if (!chip || event.button > 0 || eventTarget.closest('button')) return;
   drag = { diverId: chip.dataset.diverId, source: chip, x: event.clientX, y: event.clientY, isTouch: event.pointerType !== 'mouse' };
   if (drag.isTouch) drag.longPressTimer = setTimeout(() => drag && startDrag(), LONG_PRESS_DELAY);
 });

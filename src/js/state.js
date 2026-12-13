@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — état de l'application et stockage local.
  *

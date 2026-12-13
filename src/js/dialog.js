@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Palanké — boîtes de dialogue de l'appli (remplacent confirm() et alert() du navigateur,
  * peu lisibles et affichées avec l'adresse du site : « La page … indique »).
@@ -46,15 +47,15 @@ function showDialog({ message, confirmLabel = 'OK', cancelLabel = null, isDanger
 
     backdrop.addEventListener('click', (event) => {
       event.stopPropagation(); // ne pas déclencher les actions de l'écran en dessous
-      const button = event.target.closest('[data-dialog]');
+      const button = /** @type {?HTMLElement} */ (/** @type {Element} */ (event.target).closest('[data-dialog]'));
       if (button) close(button.dataset.dialog === 'confirm');
       else if (event.target === backdrop) close(false);
     });
     document.addEventListener('keydown', onKey, true);
 
-    const previousFocus = document.activeElement;
+    const previousFocus = /** @type {?HTMLElement} */ (document.activeElement);
     document.body.append(backdrop);
-    backdrop.querySelector('[data-dialog=confirm]').focus();
+    /** @type {HTMLElement} */ (backdrop.querySelector('[data-dialog=confirm]')).focus();
   });
 }
 

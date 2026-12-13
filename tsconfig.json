@@ -1,0 +1,14 @@
+{
+  // Vérification des types par la JSDoc (npm run typecheck) : rien n'est compilé ni généré,
+  // src/ reste publié tel quel. Seuls les fichiers qui commencent par « // @ts-check » sont vérifiés
+  // (adoption fichier par fichier, voir docs/ARCHITECTURE.md) ; les autres servent à connaître les types.
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true
+  },
+  "include": ["src/js/**/*.js"]
+}
