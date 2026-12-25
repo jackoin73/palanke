@@ -257,7 +257,7 @@ function sheetTotals(outing) {
  */
 function sheetDerogations(outing) {
   return outing.pals.flatMap((group, index) =>
-    group.der ? checkGroup(group, outing).filter((f) => f.isBlocking).map((f) => `P${index + 1} : ${f.message}`) : [],
+    group.der ? complianceErrors(checkGroup(group, outing)).map((f) => `P${index + 1} : ${f.message}`) : [],
   );
 }
 

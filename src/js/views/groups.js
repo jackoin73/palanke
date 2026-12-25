@@ -141,9 +141,17 @@ function renderDiverChip(diverId, group, isLeader) {
 const renderFindings = (findings) =>
   findings.map((finding) => html`<div class="finding ${finding.isBlocking ? 'blocking' : 'warning'}">${finding.isBlocking ? '✖' : '!'} ${finding.message}</div>`);
 
-/** Nombre de points bloquants : palanquées non conformes sans dérogation + erreurs de la sortie. */
+/** Tampon de la carte selon l'état de la palanquée (groupStatus) : texte et couleur. */
+const GROUP_STAMPS = {
+  'non-compliant': ['NON CONFORME', 'var(--error)'],
+  overdue: ['EN RETARD', 'var(--error)'],
+  derogation: ['DÉROGATION', 'var(--warning)'],
+  compliant: ['CONFORME', 'var(--ok)'],
+};
+
+/** Nombre de points bloquants : palanquées non conformes sans dérogation ou en retard + erreurs de la sortie. */
 function countBlockingIssues(outing, outingFindings) {
-  const blockedGroups = outing.pals.filter((group) => checkGroup(group, outing).some((f) => f.isBlocking) && !group.der).length;
+  const blockedGroups = outing.pals.filter((group) => ['non-compliant', 'overdue'].includes(groupStatus(group, checkGroup(group, outing)))).length;
   return blockedGroups + outingFindings.filter((f) => f.isBlocking).length;
 }
 
@@ -250,8 +258,7 @@ function renderGroupRemark(group) {
 function renderGroupCard(group, index, outing) {
   const kind = groupKind(group);
   const findings = checkGroup(group, outing);
-  const hasErrors = findings.some((f) => f.isBlocking);
-  const status = hasErrors ? (group.der ? 'derogation' : 'non-compliant') : '';
+  const status = groupStatus(group, findings);
 
   const leaderLabel = kind === 'ENS' ? 'Moniteur' : kind === 'BAP' ? 'Enseignant' : 'Guide';
   // Sans encadrant : seule l'autonomie est permise ; formation, baptême et exploration encadrée en exigent un.
@@ -264,10 +271,9 @@ function renderGroupCard(group, index, outing) {
   const members = chips.length ? chips : html`<small>vide</small>`;
 
   const derogation =
-    hasErrors &&
+    complianceErrors(findings).length > 0 &&
     html`<label class="checkbox" style="color:var(--warning)"><input type="checkbox" data-group-field="der" ${group.der ? 'checked' : ''}>Dérogation DP — sous ma responsabilité</label>`;
-  const stampColor = status === 'non-compliant' ? 'var(--error)' : status ? 'var(--warning)' : 'var(--ok)';
-  const stampText = status === 'non-compliant' ? 'NON CONFORME' : status ? 'DÉROGATION' : 'CONFORME';
+  const [stampText, stampColor] = GROUP_STAMPS[status];
   const isBeforeDive = !group.hi && !group.hs && !group.pr && !group.dr && !group.pl;
 
   return html`<div class="group-card ${status} ${isBeforeDive ? 'before-dive' : ''} ${selectedDiverId ? 'drop-hint' : ''}" style="--kind-color:var(--kind-${kind})" data-action="drop-in-group" data-group-id="${group.id}">

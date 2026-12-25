@@ -52,3 +52,31 @@ test('mise à jour des alertes : le focus clavier reste sur le bouton où il ét
   assert.deepEqual(focused, ['delete-group', groupId]);
   assert.deepEqual(errors, []);
 });
+
+test('retard d\'une palanquée en dérogation : signalé, mais pas inscrit comme dérogation sur la fiche', async (t) => {
+  const { ctx, errors } = await open(t);
+  const page = await ctx.newPage();
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.clock.install({ time: new Date('2026-12-05T11:00:00') });
+  await page.goto(url);
+  await page.click('[data-action=generate]');
+  await page.evaluate(() => {
+    const [late, derogated] = currentOuting().pals;
+    Object.assign(late, { hi: '10:00', dp: 45 });
+    Object.assign(derogated, { hi: '10:00', dp: 45, pp: 61 }); // 61 m : non conforme
+    saveState();
+    render();
+  });
+  const cards = page.locator('.group-card');
+  assert.equal(await cards.nth(0).locator('.stamp').innerText(), 'EN RETARD');
+  assert.equal(await cards.nth(0).locator('[data-group-field=der]').count(), 0, 'rien à déroger');
+  await cards.nth(1).locator('[data-group-field=der]').check();
+  assert.equal(await cards.nth(1).locator('.stamp').innerText(), 'EN RETARD');
+  assert.match(await page.locator('.action-bar').innerText(), /2 point\(s\) bloquant/, 'la dérogation ne cache pas le retard');
+
+  await page.click('[data-screen=fiche]');
+  const derogations = await page.locator('.derogations').innerText();
+  assert.match(derogations, /60 m maximum/);
+  assert.doesNotMatch(derogations, /dépassée/);
+  assert.deepEqual(errors, []);
+});
