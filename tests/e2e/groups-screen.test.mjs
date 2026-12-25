@@ -150,3 +150,22 @@ test('dérogation : ne couvre que les erreurs acceptées, à la profondeur du mo
   assert.equal(await stamp(), 'DÉROGATION');
   assert.deepEqual(errors, []);
 });
+
+test('profondeur prévue manquante : « À COMPLÉTER », pas « CONFORME »', async (t) => {
+  const { page, errors } = await openGroups(t);
+  const card = page.locator('.group-card').first();
+  const bar = page.locator('.action-bar');
+  assert.equal(await card.locator('.stamp').innerText(), 'CONFORME');
+  assert.match(await bar.innerText(), /Conforme/);
+
+  await card.locator('[data-group-field=pp]').fill('');
+  await card.locator('[data-group-field=pp]').blur();
+  assert.equal(await card.locator('.stamp').innerText(), 'À COMPLÉTER');
+  assert.match(await bar.innerText(), /À compléter/);
+  assert.doesNotMatch(await bar.innerText(), /Conforme/);
+
+  await card.locator('[data-group-field=pp]').fill('20');
+  await card.locator('[data-group-field=pp]').blur();
+  assert.equal(await card.locator('.stamp').innerText(), 'CONFORME');
+  assert.deepEqual(errors, []);
+});

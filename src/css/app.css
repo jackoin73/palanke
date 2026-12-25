@@ -688,7 +688,7 @@ button.danger {
   outline: 3px dashed var(--warning);
 }
 
-/* Tampon CONFORME / NON CONFORME / DÉROGATION / EN RETARD en bas à droite de la carte. */
+/* Tampon CONFORME / NON CONFORME / DÉROGATION / EN RETARD / À COMPLÉTER en bas à droite de la carte. */
 .stamp {
   position: absolute;
   right: 10px;
