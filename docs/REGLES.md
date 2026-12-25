@@ -68,7 +68,7 @@ anciennes sauvegardes (`nx`, `fnx`, `gaz`, paramètres `ppo2` et `nitrox`) sont 
   - élèves sans formation renseignée groupés par niveau ;
   - baptêmes confiés d'abord aux enseignants venus enseigner ;
   - guides choisis selon la profondeur à laquelle ils peuvent guider (un GP avant un Initiateur).
-- Le générateur ne propose que des palanquées **conformes** : un plongeur qui ne peut pas être placé légalement (CACI expiré, encadrant ou enseignant manquant) reste « À placer », au DP de décider. « Compléter » applique la même logique aux seuls plongeurs non placés : ils rejoignent d'abord une palanquée existante qui a de la place (sans en changer la nature ni la profondeur, et en la gardant conforme), ou en redeviennent l'encadrant s'il lui manque ; sinon de nouvelles palanquées sont créées.
+- Le générateur ne propose que des palanquées **conformes** : un plongeur qui ne peut pas être placé légalement (CACI expiré, encadrant ou enseignant manquant) reste « À placer », au DP de décider. « Compléter » applique la même logique aux seuls plongeurs non placés : ils rejoignent d'abord une palanquée existante, pas encore partie, qui a de la place (sans en changer la nature ni la profondeur, et en la gardant conforme), ou en redeviennent l'encadrant s'il lui manque ; sinon de nouvelles palanquées sont créées.
 
 - Initiateur ouvert à partir du N2 (règle d'accès FFESSM, absente du Code du sport).
 - Le DP peut toujours passer outre une règle bloquante (« dérogation DP ») : elle est inscrite sur la fiche.

@@ -306,7 +306,10 @@ function setReferenceValue(outing, field, value) {
  * @returns {Promise<boolean>} false si l'utilisateur annule
  */
 async function regenerateGroups(outing) {
-  if (outing.pals.length && !(await askConfirmation('Remplacer les palanquées existantes par une nouvelle proposition ?', 'Remplacer'))) return false;
+  const startedCount = outing.pals.filter(hasStarted).length;
+  const warning = startedCount ? ` Attention : ${startedCount} palanquée(s) déjà à l'eau ou ressortie(s), leurs heures et paramètres réalisés seront effacés.` : '';
+  const question = `Remplacer les palanquées existantes par une nouvelle proposition ?${warning}`;
+  if (outing.pals.length && !(await askConfirmation(question, 'Remplacer'))) return false;
   outing.pals = generateGroups(outing);
   return true;
 }

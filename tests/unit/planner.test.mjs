@@ -126,6 +126,15 @@ test('Compléter : un plongeur retiré d\'une palanquée y retrouve sa place', (
   }
 });
 
+test('Compléter : une palanquée à l\'eau ou déjà ressortie n\'est plus modifiée', () => {
+  const base = { id: 'partie', t: 'PE', g: id('Gp'), m: [id('N1a')], pp: 20, dp: 45, hi: '', hs: '', pr: '', dr: '', pl: '', der: false };
+  const complete = (fields) => R.completeGroups(outing(20, explore('Gp', 'N1a', 'N1b'), [{ ...base, ...fields }]));
+  assert.deepEqual([...complete({})[0].m], [id('N1a'), id('N1b')], 'pas encore partie : N1b la rejoint');
+  assert.deepEqual([...complete({ hi: '10:00' })[0].m], [id('N1a')], 'à l\'eau');
+  assert.deepEqual([...complete({ hi: '10:00', hs: '10:40' })[0].m], [id('N1a')], 'ressortie');
+  assert.equal(complete({ hi: '10:00', g: null, m: [id('N1a')] })[0].g, null, 'pas d\'encadrant ajouté non plus');
+});
+
 test('Compléter : un encadrant retiré redevient l\'encadrant de sa palanquée (exploration, formation, baptême)', () => {
   const participants = { ...explore('Gp', 'N1a', 'N1b', 'Ini', 'Deb'), Mf1: 'ENS', ElN2: 'ENS' };
   const base = outing(40, participants);

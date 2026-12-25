@@ -96,3 +96,18 @@ test('ordinateur : paramètres prévus et réalisés toujours affichés, pas de 
   assert.ok(!(await card.locator('.group-plan-summary').isVisible()));
   assert.deepEqual(errors, []);
 });
+
+test('Regénérer : prévient si des palanquées sont déjà à l\'eau', async (t) => {
+  const { page, errors } = await openGroups(t);
+  const question = page.locator('.dialog p');
+  await page.click('.action-bar [data-action=generate]');
+  assert.doesNotMatch(await question.innerText(), /à l'eau/, 'aucune palanquée partie');
+  await page.click('.dialog [data-dialog=cancel]');
+
+  await page.locator('.group-card').first().locator('[data-action=set-time]').click();
+  await page.click('.action-bar [data-action=generate]');
+  assert.match(await question.innerText(), /1 palanquée\(s\) déjà à l'eau/);
+  await page.click('.dialog [data-dialog=cancel]');
+  assert.ok(await page.evaluate(() => currentOuting().pals[0].hi), 'annulé : heure gardée');
+  assert.deepEqual(errors, []);
+});
