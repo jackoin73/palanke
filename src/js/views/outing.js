@@ -209,6 +209,7 @@ function createNextDive(outing) {
   next.pals.forEach((group) => {
     group.id = newId();
     Object.assign(group, { hi: '', hs: '', pr: '', dr: '', pl: '', der: false });
+    delete group.derOk;
     delete group.rq; // remarque propre à la fiche de cette plongée
   });
   state.sorties.push(next);

@@ -63,6 +63,10 @@ function setGroupField(group, field, value) {
     setGroupRemark(group, String(value));
     return null;
   }
+  if (field === 'der') {
+    setDerogation(group, currentOuting(), Boolean(value));
+    return null;
+  }
   if (!(field in GROUP_NUMBER_FIELDS)) {
     group[field] = value;
     return null;
@@ -71,6 +75,18 @@ function setGroupField(group, field, value) {
   const refusal = tooLargeNumberMessage(String(value), GROUP_NUMBER_FIELDS[numberField][1]);
   if (!refusal) group[numberField] = cleanGroupNumber(numberField, value);
   return refusal;
+}
+
+/**
+ * Accorde ou retire la dérogation du DP. Elle ne vaut que pour les erreurs affichées à ce moment.
+ * @param {Group} group
+ * @param {Outing} outing
+ * @param {boolean} isGranted
+ */
+function setDerogation(group, outing, isGranted) {
+  group.der = isGranted;
+  if (isGranted) group.derOk = derogationKeys(group, checkGroup(group, outing));
+  else delete group.derOk;
 }
 
 /**
@@ -270,9 +286,10 @@ function renderGroupCard(group, index, outing) {
   const chips = group.m.map((id) => renderDiverChip(id, group)).filter(Boolean);
   const members = chips.length ? chips : html`<small>vide</small>`;
 
+  const isDerogated = isDerogationValid(group, findings);
   const derogation =
     complianceErrors(findings).length > 0 &&
-    html`<label class="checkbox" style="color:var(--warning)"><input type="checkbox" data-group-field="der" ${group.der ? 'checked' : ''}>Dérogation DP — sous ma responsabilité</label>`;
+    html`<label class="checkbox" style="color:var(--warning)"><input type="checkbox" data-group-field="der" ${isDerogated ? 'checked' : ''}>${group.der && !isDerogated ? 'Erreurs changées : confirmer la dérogation DP' : 'Dérogation DP — sous ma responsabilité'}</label>`;
   const [stampText, stampColor] = GROUP_STAMPS[status];
   const isBeforeDive = !group.hi && !group.hs && !group.pr && !group.dr && !group.pl;
 
