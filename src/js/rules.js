@@ -325,13 +325,15 @@ const isDerogationValid = (group, findings) =>
  * État d'une palanquée d'après ses contrôles, du plus urgent au moins urgent.
  * @param {Group} group
  * @param {Finding[]} findings résultat de checkGroup
- * @returns {'non-compliant'|'overdue'|'derogation'|'compliant'}
+ * @returns {'non-compliant'|'overdue'|'derogation'|'incomplete'|'compliant'}
+ *   incomplete : pas de profondeur prévue, donc aptitudes et encadrement impossibles à vérifier
  */
 function groupStatus(group, findings) {
   const hasErrors = complianceErrors(findings).length > 0;
   if (hasErrors && !isDerogationValid(group, findings)) return 'non-compliant';
   if (findings.some((finding) => finding.isOverdue)) return 'overdue';
-  return hasErrors ? 'derogation' : 'compliant';
+  if (hasErrors) return 'derogation';
+  return +group.pp ? 'compliant' : 'incomplete';
 }
 
 /**

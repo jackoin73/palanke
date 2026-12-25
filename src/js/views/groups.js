@@ -162,13 +162,16 @@ const GROUP_STAMPS = {
   'non-compliant': ['NON CONFORME', 'var(--error)'],
   overdue: ['EN RETARD', 'var(--error)'],
   derogation: ['DÉROGATION', 'var(--warning)'],
+  incomplete: ['À COMPLÉTER', 'var(--warning)'],
   compliant: ['CONFORME', 'var(--ok)'],
 };
 
+/** Nombre de palanquées dans l'un des états donnés (voir groupStatus). */
+const countGroups = (outing, statuses) => outing.pals.filter((group) => statuses.includes(groupStatus(group, checkGroup(group, outing)))).length;
+
 /** Nombre de points bloquants : palanquées non conformes sans dérogation ou en retard + erreurs de la sortie. */
 function countBlockingIssues(outing, outingFindings) {
-  const blockedGroups = outing.pals.filter((group) => ['non-compliant', 'overdue'].includes(groupStatus(group, checkGroup(group, outing)))).length;
-  return blockedGroups + outingFindings.filter((f) => f.isBlocking).length;
+  return countGroups(outing, ['non-compliant', 'overdue']) + outingFindings.filter((f) => f.isBlocking).length;
 }
 
 /** @returns {{content: SafeHtml, actions?: SafeHtml}} */
@@ -189,16 +192,22 @@ function renderGroupsScreen() {
   const unplacedNote = (id) => ACTIVITY_LABELS[outing.parts[id]] + (hasValidCertificate(findDiver(id), outing.date) ? '' : ' · CACI expiré');
   const pool = unplaced.map((id) => html`${renderDiverChip(id)}<div style="margin:-4px 0 6px 12px"><small>${unplacedNote(id)}</small></div>`);
 
-  const compliant = !blocking && html`<div class="finding" style="color:var(--ok)">✔ Conforme</div>`;
+  const incomplete = countGroups(outing, ['incomplete']);
+  const incompleteText = `${incomplete} palanquée(s) sans profondeur prévue`;
+  const summary =
+    !blocking &&
+    (incomplete ? html`<div class="finding warning">! ${incompleteText}</div>` : html`<div class="finding" style="color:var(--ok)">✔ Conforme</div>`);
 
   const content = html`<h2>Palanquées <small>${formatDate(outing.date)} · ${outing.site} · plongée ${outing.n}</small></h2><div class="board"><div>
 <div class="panel ${selectedDiverId ? 'drop-hint' : ''}" data-action="drop-in-pool"><h3>À placer <small>(${unplaced.length})</small></h3><small>${hint}</small>${pool}</div>
-<div class="panel"><h3>Sortie</h3>${renderFindings(outingFindings)}${compliant}</div></div>
+<div class="panel"><h3>Sortie</h3>${renderFindings(outingFindings)}${summary}</div></div>
 <div class="group-grid">${outing.pals.map((group, index) => renderGroupCard(group, index, outing))}</div></div>`;
 
   const status = blocking
     ? html`<b style="color:var(--error)">✖ ${blocking} point(s) bloquant(s)</b>`
-    : html`<b style="color:var(--ok)">✔ Conforme</b>`;
+    : incomplete
+      ? html`<b style="color:var(--warning)">! À compléter</b>`
+      : html`<b style="color:var(--ok)">✔ Conforme</b>`;
   const completeButton =
     unplaced.length > 0 &&
     outing.pals.length > 0 &&
