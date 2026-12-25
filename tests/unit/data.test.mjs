@@ -169,3 +169,11 @@ test('paramètres du DP : profondeur et durée saisies avec une virgule converti
   const settings = cleanAppState({ divers: [], reglages: { prof: '25,5', duree: '50' } }).reglages;
   assert.deepEqual([settings.prof, settings.duree], [25.5, 50]);
 });
+
+test('dérogation : erreurs acceptées gardées, valeurs invalides écartées', () => {
+  const read = (fields) => cleanAppState({ divers: [], sorties: [{ pals: [{ ...fields }] }] }).sorties[0].pals[0];
+  assert.deepEqual([...read({ der: true, derOk: ['61 m : Air : 60 m maximum'] }).derOk], ['61 m : Air : 60 m maximum']);
+  assert.equal('derOk' in read({ der: true }), false, 'ancienne sauvegarde');
+  assert.equal('derOk' in read({ der: true, derOk: 'x' }), false);
+  assert.equal('derOk' in read({ der: false, derOk: ['x'] }), false);
+});

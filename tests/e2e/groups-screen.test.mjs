@@ -111,3 +111,42 @@ test('Regénérer : prévient si des palanquées sont déjà à l\'eau', async (
   assert.ok(await page.evaluate(() => currentOuting().pals[0].hi), 'annulé : heure gardée');
   assert.deepEqual(errors, []);
 });
+
+test('dérogation : ne couvre que les erreurs acceptées, à la profondeur du moment', async (t) => {
+  const { page, errors } = await openGroups(t);
+  const card = page.locator('.group-card').first();
+  const stamp = async () => card.locator('.stamp').innerText();
+  const setDepth = async (depth) => {
+    await card.locator('[data-group-field=pp]').fill(depth);
+    await card.locator('[data-group-field=pp]').blur();
+  };
+  await setDepth('61');
+  assert.equal(await stamp(), 'NON CONFORME');
+  await card.locator('[data-group-field=der]').check();
+  assert.equal(await stamp(), 'DÉROGATION');
+  await page.reload();
+  await page.click('[data-screen=palanquees]');
+  assert.equal(await stamp(), 'DÉROGATION', 'gardée au rechargement');
+
+  await setDepth('70'); // même message, plus profond
+  assert.equal(await stamp(), 'NON CONFORME');
+  assert.match(await card.innerText(), /confirmer la dérogation/);
+  await card.locator('[data-group-field=der]').check();
+  assert.equal(await stamp(), 'DÉROGATION', 'confirmée');
+
+  await page.evaluate(() => { // nouvelle erreur, à la même profondeur
+    findDiver(currentOuting().pals[0].m[0]).caci = '2020-01-01';
+    saveState();
+    render();
+  });
+  assert.equal(await stamp(), 'NON CONFORME');
+  assert.equal(await page.evaluate(() => sheetDerogations(currentOuting()).length), 0, 'pas inscrite tant qu\'elle n\'est pas confirmée');
+
+  // Ancienne sauvegarde, sans la liste des erreurs acceptées : la dérogation reste valable.
+  await page.evaluate(() => {
+    delete currentOuting().pals[0].derOk;
+    render();
+  });
+  assert.equal(await stamp(), 'DÉROGATION');
+  assert.deepEqual(errors, []);
+});

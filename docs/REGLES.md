@@ -71,7 +71,7 @@ anciennes sauvegardes (`nx`, `fnx`, `gaz`, paramètres `ppo2` et `nitrox`) sont 
 - Le générateur ne propose que des palanquées **conformes** : un plongeur qui ne peut pas être placé légalement (CACI expiré, encadrant ou enseignant manquant) reste « À placer », au DP de décider. « Compléter » applique la même logique aux seuls plongeurs non placés : ils rejoignent d'abord une palanquée existante, pas encore partie, qui a de la place (sans en changer la nature ni la profondeur, et en la gardant conforme), ou en redeviennent l'encadrant s'il lui manque ; sinon de nouvelles palanquées sont créées.
 
 - Initiateur ouvert à partir du N2 (règle d'accès FFESSM, absente du Code du sport).
-- Le DP peut toujours passer outre une règle bloquante (« dérogation DP ») : elle est inscrite sur la fiche.
+- Le DP peut toujours passer outre une règle bloquante (« dérogation DP ») : elle est inscrite sur la fiche. Elle ne vaut que pour les erreurs affichées quand il l'accorde, à la profondeur prévue du moment ; sinon elle est à confirmer.
 - Alerte « Sortie prévue dépassée » (choix de l'appli, pas une règle du Code du sport) : palanquée encore à l'eau
   après son heure d'immersion + sa durée prévue, plus un délai choisi par le DP dans les Paramètres
   (0, 5, 10 ou 15 min ; 5 par défaut), ou désactivée. Ce n'est pas une non-conformité : une dérogation ne la couvre pas.

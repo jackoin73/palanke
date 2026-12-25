@@ -50,6 +50,8 @@
  * @property {number|string} dr  Durée réelle (min).
  * @property {string} pl        Paliers effectués.
  * @property {boolean} der      Dérogation : le DP accepte la palanquée malgré les erreurs.
+ * @property {string[]} [derOk] Erreurs acceptées par la dérogation (voir derogationKeys). Absent des anciennes
+ *                              sauvegardes : la dérogation couvre alors toutes les erreurs.
  * @property {string} [rq]      Remarque du DP, écrite sur la fiche de sécurité (case du numéro). Sans effet
  *                              sur les contrôles ni sur la génération : elle remplace l'annotation au stylo.
  */
@@ -307,6 +309,19 @@ function checkGroup(group, outing) {
 const complianceErrors = (findings) => findings.filter((finding) => finding.isBlocking && !finding.isOverdue);
 
 /**
+ * Erreurs d'une palanquée telles que le DP les accepte : avec la profondeur prévue, car la même erreur
+ * est plus grave plus profond.
+ * @param {Group} group
+ * @param {Finding[]} findings résultat de checkGroup
+ * @returns {string[]}
+ */
+const derogationKeys = (group, findings) => complianceErrors(findings).map((finding) => `${group.pp} m : ${finding.message}`);
+
+/** La dérogation du DP couvre-t-elle toutes les erreurs actuelles ? Une erreur apparue depuis la redemande. */
+const isDerogationValid = (group, findings) =>
+  group.der && (!group.derOk || derogationKeys(group, findings).every((key) => group.derOk.includes(key)));
+
+/**
  * État d'une palanquée d'après ses contrôles, du plus urgent au moins urgent.
  * @param {Group} group
  * @param {Finding[]} findings résultat de checkGroup
@@ -314,7 +329,7 @@ const complianceErrors = (findings) => findings.filter((finding) => finding.isBl
  */
 function groupStatus(group, findings) {
   const hasErrors = complianceErrors(findings).length > 0;
-  if (hasErrors && !group.der) return 'non-compliant';
+  if (hasErrors && !isDerogationValid(group, findings)) return 'non-compliant';
   if (findings.some((finding) => finding.isOverdue)) return 'overdue';
   return hasErrors ? 'derogation' : 'compliant';
 }

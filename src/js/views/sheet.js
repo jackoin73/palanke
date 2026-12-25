@@ -256,9 +256,10 @@ function sheetTotals(outing) {
  * @returns {string[]}
  */
 function sheetDerogations(outing) {
-  return outing.pals.flatMap((group, index) =>
-    group.der ? complianceErrors(checkGroup(group, outing)).map((f) => `P${index + 1} : ${f.message}`) : [],
-  );
+  return outing.pals.flatMap((group, index) => {
+    const findings = checkGroup(group, outing);
+    return isDerogationValid(group, findings) ? complianceErrors(findings).map((f) => `P${index + 1} : ${f.message}`) : [];
+  });
 }
 
 /** En-tête de la première page : club, date, site, DP, paramètres de la sortie. */

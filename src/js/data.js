@@ -252,6 +252,8 @@ function cleanGroup(raw, knownIds, placedIds) {
     pl: cleanText(raw.pl),
     der: raw.der === true,
   };
+  // Erreurs acceptées par la dérogation : absentes des sauvegardes plus anciennes (voir isDerogationValid).
+  if (group.der && Array.isArray(raw.derOk)) group.derOk = raw.derOk.slice(0, 50).map((key) => cleanText(key, 600));
   // Remarque du DP : champ facultatif, absent des palanquées qui n'en ont pas.
   const remark = cleanText(raw.rq, MAX_REMARK_LENGTH).trim();
   if (remark) group.rq = remark;
