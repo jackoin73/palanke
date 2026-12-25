@@ -133,6 +133,9 @@ const hasValidCertificate = (diver, date) => diver.niv === 'DEB' || !diver.caci 
 /** La palanquée n'a aucun point bloquant. */
 const isLegal = (group, outing) => !checkGroup(group, outing).some((finding) => finding.isBlocking);
 
+/** La palanquée est à l'eau ou déjà ressortie : sa composition ne change plus automatiquement. */
+const hasStarted = (group) => !!(group.hi || group.hs);
+
 /** Participants présents à placer (le DP resté en surface n'est dans aucune palanquée). */
 const placeableParticipants = (outing) =>
   Object.keys(outing.parts)
@@ -166,8 +169,8 @@ function generateGroups(outing) {
 /**
  * Place les participants qui ne sont encore dans aucune palanquée (ex. : le DP compose à la main les
  * palanquées qui lui tiennent à cœur, ou retire un plongeur, puis complète avec les autres plongeurs).
- * Les palanquées existantes sont gardées ; un plongeur restant peut y être ajouté si elle a de la place
- * et reste conforme (voir joinExistingGroup), sinon de nouvelles palanquées sont créées.
+ * Les palanquées existantes sont gardées ; un plongeur restant peut y être ajouté si elle n'est pas encore
+ * partie, a de la place et reste conforme (voir joinExistingGroup), sinon de nouvelles palanquées sont créées.
  * @param {Outing} outing non modifiée
  * @returns {Group[]} palanquées existantes (éventuellement complétées) suivies des nouvelles
  */
@@ -175,7 +178,8 @@ function completeGroups(outing) {
   const existing = JSON.parse(JSON.stringify(outing.pals));
   const placed = new Set(existing.flatMap((group) => [group.g, ...group.m]));
   const remaining = placeableParticipants(outing).filter((diver) => !placed.has(diver.id));
-  return [...existing, ...planGroups(outing, remaining, existing)];
+  const notStarted = existing.filter((group) => !hasStarted(group));
+  return [...existing, ...planGroups(outing, remaining, notStarted)];
 }
 
 /**

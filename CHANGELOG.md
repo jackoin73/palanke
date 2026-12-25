@@ -2,6 +2,9 @@
 
 ## Non publié
 
+### Corrections
+- « Compléter » ne modifie plus une palanquée à l'eau ou déjà ressortie ; « Regénérer » prévient que les heures notées seront effacées.
+
 ### Retiré
 - **Nitrox** : l'appli ne gère plus que la plongée à l'air. Plus de choix nitrox (PN / PN-C) ni de « formation nitrox » sur la fiche d'un plongeur, plus de champ « O₂ % » sur les palanquées, plus de réglages PpO₂ maximale et affichage du nitrox dans les Paramètres, plus de contrôles nitrox. Les informations nitrox des anciennes sauvegardes sont ignorées.
 
