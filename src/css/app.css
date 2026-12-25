@@ -680,14 +680,15 @@ button.danger {
 .group-card .group-body {
   padding: 8px 12px 12px;
 }
-.group-card.non-compliant {
+.group-card.non-compliant,
+.group-card.overdue {
   outline: 3px solid var(--error);
 }
 .group-card.derogation {
   outline: 3px dashed var(--warning);
 }
 
-/* Tampon CONFORME / NON CONFORME / DÉROGATION en bas à droite de la carte. */
+/* Tampon CONFORME / NON CONFORME / DÉROGATION / EN RETARD en bas à droite de la carte. */
 .stamp {
   position: absolute;
   right: 10px;

@@ -74,4 +74,4 @@ anciennes sauvegardes (`nx`, `fnx`, `gaz`, paramètres `ppo2` et `nitrox`) sont 
 - Le DP peut toujours passer outre une règle bloquante (« dérogation DP ») : elle est inscrite sur la fiche.
 - Alerte « Sortie prévue dépassée » (choix de l'appli, pas une règle du Code du sport) : palanquée encore à l'eau
   après son heure d'immersion + sa durée prévue, plus un délai choisi par le DP dans les Paramètres
-  (0, 5, 10 ou 15 min ; 5 par défaut), ou désactivée.
+  (0, 5, 10 ou 15 min ; 5 par défaut), ou désactivée. Ce n'est pas une non-conformité : une dérogation ne la couvre pas.

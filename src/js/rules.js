@@ -99,6 +99,8 @@ function overdueDelay() {
  * @typedef {Object} Finding
  * @property {boolean} isBlocking  true : non conforme (erreur) ; false : simple avertissement.
  * @property {string} message      Texte affiché au DP.
+ * @property {boolean} [isOverdue] true : alerte de retard, à traiter mais sans rapport avec la conformité
+ *                                 (une dérogation ne la couvre pas).
  */
 
 /* =========================================================================
@@ -297,8 +299,24 @@ function checkGroup(group, outing) {
 
   checkMedicalCertificates(ctx, outing, error, warning);
   checkPlannedDepth(ctx, outing, warning);
-  checkOverdue(group, outing, error);
+  checkOverdue(group, outing, (message) => findings.push({ isBlocking: true, isOverdue: true, message }));
   return findings;
+}
+
+/** Erreurs réglementaires d'une palanquée, celles qu'une dérogation du DP peut couvrir (pas un retard). */
+const complianceErrors = (findings) => findings.filter((finding) => finding.isBlocking && !finding.isOverdue);
+
+/**
+ * État d'une palanquée d'après ses contrôles, du plus urgent au moins urgent.
+ * @param {Group} group
+ * @param {Finding[]} findings résultat de checkGroup
+ * @returns {'non-compliant'|'overdue'|'derogation'|'compliant'}
+ */
+function groupStatus(group, findings) {
+  const hasErrors = complianceErrors(findings).length > 0;
+  if (hasErrors && !group.der) return 'non-compliant';
+  if (findings.some((finding) => finding.isOverdue)) return 'overdue';
+  return hasErrors ? 'derogation' : 'compliant';
 }
 
 /**
@@ -426,14 +444,14 @@ function checkPlannedDepth(ctx, outing, warning) {
  * Palanquée immergée dont l'heure de sortie prévue est dépassée de plus du délai choisi par le DP
  * (5 minutes par défaut ; le jour même). Rien si le DP a désactivé l'alerte.
  */
-function checkOverdue(group, outing, error) {
+function checkOverdue(group, outing, overdue) {
   const delay = overdueDelay();
   if (typeof delay !== 'number') return; // OVERDUE_ALERT_OFF : alerte désactivée
   if (!group.hi || group.hs || !group.dp || outing.date !== todayIso()) return;
   const [hours, minutes] = group.hi.split(':');
   const now = new Date();
   const lateBy = now.getHours() * 60 + now.getMinutes() - (+hours * 60 + +minutes + +group.dp);
-  if (lateBy > delay) error(`Sortie prévue dépassée de ${lateBy} min !`);
+  if (lateBy > delay) overdue(`Sortie prévue dépassée de ${lateBy} min !`);
 }
 
 /* =========================================================================
