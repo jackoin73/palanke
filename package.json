@@ -13,7 +13,7 @@
     "check": "npm run lint && npm run typecheck && npm test"
   },
   "devDependencies": {
-    "playwright": "^1.49.0",
+    "playwright": "^1.66.1",
     "typescript": "^5.9.3"
   },
   "engines": {
